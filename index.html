@@ -247,6 +247,64 @@
     padding:10px 20px;border-radius:999px;transition:background .2s,color .2s,transform .2s;
   }
   .suggest a:hover{background:var(--red);border-color:var(--red);color:#fff;transform:translateY(-2px) rotate(-1deg)}
+
+  /* ---------- suggestion pop-up ---------- */
+  .btn-suggest{border-color:var(--red);background:var(--red);color:#fff}
+  .btn-suggest:hover{background:#ff2f3d;border-color:#ff2f3d;color:#fff}
+  dialog{margin:auto;
+    border:1px solid var(--line);border-radius:24px;padding:0;width:min(520px,calc(100vw - 32px));
+    background:var(--ink);color:var(--text);font-family:var(--font);
+    box-shadow:0 40px 120px -20px color-mix(in srgb,var(--a) 60%,#000);
+  }
+  dialog::backdrop{background:#08061099;backdrop-filter:blur(6px)}
+  dialog[open]{animation:popIn .45s cubic-bezier(.2,1.5,.4,1)}
+  dialog[open]::backdrop{animation:fade .3s}
+  @keyframes popIn{from{opacity:0;transform:translateY(30px) scale(.92)}}
+  @keyframes fade{from{opacity:0}}
+  .sg-head{padding:22px 24px 0;display:flex;justify-content:space-between;align-items:start;gap:12px}
+  .sg-head h2{margin:0}
+  .sg-head p{color:var(--muted);margin-top:4px}
+  .x{font:inherit;font-size:1.4rem;line-height:1;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:8px;transition:transform .2s,color .2s}
+  .x:hover{color:var(--text);transform:rotate(90deg)}
+  .sg-form{padding:18px 24px 24px;display:flex;flex-direction:column;gap:16px}
+  .sg-form fieldset{border:0;padding:0;margin:0}
+  .sg-form legend,.sg-form label{display:block;font-weight:650;margin-bottom:8px}
+  .sg-form .opt{font-weight:400;color:var(--muted)}
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  .pills input{position:absolute;opacity:0;pointer-events:none}
+  .pills span{
+    display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid var(--line);cursor:pointer;font-weight:500;
+    transition:background .2s,border-color .2s,transform .2s cubic-bezier(.3,1.8,.5,1);
+  }
+  .pills label{margin:0;font-weight:500}
+  .pills span:hover{border-color:var(--muted)}
+  .pills input:checked + span{background:var(--red);border-color:var(--red);color:#fff;transform:scale(1.05)}
+  .pills input:focus-visible + span{outline:3px solid var(--red-hi);outline-offset:2px}
+  .sg-form select,.sg-form textarea,.sg-form input[type=text]{
+    width:100%;font:inherit;color:var(--text);background:var(--deep);border:1px solid var(--line);
+    border-radius:14px;padding:12px 14px;transition:border-color .2s,box-shadow .2s;
+  }
+  .sg-form textarea{min-height:120px;resize:vertical}
+  .sg-form select:focus,.sg-form textarea:focus,.sg-form input[type=text]:focus{outline:none;border-color:var(--red-hi);box-shadow:0 0 0 4px #e8222f33}
+  .sg-send{
+    align-self:flex-start;font:inherit;font-weight:750;font-size:1.05rem;color:#fff;background:var(--red);
+    border:0;border-radius:999px;padding:13px 26px;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.8,.5,1),background .2s;
+  }
+  .sg-send:hover{transform:scale(1.05);background:#ff2f3d}
+  .sg-send:disabled{opacity:.6;cursor:wait;transform:none}
+  .sg-err{color:var(--red-hi);font-weight:600;min-height:1.2em}
+  .shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .sg-done{padding:40px 24px 32px;text-align:center;display:none}
+  .sg-done.show{display:block;animation:popIn .5s cubic-bezier(.2,1.5,.4,1)}
+  .sg-done .tick{
+    width:72px;height:72px;border-radius:50%;background:var(--red);display:grid;place-items:center;margin:0 auto 16px;
+    animation:bounceIn .6s cubic-bezier(.3,1.8,.5,1);
+  }
+  .sg-done .tick svg{width:34px;height:34px}
+  .sg-done .tick path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .3s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .sg-done p{color:var(--muted);margin:6px 0 20px}
   footer{margin-top:56px;color:var(--muted);font-size:.9rem}
 
   @media (max-width:820px){
@@ -277,6 +335,7 @@
     <div class="tools">
       <input class="search" id="search" type="search" placeholder="Search games" aria-label="Search games">
       <button class="btn-ghost" id="random" type="button"><span class="dice" aria-hidden="true">🎲</span>Pick one for me</button>
+      <button class="btn-ghost btn-suggest" type="button" data-suggest>Suggest something</button>
     </div>
   </header>
 
@@ -313,7 +372,7 @@
       <aside class="suggest" id="suggestBox">
         <h2>Got an idea?</h2>
         <p>Suggest a new game or tell me what to add to one of these.</p>
-        <a id="suggest" href="#" target="_blank" rel="noopener">Send a suggestion</a>
+        <a id="suggest" href="#" data-suggest>Send a suggestion</a>
       </aside>
     </div>
   </main>
@@ -321,12 +380,59 @@
   <footer>Made by Tyz.</footer>
 </div>
 
+<dialog id="sg" aria-labelledby="sg-title">
+  <div id="sg-main">
+    <div class="sg-head">
+      <div><h2 id="sg-title">Suggest something</h2><p>New game ideas, features, bugs, anything.</p></div>
+      <button class="x" type="button" data-close aria-label="Close">×</button>
+    </div>
+    <form class="sg-form" id="sg-form" novalidate>
+      <fieldset>
+        <legend>What's it about?</legend>
+        <div class="pills">
+          <label><input type="radio" name="kind" value="New game idea" checked><span>New game idea</span></label>
+          <label><input type="radio" name="kind" value="Idea for one of my games"><span>Idea for one of my games</span></label>
+          <label><input type="radio" name="kind" value="Bug / something broken"><span>Bug / something broken</span></label>
+        </div>
+      </fieldset>
+      <div id="sg-game-wrap">
+        <label for="sg-game">Which game? <span class="opt">(optional)</span></label>
+        <select id="sg-game"><option value="">Pick a game</option></select>
+      </div>
+      <div>
+        <label for="sg-text">Your suggestion</label>
+        <textarea id="sg-text" placeholder="Tell me your idea..."></textarea>
+      </div>
+      <div>
+        <label for="sg-name">Name <span class="opt">(optional)</span></label>
+        <input type="text" id="sg-name" maxlength="40" autocomplete="nickname">
+      </div>
+      <p class="sg-err" id="sg-err" role="alert"></p>
+      <button class="sg-send" id="sg-send" type="submit">Send suggestion</button>
+    </form>
+  </div>
+  <div class="sg-done" id="sg-done">
+    <div class="tick"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h2>Sent!</h2>
+    <p>Thanks, I read every suggestion.</p>
+    <button class="sg-send" type="button" id="sg-again">Send another</button>
+  </div>
+</dialog>
+
 <script>
 /* ===== EDIT YOUR GAMES HERE =====
    file:  where the game lives in this site (put the .html in the games folder)
    drive: optional Google Drive download link (leave "" to hide the Download button)
    badge: "New", "Updated" or "" */
-const SUGGEST_URL = "";  // paste your suggestion form link here
+/* Suggestions go to this Google Form. The "Which game?" dropdown on the form
+   needs the same game names as the titles below, plus "None". */
+const FORM = {
+  url:   "https://docs.google.com/forms/d/e/1FAIpQLSdEvyXoweMm4Db0zGlxL9XLX9SFJL9_HZOowuhYNmalbG3Usw/formResponse",
+  kind:  "entry.1717252462",
+  game:  "entry.1197637212",
+  text:  "entry.651023353",
+  name:  "entry.383883415",
+};
 
 const GAMES = [
   {id:"last", title:"LAST", short:"LA", a:"#c4141f", b:"#3a0a10", badge:"New",
@@ -523,8 +629,46 @@ for(const u of UPDATES){
   }
   log.appendChild(li);
 }
-const sug=$("suggest");
-if(SUGGEST_URL) sug.href=SUGGEST_URL; else $("suggestBox").hidden=true;
+/* suggestion pop-up */
+const sg=$("sg"), sgForm=$("sg-form");
+for(const g of GAMES) $("sg-game").insertAdjacentHTML("beforeend",`<option>${g.title}</option>`);
+function openSuggest(e){
+  e&&e.preventDefault();
+  $("sg-main").hidden=false; $("sg-done").classList.remove("show"); $("sg-err").textContent="";
+  $("sg-game").value = GAMES.find(g=>g.id===current)?.title || "";
+  sg.showModal(); setTimeout(()=>$("sg-text").focus(),50);
+}
+document.querySelectorAll("[data-suggest]").forEach(b=>b.addEventListener("click",openSuggest));
+sg.addEventListener("click",e=>{ if(e.target===sg||e.target.closest("[data-close]")) sg.close(); });
+sgForm.addEventListener("change",e=>{
+  if(e.target.name==="kind") $("sg-game-wrap").style.opacity = e.target.value==="New game idea"?.5:1;
+});
+sgForm.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const text=$("sg-text").value.trim();
+  if(text.length<3){
+    $("sg-err").textContent="Write your suggestion first.";
+    $("sg-text").classList.remove("shake"); void $("sg-text").offsetWidth; $("sg-text").classList.add("shake");
+    $("sg-text").focus(); return;
+  }
+  const kind=sgForm.querySelector("[name=kind]:checked").value;
+  const data=new URLSearchParams();
+  data.append(FORM.kind,kind);
+  data.append(FORM.game, kind==="New game idea" ? "None" : ($("sg-game").value||"None"));
+  data.append(FORM.text,text);
+  if($("sg-name").value.trim()) data.append(FORM.name,$("sg-name").value.trim());
+  const btn=$("sg-send"); btn.disabled=true; btn.textContent="Sending...";
+  try{
+    await fetch(FORM.url,{method:"POST",mode:"no-cors",body:data});
+    sgForm.reset(); $("sg-game-wrap").style.opacity=.5;
+    $("sg-main").hidden=true; $("sg-done").classList.add("show");
+  }catch{
+    $("sg-err").textContent="Couldn't send. Check your internet connection and try again.";
+  }
+  btn.disabled=false; btn.textContent="Send suggestion";
+});
+$("sg-again").addEventListener("click",()=>openSuggest());
+$("sg-game-wrap").style.opacity=.5;
 
 /* reveal the timeline as you scroll to it */
 const io=new IntersectionObserver(entries=>{
