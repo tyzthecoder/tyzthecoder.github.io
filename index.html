@@ -435,7 +435,10 @@ const FORM = {
 };
 
 const GAMES = [
-  {id:"last", title:"LAST", short:"LA", a:"#c4141f", b:"#3a0a10", badge:"New",
+  {id:"graveward", title:"Graveward", short:"GW", a:"#4f8a3a", b:"#2a0f3a", badge:"New",
+   desc:"PS1-style dark fantasy tower defense. Hold the gate against 20 waves of the undead, pick upgrade cards and kill the Lich King.",
+   file:"games/graveward.html", drive:""},
+  {id:"last", title:"LAST", short:"LA", a:"#c4141f", b:"#3a0a10", badge:"",
    desc:"Gory top-down roguelike shooter. You only get one bullet, so make it count.",
    file:"games/LAST.html", drive:""},
   {id:"soul-overload", title:"Soul Overload", short:"SO", a:"#7b34ea", b:"#1e0e4a", badge:"Updated",
@@ -472,6 +475,8 @@ const GAMES = [
 
 /* Newest first. "game" links the entry to a game so people can jump to it. */
 const UPDATES = [
+  {title:"Graveward is out", game:"graveward",
+   text:"A gory PS1-style tower defense. Build towers, pick a card after every wave and survive 20 waves to face the Lich King."},
   {title:"Soul Overload massive update", game:"soul-overload",
    text:"Roguelike Thing is now Soul Overload: new name, new look and loads of changes. Try to kill the Reaper."},
   {title:"LAST is out", game:"last",
