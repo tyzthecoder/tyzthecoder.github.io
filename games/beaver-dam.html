@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2f3a2a">
+<title>Beaver Dam: Before the Flood</title>
+<style>
+  :root {
+    --panel: rgba(28, 24, 18, 0.72);
+    --panel-edge: rgba(255, 236, 200, 0.18);
+    --ink: #fdf3df;
+    --muted: #d9c7a6;
+    --wood: #9a6a3c;
+    --mud: #4b3526;
+    --water: #4fa3d6;
+    --danger: #e0533d;
+    --ok: #79c25a;
+    --gold: #ffd166;
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #2f3a2a; color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #game canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+  .hidden { display: none !important; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #panel {
+    position: absolute; left: 12px; top: 12px; width: 220px; padding: 10px 12px 12px;
+    background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px;
+    font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .lbl { width: 50px; font-weight: bold; color: var(--muted); font-size: 12px; letter-spacing: .03em; text-transform: uppercase; }
+  .bar { flex: 1; height: 10px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0%; border-radius: 6px; background: linear-gradient(90deg, #8fa7c0, #c8d6e6); transition: width .15s linear; }
+  .bar.flood i { background: linear-gradient(90deg, #3f8fc8, #69c2f0); }
+  .bar.flood.hot i { background: linear-gradient(90deg, #d0563d, #ff8a5c); }
+  #houses { display: flex; gap: 4px; margin: 2px 0 8px 58px; }
+  #houses span { width: 16px; height: 14px; position: relative; display: inline-block; }
+  #houses span::before { content: ""; position: absolute; left: 1px; right: 1px; bottom: 0; height: 8px; background: #f3e3c3; border-radius: 1px; }
+  #houses span::after { content: ""; position: absolute; left: -1px; bottom: 7px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 7px solid #c0503a; }
+  #houses span.flooded::before { background: #4e7ea3; }
+  #houses span.flooded::after { border-bottom-color: #36576f; }
+  #damRow { display: flex; align-items: flex-end; gap: 8px; }
+  #damPips { display: flex; gap: 4px; flex: 1; }
+  .seg { display: flex; flex-direction: column-reverse; gap: 2px; flex: 1; }
+  .seg b { height: 7px; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .seg b.log.on { background: var(--wood); }
+  .seg b.mud.on { background: #6b4a33; box-shadow: inset 0 0 0 1px #a27a55; }
+  .seg.wobble b { animation: shake .15s infinite; }
+  @keyframes shake { 0%{transform:translateX(-1px)} 50%{transform:translateX(1px)} 100%{transform:translateX(-1px)} }
+  #timer { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  #minimap {
+    position: absolute; right: 12px; top: 12px; width: 150px; height: 210px; border-radius: 12px;
+    border: 1px solid var(--panel-edge); background: #223; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  }
+  #topbtns { position: absolute; right: 172px; top: 12px; display: flex; gap: 6px; pointer-events: auto; }
+  .iconbtn {
+    width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--panel-edge);
+    background: var(--panel); color: var(--ink); font-size: 16px; cursor: pointer; font-weight: bold;
+  }
+  .iconbtn:hover { background: rgba(60,50,38,.85); }
+
+  #toast {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(460px, 60vw);
+  }
+  #toast div {
+    background: var(--panel); border: 1px solid var(--panel-edge); padding: 7px 14px; border-radius: 10px;
+    font-size: 14px; text-align: center; animation: pop .25s ease-out; transition: opacity .5s;
+  }
+  #toast div.warn { border-color: rgba(224,83,61,.8); color: #ffd9cf; }
+  #toast div.good { border-color: rgba(121,194,90,.8); color: #e3ffd6; }
+  @keyframes pop { from { transform: translateY(-8px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  #hint {
+    position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: min(560px, 86vw);
+    background: rgba(255, 244, 214, .93); color: #3a2a18; padding: 9px 16px; border-radius: 12px;
+    font-size: 14px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.25); transition: opacity .4s;
+  }
+  #prompt {
+    position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%);
+    background: var(--panel); border: 1px solid var(--panel-edge); padding: 8px 16px; border-radius: 22px;
+    font-size: 15px; white-space: nowrap;
+  }
+  #prompt kbd {
+    display: inline-block; background: var(--ink); color: #2b2015; border-radius: 5px; padding: 1px 7px;
+    font: bold 12px/18px "Trebuchet MS", sans-serif; margin-right: 6px; box-shadow: 0 2px 0 #b9a27c;
+  }
+  #prompt.bad { border-color: rgba(224,83,61,.8); }
+  #carry {
+    position: absolute; left: 12px; bottom: 14px; background: var(--panel); border: 1px solid var(--panel-edge);
+    padding: 7px 12px; border-radius: 10px; font-size: 13px; display: flex; align-items: center; gap: 8px;
+  }
+  #carry i { width: 26px; height: 12px; border-radius: 6px; display: inline-block; }
+  #carry i.log { background: linear-gradient(180deg, #b07a46, #7a4f2a); }
+  #carry i.mud { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #7b5a40, #3c291b); }
+  #carry i.none { background: rgba(255,255,255,.15); }
+  #ring {
+    position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    background: conic-gradient(var(--gold) 0%, rgba(0,0,0,.35) 0%);
+    -webkit-mask: radial-gradient(circle, transparent 13px, #000 14px); mask: radial-gradient(circle, transparent 13px, #000 14px);
+  }
+
+  /* ---------- Touch controls ---------- */
+  #touch { position: absolute; inset: 0; pointer-events: none; }
+  #stick {
+    position: absolute; left: 22px; bottom: 70px; width: 130px; height: 130px; border-radius: 50%;
+    background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.25); pointer-events: auto; touch-action: none;
+  }
+  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,244,214,.55); }
+  #actBtn {
+    position: absolute; right: 26px; bottom: 80px; width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(255, 209, 102, .78); color: #3a2a18; border: 3px solid rgba(255,255,255,.6);
+    font: bold 14px "Trebuchet MS", sans-serif; pointer-events: auto; touch-action: none; padding: 8px; line-height: 1.15;
+  }
+  #actBtn:active, #actBtn.down { background: rgba(255, 190, 60, .95); }
+  .rotBtn {
+    position: absolute; bottom: 196px; width: 46px; height: 46px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    background: rgba(28,24,18,.6); color: var(--ink); border: 1px solid var(--panel-edge); font-size: 20px;
+  }
+  #rotL { right: 92px; } #rotR { right: 30px; }
+  #sprintBtn { position: absolute; left: 160px; bottom: 80px; width: 58px; height: 58px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    background: rgba(28,24,18,.6); color: var(--ink); border: 1px solid var(--panel-edge); font: bold 12px "Trebuchet MS", sans-serif; }
+  #sprintBtn.down { background: rgba(121,194,90,.7); }
+
+  /* ---------- Overlays ---------- */
+  #overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: radial-gradient(ellipse at center, rgba(10,14,10,.25), rgba(10,14,10,.65));
+  }
+  .card {
+    width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box;
+    background: rgba(32, 26, 19, .9); border: 1px solid var(--panel-edge); border-radius: 18px;
+    padding: 26px 28px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  }
+  .card h1 { margin: 0; font-size: 42px; letter-spacing: .02em; color: var(--gold); text-shadow: 0 3px 0 #6b4220; }
+  .card h2 { margin: 2px 0 14px; font-size: 18px; font-weight: normal; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+  .card p { line-height: 1.5; font-size: 15px; margin: 10px 0; }
+  .controls { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; text-align: left; font-size: 13px; margin: 14px auto; max-width: 400px; color: var(--muted); }
+  .controls b { color: var(--ink); white-space: nowrap; }
+  .btnrow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+  .btn {
+    pointer-events: auto; cursor: pointer; border: none; border-radius: 12px; padding: 12px 20px; min-width: 110px;
+    font: bold 16px "Trebuchet MS", sans-serif; color: #2b2015; background: #e9d8b6; box-shadow: 0 4px 0 #9d8661;
+  }
+  .btn:hover { filter: brightness(1.07); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #9d8661; }
+  .btn.primary { background: var(--gold); box-shadow: 0 4px 0 #b2862c; }
+  .btn small { display: block; font-weight: normal; font-size: 11px; opacity: .75; }
+  .stars { font-size: 40px; letter-spacing: 6px; margin: 4px 0 8px; }
+  .stars .off { opacity: .22; }
+  .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; max-width: 280px; margin: 10px auto; text-align: left; font-size: 14px; }
+  .stats span:nth-child(2n) { text-align: right; font-weight: bold; color: var(--gold); }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--muted); }
+
+  @media (max-width: 700px), (max-height: 500px) {
+    #panel { width: 168px; padding: 8px 9px 9px; font-size: 11px; left: 8px; top: 8px; }
+    .lbl { width: 42px; font-size: 10px; }
+    #houses { margin-left: 50px; }
+    #minimap { width: 96px; height: 134px; right: 8px; top: 8px; }
+    #topbtns { right: 112px; top: 8px; }
+    #toast { top: 60px; width: 70vw; }
+    #toast div { font-size: 12px; }
+    #hint { bottom: 150px; font-size: 12px; }
+    #prompt { bottom: 14px; font-size: 13px; }
+    #carry { bottom: auto; top: 162px; left: 8px; font-size: 11px; padding: 5px 9px; }
+    #panel .row { margin-bottom: 4px; }
+    #timer { margin-top: 4px; }
+    #stick { left: 18px; bottom: 18px; width: 116px; height: 116px; }
+    #sprintBtn { left: 144px; bottom: 22px; width: 52px; height: 52px; }
+    #actBtn { right: 18px; bottom: 18px; width: 92px; height: 92px; font-size: 13px; }
+    .rotBtn { bottom: 122px; width: 40px; height: 40px; font-size: 17px; }
+    #rotL { right: 70px; } #rotR { right: 20px; }
+    #hint { bottom: 64px; max-width: 48vw; }
+    #prompt { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+    .card { padding: 18px 16px; }
+    .card h1 { font-size: 32px; }
+  }
+  @media (max-width: 700px) and (min-height: 501px) {
+    #hint { bottom: 150px; max-width: 86vw; }
+    #prompt { bottom: 150px; }
+    #hint:not(.hidden) ~ #prompt { bottom: 200px; }
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading">Loading the valley…</div>
+
+<div id="hud" class="hidden">
+  <div id="panel">
+    <div class="row"><span class="lbl">Storm</span><div class="bar"><i id="stormBar"></i></div></div>
+    <div class="row"><span class="lbl">Flood</span><div class="bar flood" id="floodWrap"><i id="floodBar"></i></div></div>
+    <div id="houses"></div>
+    <div id="damRow"><span class="lbl">Dam</span><div id="damPips"></div></div>
+    <div id="timer"><span id="timeTxt">0:00</span><span id="damPct">0%</span></div>
+  </div>
+  <div id="topbtns">
+    <button class="iconbtn" id="muteBtn" title="Sound (M)">♪</button>
+    <button class="iconbtn" id="pauseBtn" title="Pause (P / Esc)">❚❚</button>
+  </div>
+  <canvas id="minimap" width="150" height="210"></canvas>
+  <div id="toast"></div>
+  <div id="hint" class="hidden"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="carry"><i class="none"></i><span>Paws empty</span></div>
+  <div id="ring" class="hidden"></div>
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="knob"></div></div>
+    <button id="sprintBtn">RUN</button>
+    <button class="rotBtn" id="rotL">⟲</button>
+    <button class="rotBtn" id="rotR">⟳</button>
+    <button id="actBtn">ACT</button>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="card" id="menuCard">
+    <h1>Beaver Dam</h1>
+    <h2>Before the Flood</h2>
+    <p>A storm is swelling the stream above the village of Willowbrook. If the water isn't held back, it will spill over the banks and flood every house downstream.</p>
+    <p>You're the only beaver on the creek. <b>Gnaw down trees</b>, haul the <b>logs</b> to the dam site, then seal each section with <b>mud</b> — before the flood reaches the houses.</p>
+    <div class="controls">
+      <b>WASD / Arrows</b><span>Move (swim in the stream)</span>
+      <b>Shift</b><span>Scurry faster</span>
+      <b>Space / E</b><span>Act — hold to gnaw &amp; scoop, tap to pick up, build, drop</span>
+      <b>Q / R</b><span>Rotate camera · Mouse wheel to zoom</span>
+      <b>P / Esc</b><span>Pause · <b>M</b> mute</span>
+    </div>
+    <div class="btnrow">
+      <button class="btn" data-diff="easy">Easy<small>slow storm</small></button>
+      <button class="btn primary" data-diff="normal">Normal<small>the real deal</small></button>
+      <button class="btn" data-diff="hard">Hard<small>raging torrent</small></button>
+    </div>
+  </div>
+  <div class="card hidden" id="pauseCard">
+    <h1>Paused</h1>
+    <h2>The storm can wait</h2>
+    <div class="btnrow">
+      <button class="btn primary" id="resumeBtn">Resume</button>
+      <button class="btn" id="restartBtn">Restart</button>
+      <button class="btn" id="menuBtn">Menu</button>
+    </div>
+  </div>
+  <div class="card hidden" id="endCard">
+    <h1 id="endTitle">Village Saved!</h1>
+    <h2 id="endSub">The dam held</h2>
+    <div class="stars" id="endStars"></div>
+    <p id="endText"></p>
+    <div class="stats" id="endStats"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="againBtn">Play again</button>
+      <button class="btn" id="endMenuBtn">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+(() => {
+if (typeof THREE === 'undefined') {
+  document.getElementById('loading').textContent = 'Could not load the 3D engine (three.js). Check your internet connection and reload.';
+  return;
+}
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const damp = (k, dt) => 1 - Math.exp(-k * dt);
+let seed = 1;
+const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const rr = (a, b) => a + (b - a) * rand();
+const TAU = Math.PI * 2;
+const IS_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
+
+// ============================================================
+//  AUDIO (tiny WebAudio synth, no assets)
+// ============================================================
+const Sfx = (() => {
+  let ctx = null, master, rainGain, streamGain, noiseBuf, muted = false;
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; return; }
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ctx.destination);
+    const len = ctx.sampleRate * 2;
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const brown = ctx.createBuffer(1, len, ctx.sampleRate);
+    const b = brown.getChannelData(0); let last = 0;
+    for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = last * 3.5; }
+    const rs = ctx.createBufferSource(); rs.buffer = noiseBuf; rs.loop = true;
+    const rf = ctx.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1400;
+    rainGain = ctx.createGain(); rainGain.gain.value = 0;
+    rs.connect(rf); rf.connect(rainGain); rainGain.connect(master); rs.start();
+    const ss = ctx.createBufferSource(); ss.buffer = brown; ss.loop = true;
+    const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 700;
+    streamGain = ctx.createGain(); streamGain.gain.value = 0;
+    ss.connect(sf); sf.connect(streamGain); streamGain.connect(master); ss.start();
+  }
+  function ambience(rain, stream) {
+    if (!ctx) return;
+    rainGain.gain.setTargetAtTime(rain * 0.22, ctx.currentTime, 0.4);
+    streamGain.gain.setTargetAtTime(stream * 0.5, ctx.currentTime, 0.4);
+  }
+  function noise({ dur = 0.2, type = 'bandpass', f = 1000, f2 = null, q = 1, vol = 0.3, attack = 0.005, delay = 0 }) {
+    if (!ctx || muted) return;
+    const t0 = ctx.currentTime + delay;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(fl); fl.connect(g); g.connect(master);
+    src.start(t0, Math.random() * 1.5); src.stop(t0 + dur + 0.05);
+  }
+  function tone({ f = 440, f2 = null, dur = 0.2, type = 'sine', vol = 0.2, delay = 0, attack = 0.005 }) {
+    if (!ctx || muted) return;
+    const t0 = ctx.currentTime + delay;
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  return {
+    init, ambience,
+    get muted() { return muted; },
+    toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.7; return muted; },
+    chomp() { noise({ dur: 0.07, f: 2600 + Math.random() * 800, q: 2.5, vol: 0.28 }); tone({ f: 190, f2: 90, dur: 0.06, type: 'square', vol: 0.04 }); },
+    creak() { tone({ f: 150, f2: 85, dur: 0.8, type: 'sawtooth', vol: 0.05, attack: 0.1 }); tone({ f: 210, f2: 120, dur: 0.6, type: 'triangle', vol: 0.04, delay: 0.15, attack: 0.1 }); },
+    thud() { tone({ f: 110, f2: 40, dur: 0.45, vol: 0.55 }); noise({ dur: 0.35, type: 'lowpass', f: 400, vol: 0.4 }); },
+    leaves() { noise({ dur: 0.5, type: 'highpass', f: 3000, vol: 0.12, attack: 0.05 }); },
+    place() { tone({ f: 230, f2: 105, dur: 0.16, type: 'triangle', vol: 0.32 }); noise({ dur: 0.09, f: 900, q: 1.5, vol: 0.25 }); },
+    mud() { noise({ dur: 0.3, type: 'lowpass', f: 900, f2: 200, vol: 0.45, q: 4 }); },
+    splash() { noise({ dur: 0.35, type: 'highpass', f: 1200, vol: 0.22, attack: 0.01 }); },
+    pickup() { tone({ f: 420, f2: 640, dur: 0.09, type: 'triangle', vol: 0.12 }); },
+    nope() { tone({ f: 220, f2: 160, dur: 0.15, type: 'square', vol: 0.06 }); },
+    thunder() { noise({ dur: 2.8, type: 'lowpass', f: 220, f2: 60, vol: 0.9, attack: 0.08, q: 0.7 }); noise({ dur: 0.4, type: 'lowpass', f: 900, vol: 0.4, attack: 0.01 }); },
+    glug() { tone({ f: 320, f2: 70, dur: 0.9, vol: 0.22 }); noise({ dur: 0.8, type: 'lowpass', f: 500, f2: 150, vol: 0.25 }); },
+    seal() { [523, 659, 784].forEach((f, i) => tone({ f, dur: 0.25, type: 'triangle', vol: 0.12, delay: i * 0.07 })); },
+    win() { [392, 523, 659, 784, 1047].forEach((f, i) => tone({ f, dur: 0.45, type: 'triangle', vol: 0.18, delay: i * 0.13 })); },
+    lose() { [392, 349, 311, 262].forEach((f, i) => tone({ f, dur: 0.6, type: 'sine', vol: 0.2, delay: i * 0.28 })); },
+  };
+})();
+
+// ============================================================
+//  RENDERER / SCENE
+// ============================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('game').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const SKY_CLEAR = new THREE.Color(0xa6d8f2), SKY_STORM = new THREE.Color(0x3c4650);
+scene.background = SKY_CLEAR.clone();
+scene.fog = new THREE.Fog(scene.background.clone(), 50, 130);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 400);
+
+const hemi = new THREE.HemisphereLight(0xe4f4ff, 0x4e5b2c, 0.72);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d4, 0.95);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 });
+sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+const flashLight = new THREE.AmbientLight(0xd8e6ff, 0);
+scene.add(flashLight);
+
+// ============================================================
+//  WORLD GEOMETRY (analytic height field)
+// ============================================================
+const MINX = -50, MAXX = 50, MINZ = -70, MAXZ = 70, STEP = 0.8;
+const NX = Math.round((MAXX - MINX) / STEP) + 1, NZ = Math.round((MAXZ - MINZ) / STEP) + 1;
+const DAM_Z = 12, DAM_TOP = 1.6, W0 = -0.15;
+
+function streamCX(z) { return 6 * Math.sin(z * 0.035 + 0.6) + 2.2 * Math.sin(z * 0.09 + 1.3); }
+function streamHW(z) { return 5.0 + 0.7 * Math.sin(z * 0.06 + 2) - 1.6 * Math.exp(-(((z - DAM_Z) / 9) ** 2)) + smoothstep(26, 46, z) * 1.4; }
+function hills(x, z) {
+  return Math.sin(x * 0.13 + 1.1) * Math.cos(z * 0.09 + 0.3) * 0.9 + Math.sin(x * 0.31 + z * 0.21) * 0.35 + Math.sin(z * 0.27 - x * 0.07) * 0.3;
+}
+const VILLAGE_Z0 = 28, VILLAGE_Z1 = 40;
+function rawHeight(x, z) {
+  const cx = streamCX(z), hw = streamHW(z), d = Math.abs(x - cx);
+  let bank = 1.75 + Math.max(0, hills(x, z)) * 1.6 + 0.25 * Math.sin(x * 0.7 + z * 0.5) * Math.sin(z * 0.43 - x * 0.2);
+  bank += 0.9 * Math.exp(-(((z - DAM_Z) / 7) ** 2)) * smoothstep(hw + 0.5, hw + 4, d);
+  const v = smoothstep(VILLAGE_Z0, VILLAGE_Z1, z);
+  const vill = 0.35 + 0.045 * clamp(d - hw - 2, 0, 16) + 0.1 * Math.sin(x * 0.25 + z * 0.17);
+  bank = lerp(bank, vill, v);
+  const ex = smoothstep(36, 50, Math.abs(x));
+  const ez = z < 0 ? smoothstep(56, 70, -z) : smoothstep(62, 70, z);
+  bank += (ex + ez) * (6 + 2 * Math.sin(z * 0.21 + x * 0.17));
+  const bed = -1.25 + 0.4 * Math.min(1, (d / hw) ** 2);
+  const t = smoothstep(hw * 0.7, hw + 2.0, d);
+  return lerp(bed, bank, t);
+}
+const HGRID = new Float32Array(NX * NZ);
+for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) HGRID[j * NX + i] = rawHeight(MINX + i * STEP, MINZ + j * STEP);
+function groundH(x, z) {
+  const fx = (clamp(x, MINX, MAXX - 0.001) - MINX) / STEP, fz = (clamp(z, MINZ, MAXZ - 0.001) - MINZ) / STEP;
+  const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
+  const a = HGRID[j * NX + i], b = HGRID[j * NX + i + 1], c = HGRID[(j + 1) * NX + i], d = HGRID[(j + 1) * NX + i + 1];
+  return lerp(lerp(a, b, tx), lerp(c, d, tx), tz);
+}
+
+// Mud patches by the banks
+const MUD = [];
+for (const [dz, side] of [[-5, 1], [-8, -1], [-19, -1], [-21, 1], [-33, 1], [6, -1]]) {
+  const z = DAM_Z + dz, x = streamCX(z) + side * (streamHW(z) + 1.7);
+  MUD.push({ x, z, r: 2.1 });
+}
+function decorateMud() {
+  const lumpMat = new THREE.MeshPhongMaterial({ color: 0x3f2a1b, shininess: 25, specular: 0x1e160f });
+  for (const m of MUD) {
+    for (let k = 0; k < 9; k++) {
+      const a = k * 2.4, r = (k % 3 + 0.5) / 3 * m.r * 0.8, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r;
+      const l = new THREE.Mesh(SPHERE, lumpMat);
+      l.scale.set(0.55 + (k % 2) * 0.25, 0.07, 0.45 + (k % 3) * 0.15); l.position.set(x, groundH(x, z) + 0.02, z); l.rotation.y = a;
+      l.receiveShadow = true; scene.add(l);
+    }
+  }
+}
+const START = { x: streamCX(DAM_Z - 4) + streamHW(DAM_Z - 4) + 3.6, z: DAM_Z - 4 };
+
+function onPath(x, z) {
+  if (z < 33) return 0;
+  const px = streamCX(z) + streamHW(z) + 7.5, qx = streamCX(z) - streamHW(z) - 7.5;
+  return Math.max(1 - smoothstep(0.6, 1.4, Math.abs(x - px)), 1 - smoothstep(0.6, 1.4, Math.abs(x - qx))) * smoothstep(33, 37, z) * (1 - smoothstep(63, 66, z));
+}
+
+function terrainColor(x, z, h, slope, out) {
+  const cx = streamCX(z), hw = streamHW(z), d = Math.abs(x - cx);
+  const n = Math.sin(x * 0.9 + z * 0.3) * Math.sin(z * 0.7 - x * 0.4) * 0.5 + Math.sin(x * 2.3 + z * 1.7) * 0.25;
+  const village = smoothstep(VILLAGE_Z0, VILLAGE_Z1, z);
+  const c = out;
+  if (h < W0 - 0.05) {
+    c.setRGB(0.52, 0.48, 0.36).lerp(new THREE.Color(0.33, 0.31, 0.25), clamp((-h - 0.2) / 1, 0, 1));
+  } else if (h < W0 + 0.4 && d < hw + 3) {
+    c.setRGB(0.79, 0.72, 0.53);
+  } else {
+    c.setRGB(0.3, 0.5, 0.2).lerp(new THREE.Color(0.42, 0.58, 0.26), village);
+    if (h > 2.8) c.lerp(new THREE.Color(0.3, 0.48, 0.21), smoothstep(2.8, 5, h));
+    const t = smoothstep(W0 + 0.4, W0 + 0.8, h);
+    if (t < 1 && d < hw + 3) c.lerp(new THREE.Color(0.79, 0.72, 0.53), 1 - t);
+  }
+  c.multiplyScalar(1 + n * 0.09);
+  if (slope > 0.75) c.lerp(new THREE.Color(0.52, 0.49, 0.43), smoothstep(0.75, 1.3, slope) * 0.85);
+  const p = onPath(x, z);
+  if (p > 0) c.lerp(new THREE.Color(0.66, 0.55, 0.39), p * 0.9);
+  for (const m of MUD) {
+    const md = Math.hypot(x - m.x, z - m.z);
+    if (md < m.r + 0.6) c.lerp(new THREE.Color(0.27, 0.19, 0.13), 1 - smoothstep(m.r - 0.6, m.r + 0.6, md));
+  }
+  return c;
+}
+
+const terrainGeo = new THREE.PlaneGeometry(MAXX - MINX, MAXZ - MINZ, NX - 1, NZ - 1);
+terrainGeo.rotateX(-Math.PI / 2);
+{
+  const pos = terrainGeo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k), z = pos.getZ(k);
+    const i = Math.round((x - MINX) / STEP), j = Math.round((z - MINZ) / STEP);
+    const h = HGRID[j * NX + i];
+    pos.setY(k, h);
+    const hx = HGRID[j * NX + Math.min(NX - 1, i + 1)] - HGRID[j * NX + Math.max(0, i - 1)];
+    const hz = HGRID[Math.min(NZ - 1, j + 1) * NX + i] - HGRID[Math.max(0, j - 1) * NX + i];
+    const slope = Math.hypot(hx, hz) / (2 * STEP);
+    terrainColor(x, z, h, slope, c);
+    cols[k * 3] = c.r; cols[k * 3 + 1] = c.g; cols[k * 3 + 2] = c.b;
+  }
+  terrainGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  terrainGeo.computeVertexNormals();
+}
+const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// Outer forest floor so the edges never show the void
+{
+  const m = new THREE.MeshLambertMaterial({ color: 0x3e6a2c });
+  const add = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, 6.2, z); scene.add(p); };
+  add(300, 120, 0, MINZ - 59.5); add(300, 120, 0, MAXZ + 59.5); add(120, 140, MINX - 59.5, 0); add(120, 140, MAXX + 59.5, 0);
+}
+
+// ============================================================
+//  WATER
+// ============================================================
+function makeWaterTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c4dbe6'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, l = 8 + Math.random() * 40;
+    g.strokeStyle = Math.random() < 0.6 ? 'rgba(255,255,255,0.55)' : 'rgba(140,170,190,0.45)';
+    g.lineWidth = 1 + Math.random() * 2.2;
+    g.beginPath();
+    for (let dx = -256; dx <= 256; dx += 256) for (let dy = -256; dy <= 256; dy += 256) {
+      g.moveTo(x + dx, y + dy); g.quadraticCurveTo(x + dx + 3, y + dy + l / 2, x + dx, y + dy + l);
+    }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const waterTex = makeWaterTexture();
+waterTex.repeat.set((MAXX - MINX) / 9, (MAXZ - MINZ) / 9);
+const waterMat = new THREE.MeshPhongMaterial({ color: 0x3e86b4, map: waterTex, transparent: true, opacity: 0.84, shininess: 90, specular: 0x9fc6e0, depthWrite: false });
+const upWater = new THREE.Mesh(new THREE.PlaneGeometry(MAXX - MINX + 240, DAM_Z - MINZ + 120), waterMat);
+upWater.rotation.x = -Math.PI / 2; upWater.position.set(0, W0, (MINZ - 120 + DAM_Z) / 2);
+const downWater = new THREE.Mesh(new THREE.PlaneGeometry(MAXX - MINX + 240, MAXZ - DAM_Z + 120), waterMat);
+downWater.rotation.x = -Math.PI / 2; downWater.position.set(0, W0, (DAM_Z + MAXZ + 120) / 2);
+upWater.renderOrder = downWater.renderOrder = 2;
+scene.add(upWater, downWater);
+
+// ============================================================
+//  SHARED MATERIALS / GEOMETRY
+// ============================================================
+const M = {
+  bark: new THREE.MeshLambertMaterial({ color: 0x6b4a2e }),
+  cut: new THREE.MeshLambertMaterial({ color: 0xd9b07a }),
+  pine: [0x2f6b3a, 0x3a7a3f, 0x2a5f36].map(c => new THREE.MeshLambertMaterial({ color: c })),
+  leaf: [0x4f9a3e, 0x5fa845, 0x6fae3d, 0x8aa83a].map(c => new THREE.MeshLambertMaterial({ color: c })),
+  rock: new THREE.MeshLambertMaterial({ color: 0x8b877c }),
+  rock2: new THREE.MeshLambertMaterial({ color: 0x75726a }),
+  mud: new THREE.MeshLambertMaterial({ color: 0x4f3727 }),
+  mudWet: new THREE.MeshPhongMaterial({ color: 0x47301f, shininess: 40, specular: 0x332211 }),
+  stake: new THREE.MeshLambertMaterial({ color: 0x7c5a36 }),
+  furDark: new THREE.MeshLambertMaterial({ color: 0x6b4426 }),
+  fur: new THREE.MeshLambertMaterial({ color: 0x8a5a33 }),
+  furLight: new THREE.MeshLambertMaterial({ color: 0xb98a5c }),
+  tail: new THREE.MeshLambertMaterial({ color: 0x3f3229 }),
+  black: new THREE.MeshLambertMaterial({ color: 0x15100c }),
+  tooth: new THREE.MeshLambertMaterial({ color: 0xf0a33a }),
+  stone: new THREE.MeshLambertMaterial({ color: 0x9a948a }),
+  plank: new THREE.MeshLambertMaterial({ color: 0x8c6a45 }),
+  ghost: new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.13, depthWrite: false }),
+};
+const LOG_GEO = new THREE.CylinderGeometry(1, 1, 1, 9); LOG_GEO.rotateZ(Math.PI / 2);
+const LOG_MATS = [M.bark, M.cut, M.cut];
+const flat = g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); return n; };
+const ICO = flat(new THREE.IcosahedronGeometry(1, 0));
+const DODE = flat(new THREE.DodecahedronGeometry(1, 0));
+const CONE = new THREE.ConeGeometry(1, 1, 7);
+const TRUNK = new THREE.CylinderGeometry(0.7, 1, 1, 7);
+const SPHERE = new THREE.SphereGeometry(1, 14, 10);
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+function shadowAll(o, cast = true, recv = false) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = recv; } }); }
+
+decorateMud();
+
+// ============================================================
+//  DAM SITE
+// ============================================================
+const SEG_N = 6, STAGES = ['log', 'log', 'log', 'mud'];
+const DAM_CX = streamCX(DAM_Z), DAM_HW = streamHW(DAM_Z) + 0.6;
+const SEG_W = (2 * DAM_HW) / SEG_N;
+const CATCH_Z = DAM_Z - 1.25;
+const damRoot = new THREE.Group(); scene.add(damRoot);
+const segments = [];
+for (let i = 0; i < SEG_N; i++) {
+  const x = DAM_CX - DAM_HW + SEG_W * (i + 0.5);
+  let bed = Infinity;
+  for (let a = -0.5; a <= 0.5; a += 0.25) for (let b = -0.7; b <= 0.7; b += 0.35) bed = Math.min(bed, groundH(x + a * SEG_W, DAM_Z + b));
+  bed = Math.min(bed, DAM_TOP - 0.9);
+  const group = new THREE.Group(); damRoot.add(group);
+  const ghost = new THREE.Mesh(BOX, M.ghost);
+  ghost.scale.set(SEG_W * 0.97, DAM_TOP - bed, 1.5); ghost.position.set(x, (DAM_TOP + bed) / 2, DAM_Z);
+  ghost.renderOrder = 3; damRoot.add(ghost);
+  segments.push({ i, x, bed, lt: (DAM_TOP - 0.4 - bed) / 3, stage: 0, group, ghost, pieces: [], wobble: 0 });
+}
+// stakes marking the dam site (they also catch floating logs)
+for (let i = 0; i <= SEG_N; i++) {
+  const x = DAM_CX - DAM_HW + SEG_W * i, gh = groundH(x, DAM_Z - 0.85);
+  const s = new THREE.Mesh(TRUNK, M.stake);
+  const h = DAM_TOP + 0.5 - gh;
+  s.scale.set(0.09, h, 0.09); s.position.set(x, gh + h / 2, DAM_Z - 0.85); s.rotation.z = (rand() - 0.5) * 0.12;
+  s.castShadow = true; damRoot.add(s);
+}
+function segTop(s) { return s.stage === 0 ? s.bed : s.stage >= 4 ? DAM_TOP : s.bed + s.stage * s.lt; }
+
+function buildPiece(seg, stage, animate) {
+  const g = new THREE.Group();
+  if (stage < 3) {
+    const y0 = seg.bed + stage * seg.lt, nr = Math.max(1, Math.round(seg.lt / 0.42)), r = seg.lt / (2 * nr);
+    const nz = Math.max(3, Math.round(1.45 / (2 * r)));
+    for (let row = 0; row < nr; row++) for (let k = 0; k < nz; k++) {
+      const m = new THREE.Mesh(LOG_GEO, LOG_MATS);
+      m.scale.set(SEG_W + 0.2 + rr(-0.1, 0.25), r * 1.05, r * 1.05);
+      m.position.set(seg.x + rr(-0.08, 0.08), y0 + r + row * 2 * r, DAM_Z + (k - (nz - 1) / 2) * 2 * r * 0.98);
+      m.rotation.set(rr(0, TAU), rr(-0.07, 0.07), 0);
+      g.add(m);
+    }
+  } else {
+    const cap = new THREE.Mesh(BOX, M.mudWet);
+    cap.scale.set(SEG_W + 0.12, 0.44, 1.65); cap.position.set(seg.x, DAM_TOP - 0.2, DAM_Z);
+    const face = new THREE.Mesh(BOX, M.mudWet);
+    face.scale.set(SEG_W + 0.08, DAM_TOP - seg.bed, 0.16); face.position.set(seg.x, (DAM_TOP + seg.bed) / 2, DAM_Z - 0.8);
+    g.add(cap, face);
+    for (let k = 0; k < 3; k++) {
+      const l = new THREE.Mesh(SPHERE, M.mud);
+      l.scale.set(rr(0.25, 0.4), rr(0.12, 0.2), rr(0.25, 0.4));
+      l.position.set(seg.x + rr(-0.4, 0.4) * SEG_W, DAM_TOP + 0.02, DAM_Z + rr(-0.5, 0.5));
+      g.add(l);
+    }
+  }
+  shadowAll(g, true, true);
+  g.userData.t = animate ? 0 : 1;
+  seg.group.add(g); seg.pieces.push(g);
+  return g;
+}
+function resetSegments() {
+  for (const s of segments) {
+    for (const p of s.pieces) s.group.remove(p);
+    s.pieces.length = 0; s.stage = 0; s.wobble = 0; s.ghost.visible = true; s.group.position.set(0, 0, 0);
+  }
+}
+
+// ============================================================
+//  TREES, ROCKS, DECOR
+// ============================================================
+const treeSpecs = [];
+function farFrom(list, x, z, d) { for (const t of list) if ((t.x - x) ** 2 + (t.z - z) ** 2 < d * d) return false; return true; }
+function okTreeSpot(x, z) {
+  const cx = streamCX(z), hw = streamHW(z), d = Math.abs(x - cx);
+  if (d < hw + 2.2 || Math.abs(x) > 44 || z < -64 || z > 64) return false;
+  if (z > VILLAGE_Z0 - 2 && z < 66) return false;
+  if (Math.abs(z - DAM_Z) < 2.5 && d < hw + 5) return false;
+  for (const m of MUD) if (Math.hypot(x - m.x, z - m.z) < m.r + 1.4) return false;
+  if (Math.hypot(x - START.x, z - START.z) < 3) return false;
+  return farFrom(treeSpecs, x, z, 2.5);
+}
+seed = 4242;
+// near the dam: a reachable stand of trees on both banks
+for (let n = 0; n < 900 && treeSpecs.length < 26; n++) {
+  const z = rr(DAM_Z - 26, DAM_Z + 10), side = rand() < 0.5 ? -1 : 1;
+  const x = streamCX(z) + side * (streamHW(z) + rr(2.4, 11));
+  if (okTreeSpot(x, z)) treeSpecs.push({ x, z, kind: rand() < 0.45 ? 'pine' : 'round', s: rr(0.85, 1.2), c: Math.floor(rand() * 4), rot: rand() * TAU });
+}
+for (let n = 0; n < 6000 && treeSpecs.length < 150; n++) {
+  const x = rr(-44, 44), z = rr(-64, 26);
+  if (okTreeSpot(x, z)) treeSpecs.push({ x, z, kind: rand() < 0.5 ? 'pine' : 'round', s: rr(0.85, 1.3), c: Math.floor(rand() * 4), rot: rand() * TAU });
+}
+
+const trees = [];
+const treeRoot = new THREE.Group(); scene.add(treeRoot);
+function makeTree(spec) {
+  const root = new THREE.Group(); root.position.set(spec.x, groundH(spec.x, spec.z) - 0.05, spec.z);
+  const pivot = new THREE.Group(); root.add(pivot);
+  const crown = new THREE.Group();
+  let height;
+  if (spec.kind === 'pine') {
+    height = 4.4 * spec.s;
+    const trunk = new THREE.Mesh(TRUNK, M.bark); trunk.scale.set(0.26 * spec.s, 1.5 * spec.s, 0.26 * spec.s); trunk.position.y = 0.75 * spec.s;
+    pivot.add(trunk);
+    const mat = M.pine[spec.c % 3];
+    [[1.5, 1.7, 1.2], [1.15, 1.5, 2.1], [0.75, 1.3, 2.9]].forEach(([r, h, y]) => {
+      const c = new THREE.Mesh(CONE, mat); c.scale.set(r * spec.s, h * spec.s, r * spec.s); c.position.y = y * spec.s; c.rotation.y = rand() * TAU; crown.add(c);
+    });
+  } else {
+    height = 4.2 * spec.s;
+    const trunk = new THREE.Mesh(TRUNK, M.bark); trunk.scale.set(0.28 * spec.s, 2.2 * spec.s, 0.28 * spec.s); trunk.position.y = 1.1 * spec.s;
+    pivot.add(trunk);
+    const mat = M.leaf[spec.c];
+    const a = new THREE.Mesh(ICO, mat); a.scale.setScalar(1.35 * spec.s); a.position.y = 2.75 * spec.s; a.rotation.set(rand(), rand(), rand());
+    const b = new THREE.Mesh(ICO, mat); b.scale.setScalar(0.95 * spec.s); b.position.set(0.6 * spec.s, 2.3 * spec.s, 0.4 * spec.s); b.rotation.set(rand(), rand(), rand());
+    const c = new THREE.Mesh(ICO, mat); c.scale.setScalar(0.85 * spec.s); c.position.set(-0.5 * spec.s, 3.4 * spec.s, -0.3 * spec.s);
+    crown.add(a, b, c);
+  }
+  pivot.add(crown);
+  root.rotation.y = spec.rot;
+  shadowAll(root);
+  // give each tree its own material instances so it can fade when it hides the beaver
+  const mats = [];
+  root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); } });
+  treeRoot.add(root);
+  return { spec, x: spec.x, z: spec.z, root, pivot, crown, height, mats, fade: 1, alive: true, gnaw: 0, fall: null, stump: null, shake: 0, sway: rand() * TAU };
+}
+function resetTrees() {
+  for (const t of trees) { treeRoot.remove(t.root); if (t.stump) treeRoot.remove(t.stump); }
+  trees.length = 0;
+  for (const s of treeSpecs) trees.push(makeTree(s));
+}
+
+const rocks = [];
+seed = 99;
+{
+  const spots = [];
+  for (let n = 0; n < 500 && spots.length < 34; n++) {
+    const z = rr(-60, 60), side = rand() < 0.5 ? -1 : 1, x = streamCX(z) + side * (streamHW(z) + rr(0.5, 18));
+    if (Math.abs(x) > 44 || (z > VILLAGE_Z0 && Math.abs(x - streamCX(z)) > streamHW(z) + 1.5)) continue;
+    if (Math.abs(z - DAM_Z) < 2.2 && Math.abs(x - DAM_CX) < DAM_HW + 1.5) continue;
+    if (!farFrom(treeSpecs, x, z, 1.8) || !farFrom(MUD.map(m => ({ x: m.x, z: m.z })), x, z, 3.2) || Math.hypot(x - START.x, z - START.z) < 3) continue;
+    spots.push({ x, z, s: rr(0.35, 1.0) });
+  }
+  // gorge boulders flanking the dam
+  for (const side of [-1, 1]) for (const dz of [-2.6, 2.4]) spots.push({ x: DAM_CX + side * (DAM_HW + 1.6), z: DAM_Z + dz, s: rr(0.8, 1.1) });
+  for (const r of spots) {
+    const m = new THREE.Mesh(DODE, rand() < 0.5 ? M.rock : M.rock2);
+    m.scale.set(r.s * rr(0.9, 1.4), r.s * rr(0.6, 0.9), r.s * rr(0.9, 1.3));
+    m.position.set(r.x, groundH(r.x, r.z) + r.s * 0.2, r.z); m.rotation.set(rand(), rand() * TAU, rand());
+    m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    if (r.s > 0.55) rocks.push({ x: r.x, z: r.z, r: r.s * 1.05 });
+  }
+}
+
+// grass tufts, reeds, flowers (instanced)
+{
+  seed = 7;
+  const tuftGeo = new THREE.ConeGeometry(0.08, 0.6, 4); tuftGeo.translate(0, 0.3, 0);
+  const reeds = new THREE.InstancedMesh(tuftGeo, new THREE.MeshLambertMaterial({ color: 0x6f8f3a }), 900);
+  const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), 260);
+  const dummy = new THREE.Object3D();
+  let n = 0, f = 0;
+  const flowerCols = [0xffe066, 0xff8fab, 0xffffff, 0xb39dff].map(c => new THREE.Color(c));
+  for (let k = 0; k < 6000 && (n < 900 || f < 260); k++) {
+    const x = rr(-46, 46), z = rr(-66, 66), h = groundH(x, z);
+    const d = Math.abs(x - streamCX(z)) - streamHW(z);
+    if (h < W0 + 0.15) continue;
+    if (d < 3.5 && n < 900 && rand() < 0.9) {
+      for (let q = 0; q < 4 && n < 900; q++) {
+        dummy.position.set(x + rr(-0.3, 0.3), groundH(x, z) - 0.05, z + rr(-0.3, 0.3));
+        dummy.rotation.set(rr(-0.25, 0.25), 0, rr(-0.25, 0.25)); dummy.scale.set(1, rr(0.8, 2.0), 1); dummy.updateMatrix();
+        reeds.setMatrixAt(n++, dummy.matrix);
+      }
+    } else if (f < 260 && rand() < 0.4) {
+      dummy.position.set(x, h + 0.06, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
+      flowers.setMatrixAt(f, dummy.matrix); flowers.setColorAt(f, flowerCols[Math.floor(rand() * 4)]); f++;
+    } else if (n < 900) {
+      dummy.position.set(x, h - 0.05, z); dummy.rotation.set(rr(-0.3, 0.3), 0, rr(-0.3, 0.3)); dummy.scale.set(1, rr(0.5, 0.9), 1); dummy.updateMatrix();
+      reeds.setMatrixAt(n++, dummy.matrix);
+    }
+  }
+  reeds.count = n; flowers.count = f;
+  scene.add(reeds, flowers);
+}
+
+// ============================================================
+//  VILLAGE
+// ============================================================
+const houses = [];
+const HOUSE_SPOTS = [[-1, 39.5, 3.8], [1, 42, 3.4], [1, 50.5, 7.5], [-1, 52, 9.5], [-1, 60, 13.5], [1, 58.5, 12.5]];
+const WALLS = [0xf3e3c3, 0xdfe9f2, 0xf2d6cf, 0xe8efd0, 0xf5e6b8, 0xe2d4ec];
+const ROOFS = [0xb5482f, 0x7a4a33, 0x5d6b82, 0xa0522d, 0x8a3f3f, 0x4f6b4a];
+seed = 31;
+HOUSE_SPOTS.forEach(([side, z, off], idx) => {
+  const x = streamCX(z) + side * (streamHW(z) + off);
+  const w = rr(2.6, 3.2), d = rr(2.2, 2.7), wallH = 1.7;
+  let base = -Infinity;
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) base = Math.max(base, groundH(x + a * d / 2, z + b * w / 2));
+  const g = new THREE.Group(); g.position.set(x, base, z); g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+  const found = new THREE.Mesh(BOX, M.stone); found.scale.set(w + 0.3, 0.9, d + 0.3); found.position.y = -0.2; g.add(found);
+  const wallMat = new THREE.MeshLambertMaterial({ color: WALLS[idx] });
+  const walls = new THREE.Mesh(BOX, wallMat); walls.scale.set(w, wallH, d); walls.position.y = 0.25 + wallH / 2; g.add(walls);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), new THREE.MeshLambertMaterial({ color: ROOFS[idx] }));
+  roof.geometry.rotateY(Math.PI / 4);
+  roof.scale.set((w / 2 + 0.35) * Math.SQRT2, 1.3, (d / 2 + 0.35) * Math.SQRT2); roof.position.y = 0.25 + wallH + 0.65; g.add(roof);
+  const door = new THREE.Mesh(BOX, M.plank); door.scale.set(0.55, 0.95, 0.06); door.position.set(0, 0.25 + 0.48, d / 2 + 0.02); g.add(door);
+  const winMat = new THREE.MeshLambertMaterial({ color: 0xffe9a8, emissive: 0xffc04d, emissiveIntensity: 0.2 });
+  for (const sx of [-1, 1]) { const wi = new THREE.Mesh(BOX, winMat); wi.scale.set(0.5, 0.45, 0.06); wi.position.set(sx * w * 0.3, 1.35, d / 2 + 0.02); g.add(wi); }
+  const ch = new THREE.Mesh(BOX, M.stone); ch.scale.set(0.35, 0.9, 0.35); ch.position.set(w * 0.25, 0.25 + wallH + 0.9, -d * 0.15); g.add(ch);
+  shadowAll(g, true, true);
+  scene.add(g);
+  // footprint (house rotated 90°: width runs along z)
+  houses.push({ x, z, g, wallMat, winMat, baseColor: new THREE.Color(WALLS[idx]), floor: base + 0.25, flooded: false,
+    box: { minx: x - d / 2 - 0.3, maxx: x + d / 2 + 0.3, minz: z - w / 2 - 0.3, maxz: z + w / 2 + 0.3 } });
+});
+const FLOOD_RANGE = Math.max(...houses.map(h => h.floor)) + 0.02 - W0;
+houses.forEach(h => { h.floodAt = (h.floor - W0) / FLOOD_RANGE; });
+houses.sort((a, b) => a.floodAt - b.floodAt);
+
+// a little footbridge in the village
+{
+  const z = 46, cx = streamCX(z), hw = streamHW(z) + 2.2, g = new THREE.Group();
+  const deckY = 1.0;
+  for (let k = -hw; k <= hw; k += 0.42) {
+    const p = new THREE.Mesh(BOX, M.plank); p.scale.set(0.36, 0.1, 1.8); p.position.set(cx + k, deckY, z); p.rotation.y = rr(-0.03, 0.03); g.add(p);
+  }
+  for (const s of [-1, 1]) {
+    const rail = new THREE.Mesh(BOX, M.stake); rail.scale.set(hw * 2, 0.08, 0.08); rail.position.set(cx, deckY + 0.7, z + s * 0.85); g.add(rail);
+    for (let k = -hw; k <= hw + 0.01; k += hw / 2) {
+      const post = new THREE.Mesh(BOX, M.stake); const gh = Math.min(groundH(cx + k, z + s * 0.85), deckY);
+      post.scale.set(0.12, deckY + 0.75 - gh, 0.12); post.position.set(cx + k, (deckY + 0.75 + gh) / 2, z + s * 0.85); g.add(post);
+    }
+  }
+  shadowAll(g); scene.add(g);
+}
+
+// villagers
+const villagers = [];
+seed = 555;
+const SHIRTS = [0xd64545, 0x3f7fd6, 0xe0b23c, 0x5aa457, 0x9a5ac9, 0xe07a3c, 0x3fb3b3, 0xdedede];
+function makeVillager(i) {
+  const home = houses[i % houses.length];
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.6, 8), new THREE.MeshLambertMaterial({ color: SHIRTS[i % 8] }));
+  body.position.y = 0.42;
+  const head = new THREE.Mesh(SPHERE, new THREE.MeshLambertMaterial({ color: [0xf1c9a5, 0xc68e62, 0x8d5a3b, 0xe8b88f][i % 4] }));
+  head.scale.setScalar(0.17); head.position.y = 0.88;
+  const hat = new THREE.Mesh(CONE, M.plank); hat.scale.set(0.2, 0.18, 0.2); hat.position.y = 1.07; hat.visible = i % 3 === 0;
+  const legs = new THREE.Mesh(BOX, M.tail); legs.scale.set(0.26, 0.16, 0.14); legs.position.y = 0.08;
+  g.add(body, head, hat, legs); shadowAll(g);
+  scene.add(g);
+  return { g, home, x: home.x, z: home.z, tx: home.x, tz: home.z, wait: 0, hidden: false, phase: rand() * TAU };
+}
+for (let i = 0; i < 9; i++) villagers.push(makeVillager(i));
+function villagerTarget(v) {
+  for (let k = 0; k < 20; k++) {
+    const z = clamp(v.home.z + rr(-7, 7), 36, 63), x = v.home.x + rr(-6, 6);
+    const d = Math.abs(x - streamCX(z)) - streamHW(z);
+    if (d > 1.2 && !houses.some(h => x > h.box.minx && x < h.box.maxx && z > h.box.minz && z < h.box.maxz)) { v.tx = x; v.tz = z; return; }
+  }
+}
+function resetVillagers() {
+  for (const v of villagers) {
+    v.hidden = false; v.g.visible = true;
+    const a = rand() * TAU; v.x = v.home.x + Math.cos(a) * 3.2; v.z = v.home.z + Math.sin(a) * 3.2; villagerTarget(v);
+  }
+}
+
+// ============================================================
+//  BEAVER
+// ============================================================
+function makeBeaver() {
+  const root = new THREE.Group();
+  const body = new THREE.Group(); root.add(body);
+  const torso = new THREE.Mesh(SPHERE, M.fur); torso.scale.set(0.46, 0.4, 0.62); torso.position.set(0, 0.5, 0); body.add(torso);
+  const belly = new THREE.Mesh(SPHERE, M.furLight); belly.scale.set(0.34, 0.3, 0.5); belly.position.set(0, 0.38, 0.1); body.add(belly);
+  const head = new THREE.Group(); head.position.set(0, 0.72, 0.55); body.add(head);
+  const skull = new THREE.Mesh(SPHERE, M.fur); skull.scale.set(0.3, 0.27, 0.3); head.add(skull);
+  const muzzle = new THREE.Mesh(SPHERE, M.furLight); muzzle.scale.set(0.19, 0.14, 0.16); muzzle.position.set(0, -0.06, 0.24); head.add(muzzle);
+  const nose = new THREE.Mesh(SPHERE, M.black); nose.scale.set(0.07, 0.05, 0.05); nose.position.set(0, 0.0, 0.39); head.add(nose);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(SPHERE, M.black); eye.scale.setScalar(0.045); eye.position.set(s * 0.14, 0.1, 0.22); head.add(eye);
+    const ear = new THREE.Mesh(SPHERE, M.furDark); ear.scale.set(0.07, 0.07, 0.04); ear.position.set(s * 0.2, 0.2, -0.04); head.add(ear);
+    const tooth = new THREE.Mesh(BOX, M.tooth); tooth.scale.set(0.05, 0.09, 0.03); tooth.position.set(s * 0.028, -0.17, 0.34); head.add(tooth);
+  }
+  const tailPivot = new THREE.Group(); tailPivot.position.set(0, 0.32, -0.5); body.add(tailPivot);
+  const tail = new THREE.Mesh(SPHERE, M.tail); tail.scale.set(0.3, 0.06, 0.48); tail.position.set(0, -0.05, -0.42); tailPivot.add(tail);
+  const legs = [];
+  for (const [x, z] of [[-0.3, 0.32], [0.3, 0.32], [-0.32, -0.28], [0.32, -0.28]]) {
+    const l = new THREE.Mesh(SPHERE, M.furDark); l.scale.set(0.12, 0.12, 0.16); l.position.set(x, 0.13, z); body.add(l); legs.push(l);
+  }
+  const heldLog = new THREE.Mesh(LOG_GEO, LOG_MATS); heldLog.scale.set(1.5, 0.2, 0.2); heldLog.position.set(0, -0.12, 0.38); head.add(heldLog);
+  const heldMud = new THREE.Mesh(SPHERE, M.mudWet); heldMud.scale.set(0.26, 0.22, 0.24); heldMud.position.set(0, -0.1, 0.42); head.add(heldMud);
+  heldLog.visible = heldMud.visible = false;
+  shadowAll(root);
+  scene.add(root);
+  return { root, body, head, tailPivot, legs, heldLog, heldMud };
+}
+const BV = makeBeaver();
+const B = { x: START.x, z: START.z, y: 0, rot: Math.PI, vx: 0, vz: 0, carrying: null, swim: false, action: null, walk: 0, hop: 0, splashT: 0 };
+
+// direction arrow & target ring
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 4), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+arrow.geometry.rotateX(Math.PI / 2); scene.add(arrow); arrow.visible = false;
+const targetRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color: 0x9cff7a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+targetRing.rotation.x = -Math.PI / 2; targetRing.renderOrder = 5; scene.add(targetRing); targetRing.visible = false;
+
+// ============================================================
+//  LOGS (loose items)
+// ============================================================
+const logs = [];
+function spawnLog(x, z, rot, vz = 0) {
+  const m = new THREE.Mesh(LOG_GEO, LOG_MATS); m.scale.set(1.5, 0.21, 0.21); m.castShadow = true;
+  scene.add(m);
+  const L = { m, x, z, y: groundH(x, z) + 0.2, rot, vx: 0, vz, floating: false, phase: Math.random() * TAU, stuck: false };
+  logs.push(L); return L;
+}
+function removeLog(L) { scene.remove(L.m); logs.splice(logs.indexOf(L), 1); }
+
+// ============================================================
+//  PARTICLES & RAIN
+// ============================================================
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c);
+}
+const PMAX = 1200;
+const pPos = new Float32Array(PMAX * 3).fill(-999), pCol = new Float32Array(PMAX * 3);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.24, vertexColors: true, map: dotTexture(), transparent: true, depthWrite: false }));
+points.frustumCulled = false; scene.add(points);
+const parts = []; for (let i = 0; i < PMAX; i++) parts.push({ life: 0, vx: 0, vy: 0, vz: 0, g: 9 });
+let pIdx = 0;
+const COL = { chip: [0.85, 0.66, 0.4], leaf: [0.35, 0.62, 0.25], splash: [0.85, 0.93, 1], mud: [0.3, 0.2, 0.13], spark: [1, 0.85, 0.4], bubble: [0.7, 0.85, 0.95] };
+function emit(x, y, z, vx, vy, vz, life, col, g = 9) {
+  const i = pIdx; pIdx = (pIdx + 1) % PMAX;
+  const p = parts[i]; p.life = life; p.vx = vx; p.vy = vy; p.vz = vz; p.g = g;
+  pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z;
+  const v = 0.85 + Math.random() * 0.3;
+  pCol[i * 3] = col[0] * v; pCol[i * 3 + 1] = col[1] * v; pCol[i * 3 + 2] = col[2] * v;
+}
+function burst(x, y, z, n, col, spd = 2.5, up = 3, life = 0.8, g = 9) {
+  for (let k = 0; k < n; k++) emit(x, y, z, rr(-spd, spd), rr(up * 0.4, up), rr(-spd, spd), life * rr(0.6, 1.2), col, g);
+}
+function updateParticles(dt) {
+  for (let i = 0; i < PMAX; i++) {
+    const p = parts[i]; if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { pPos[i * 3 + 1] = -999; continue; }
+    p.vy -= p.g * dt;
+    pPos[i * 3] += p.vx * dt; pPos[i * 3 + 1] += p.vy * dt; pPos[i * 3 + 2] += p.vz * dt;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+const RMAX = 2200;
+const rPos = new Float32Array(RMAX * 6);
+const rGeo = new THREE.BufferGeometry(); rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+const rain = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0xbfd3e6, transparent: true, opacity: 0.45 }));
+rain.frustumCulled = false; scene.add(rain);
+const drops = []; for (let i = 0; i < RMAX; i++) drops.push({ x: rr(-30, 30), y: rr(0, 25), z: rr(-30, 30), s: rr(16, 22) });
+function updateRain(dt, cx, cz, intensity) {
+  const n = Math.floor(RMAX * clamp(intensity, 0, 1));
+  rGeo.setDrawRange(0, n * 2);
+  const wind = 1.5 + intensity * 4;
+  for (let i = 0; i < n; i++) {
+    const d = drops[i];
+    d.y -= d.s * dt; d.x += wind * dt * 0.4;
+    if (d.y < -1) { d.y = rr(18, 26); d.x = rr(-30, 30); d.z = rr(-30, 30); }
+    const x = cx + ((d.x % 60) + 90) % 60 - 30, z = cz + d.z;
+    rPos[i * 6] = x; rPos[i * 6 + 1] = d.y; rPos[i * 6 + 2] = z;
+    rPos[i * 6 + 3] = x - wind * 0.05; rPos[i * 6 + 4] = d.y + 0.7; rPos[i * 6 + 5] = z;
+  }
+  rGeo.attributes.position.needsUpdate = true;
+}
+
+// ============================================================
+//  GAME STATE
+// ============================================================
+const DIFFS = {
+  easy:   { label: 'Easy',   floodK: 0.0052, ramp: 140, wash: 0 },
+  normal: { label: 'Normal', floodK: 0.0072, ramp: 100, wash: 1 },
+  hard:   { label: 'Hard',   floodK: 0.0094, ramp: 75,  wash: 1.8 },
+};
+let diffKey = 'normal', D = DIFFS.normal;
+let state = 'menu', T = 0, gameTime = 0, endT = 0;
+let surge = 0.3, flood = 0, WU = W0, WD = W0, C = 0;
+let stats;
+let camYaw = 0, camDist = 17;
+const camLook = new THREE.Vector3(DAM_CX, 0, DAM_Z);
+let lightning = 0, nextThunder = 6, thunderAt = -1;
+
+function damCompletion() { let s = 0; for (const g of segments) s += g.stage; return s / (SEG_N * 4); }
+function waterAt(z) { return z < DAM_Z ? WU : WD; }
+function currentAt(z) { return z < DAM_Z ? (0.7 + 1.6 * surge) * (1 - 0.8 * C) : 0.9 + 1.8 * surge * (1 - C); }
+
+function resetGame() {
+  seed = 2024 + Math.floor(Math.random() * 1000);
+  resetTrees(); resetSegments();
+  while (logs.length) removeLog(logs[0]);
+  for (const h of houses) { h.flooded = false; h.wallMat.color.copy(h.baseColor); h.winMat.emissiveIntensity = 0.2; }
+  resetVillagers();
+  Object.assign(B, { x: START.x, z: START.z, rot: Math.PI, vx: 0, vz: 0, carrying: null, swim: false, action: null, hop: 0 });
+  B.y = groundH(B.x, B.z);
+  T = 0; gameTime = 0; endT = 0; surge = 0.15; flood = 0; WU = W0; WD = W0; C = 0;
+  lightning = 0; nextThunder = 20; thunderAt = -1;
+  camYaw = 0;
+  stats = { trees: 0, logsPlaced: 0, mudPlaced: 0, lost: 0, washed: 0 };
+  hintIdx = 0; hintShown = -1; hintTimer = 0;
+  $('toast').innerHTML = '';
+  buildHudStatic();
+  lastHud = {};
+}
+
+// ============================================================
+//  INPUT
+// ============================================================
+const keys = {};
+let actHeld = false, actPressed = false, sprintTouch = false;
+const joy = { x: 0, y: 0, id: null };
+addEventListener('keydown', e => {
+  if (e.repeat && (e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); return; }
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') {
+    e.preventDefault();
+    if (state === 'play') { actHeld = true; actPressed = true; }
+  }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); }
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter') actHeld = false;
+});
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; actHeld = false; if (state === 'play') pauseGame(); });
+renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); camDist = clamp(camDist * (1 + Math.sign(e.deltaY) * 0.1), 9, 32); }, { passive: false });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// touch controls
+if (IS_TOUCH) {
+  $('touch').classList.remove('hidden');
+  const stick = $('stick'), knob = $('knob');
+  const setKnob = () => { knob.style.transform = `translate(${joy.x * 40}px, ${joy.y * 40}px)`; };
+  const moveJoy = e => {
+    const r = stick.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / 50, dy = (e.clientY - r.top - r.height / 2) / 50;
+    const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } joy.x = dx; joy.y = dy; setKnob();
+  };
+  stick.addEventListener('pointerdown', e => { joy.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveJoy(e); });
+  stick.addEventListener('pointermove', e => { if (e.pointerId === joy.id) moveJoy(e); });
+  const endJoy = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; setKnob(); } };
+  stick.addEventListener('pointerup', endJoy); stick.addEventListener('pointercancel', endJoy);
+  const act = $('actBtn');
+  act.addEventListener('pointerdown', e => { e.preventDefault(); act.setPointerCapture(e.pointerId); actHeld = true; actPressed = true; act.classList.add('down'); });
+  const actUp = () => { actHeld = false; act.classList.remove('down'); };
+  act.addEventListener('pointerup', actUp); act.addEventListener('pointercancel', actUp);
+  const sp = $('sprintBtn');
+  sp.addEventListener('pointerdown', e => { e.preventDefault(); sprintTouch = !sprintTouch; sp.classList.toggle('down', sprintTouch); });
+  for (const [id, dir] of [['rotL', 1], ['rotR', -1]]) {
+    const b = $(id);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir > 0 ? 'KeyQ' : 'KeyR'] = true; });
+    const up = () => { keys[dir > 0 ? 'KeyQ' : 'KeyR'] = false; };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+  }
+  // pinch zoom
+  const touches = new Map(); let pinch0 = 0, dist0 = camDist;
+  renderer.domElement.addEventListener('pointerdown', e => { touches.set(e.pointerId, e); if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); dist0 = camDist; } });
+  renderer.domElement.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, e); if (touches.size === 2 && pinch0) { const [a, b] = [...touches.values()]; camDist = clamp(dist0 * pinch0 / Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), 9, 32); } });
+  const tEnd = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = 0; };
+  renderer.domElement.addEventListener('pointerup', tEnd); renderer.domElement.addEventListener('pointercancel', tEnd);
+}
+
+// ============================================================
+//  HUD
+// ============================================================
+function toast(text, cls = '', ms = 2600) {
+  const box = $('toast');
+  while (box.children.length >= 3) box.removeChild(box.firstChild);
+  const d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
+  box.appendChild(d);
+  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 500); }, ms);
+}
+function buildHudStatic() {
+  $('houses').innerHTML = houses.map(() => '<span></span>').join('');
+  $('damPips').innerHTML = segments.map(() => '<div class="seg">' + STAGES.map(s => `<b class="${s}"></b>`).join('') + '</div>').join('');
+}
+let lastHud = {};
+function setIf(key, val, fn) { if (lastHud[key] !== val) { lastHud[key] = val; fn(val); } }
+function fmtTime(t) { const s = Math.floor(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+const KEYLBL = IS_TOUCH ? '' : '<kbd>SPACE</kbd>';
+function updateHud(inter) {
+  setIf('storm', Math.round(surge * 100), v => $('stormBar').style.width = v + '%');
+  setIf('flood', Math.round(flood * 100), v => { $('floodBar').style.width = v + '%'; $('floodWrap').classList.toggle('hot', v > 55); });
+  const hs = houses.map(h => h.flooded ? 1 : 0).join('');
+  setIf('houses', hs, () => { const sp = $('houses').children; houses.forEach((h, i) => sp[i].classList.toggle('flooded', h.flooded)); });
+  const ds = segments.map(s => s.stage + (s.wobble > 0 ? 'w' : '')).join(',');
+  setIf('dam', ds, () => {
+    const cols = $('damPips').children;
+    segments.forEach((s, i) => { cols[i].classList.toggle('wobble', s.wobble > 0); [...cols[i].children].forEach((b, k) => b.classList.toggle('on', k < s.stage)); });
+  });
+  setIf('time', Math.floor(gameTime), () => $('timeTxt').textContent = '⏱ ' + fmtTime(gameTime));
+  setIf('pct', Math.round(C * 100), v => $('damPct').textContent = 'Dam ' + v + '%');
+  setIf('carry', B.carrying || 'none', v => {
+    $('carry').innerHTML = v === 'log' ? '<i class="log"></i><span>Carrying a log</span>' : v === 'mud' ? '<i class="mud"></i><span>Carrying mud</span>' : '<i class="none"></i><span>Paws empty</span>';
+  });
+  const p = inter ? inter.label : '';
+  const bad = inter && inter.type === 'wrong';
+  setIf('prompt', p + bad, () => {
+    const el = $('prompt');
+    el.classList.toggle('hidden', !p); el.classList.toggle('bad', !!bad);
+    el.innerHTML = (bad ? '' : KEYLBL) + p;
+    if (IS_TOUCH) $('actBtn').textContent = inter ? inter.short : 'ACT';
+  });
+}
+
+// hints
+const HINTS = [
+  { text: 'Walk up to a tree and HOLD Space to gnaw it down.', touch: 'Walk up to a tree and HOLD the action button to gnaw it down.', done: () => stats.trees > 0 || stats.logsPlaced > 0 },
+  { text: 'Pick up a log and carry it to the glowing dam site across the stream.', done: () => stats.logsPlaced > 0, after: () => stats.trees > 0 },
+  { text: 'Each section needs 3 layers of logs, then MUD to seal it. Scoop mud from the dark patches by the bank.', done: () => stats.mudPlaced > 0, after: () => segments.some(s => s.stage === 3) },
+  { text: 'Beaver trick: drop a log into the stream upstream — the current floats it down to the dam stakes!', done: () => false, after: () => stats.logsPlaced >= 2, dur: 9 },
+  { text: 'Unsealed sections can be torn loose by the current. Seal them with mud!', done: () => false, after: () => stats.washed > 0, dur: 7 },
+];
+let hintIdx = 0, hintShown = -1, hintTimer = 0;
+function updateHints(dt) {
+  if (state !== 'play') { $('hint').classList.add('hidden'); return; }
+  while (hintIdx < HINTS.length && HINTS[hintIdx].done()) hintIdx++;
+  const h = HINTS[hintIdx];
+  if (!h) { $('hint').classList.add('hidden'); return; }
+  const ready = !h.after || h.after();
+  if (!ready) { $('hint').classList.add('hidden'); return; }
+  if (hintShown !== hintIdx) { hintShown = hintIdx; hintTimer = 0; $('hint').textContent = (IS_TOUCH && h.touch) || h.text; }
+  hintTimer += dt;
+  $('hint').classList.remove('hidden');
+  if (h.dur && hintTimer > h.dur) hintIdx++;
+}
+
+// minimap
+const mm = $('minimap'), mctx = mm.getContext('2d');
+const MMW = mm.width, MMH = mm.height;
+const mmBase = document.createElement('canvas'); mmBase.width = MMW; mmBase.height = MMH;
+const mmWater = document.createElement('canvas'); mmWater.width = MMW; mmWater.height = MMH;
+const toMM = (x, z) => [(x - MINX) / (MAXX - MINX) * MMW, (z - MINZ) / (MAXZ - MINZ) * MMH];
+{
+  const g = mmBase.getContext('2d'), img = g.createImageData(MMW, MMH), c = new THREE.Color();
+  for (let py = 0; py < MMH; py++) for (let px = 0; px < MMW; px++) {
+    const x = MINX + (px + 0.5) / MMW * (MAXX - MINX), z = MINZ + (py + 0.5) / MMH * (MAXZ - MINZ), h = groundH(x, z);
+    terrainColor(x, z, h, 0, c);
+    const k = (py * MMW + px) * 4; img.data[k] = c.r * 255; img.data[k + 1] = c.g * 255; img.data[k + 2] = c.b * 255; img.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+let mmWU = null, mmWD = null;
+function redrawMMWater() {
+  const g = mmWater.getContext('2d'), img = g.createImageData(MMW, MMH);
+  for (let py = 0; py < MMH; py++) for (let px = 0; px < MMW; px++) {
+    const x = MINX + (px + 0.5) / MMW * (MAXX - MINX), z = MINZ + (py + 0.5) / MMH * (MAXZ - MINZ);
+    if (groundH(x, z) < waterAt(z)) { const k = (py * MMW + px) * 4; img.data[k] = 62; img.data[k + 1] = 134; img.data[k + 2] = 190; img.data[k + 3] = 225; }
+  }
+  g.putImageData(img, 0, 0);
+  mmWU = WU; mmWD = WD;
+}
+function drawMinimap() {
+  if (mmWU === null || Math.abs(WU - mmWU) > 0.04 || Math.abs(WD - mmWD) > 0.04) redrawMMWater();
+  mctx.drawImage(mmBase, 0, 0); mctx.drawImage(mmWater, 0, 0);
+  mctx.fillStyle = '#2f5f2a';
+  for (const t of trees) if (t.alive) { const [x, y] = toMM(t.x, t.z); mctx.fillRect(x - 1, y - 1, 2.4, 2.4); }
+  for (const h of houses) { const [x, y] = toMM(h.x, h.z); mctx.fillStyle = h.flooded ? '#4e7ea3' : '#c0503a'; mctx.fillRect(x - 2.5, y - 2.5, 5, 5); }
+  // dam
+  for (const s of segments) {
+    const [x, y] = toMM(s.x - SEG_W / 2, DAM_Z);
+    mctx.fillStyle = s.stage >= 4 ? '#5a3d28' : s.stage > 0 ? '#a7743f' : 'rgba(255,224,138,.8)';
+    mctx.fillRect(x, y - 1.5, SEG_W / (MAXX - MINX) * MMW + 0.3, 3);
+  }
+  mctx.fillStyle = '#e7a85a';
+  for (const L of logs) { const [x, y] = toMM(L.x, L.z); mctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+  // beaver
+  const [bx, by] = toMM(B.x, B.z);
+  mctx.save(); mctx.translate(bx, by); mctx.rotate(-B.rot + Math.PI);
+  mctx.fillStyle = '#ffd166'; mctx.strokeStyle = '#3a2a18'; mctx.lineWidth = 1;
+  mctx.beginPath(); mctx.moveTo(0, -5); mctx.lineTo(3.8, 4); mctx.lineTo(-3.8, 4); mctx.closePath(); mctx.fill(); mctx.stroke();
+  mctx.restore();
+  // view direction marker
+  mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.lineWidth = 1;
+  mctx.beginPath(); mctx.arc(bx, by, 14, -Math.PI / 2 - camYaw - 0.5, -Math.PI / 2 - camYaw + 0.5); mctx.stroke();
+}
+
+// ============================================================
+//  INTERACTION
+// ============================================================
+function targetSegment() {
+  let best = null, bd = 2.4;
+  for (const s of segments) {
+    if (s.stage >= 4) continue;
+    const d = Math.hypot((B.x - s.x) * 0.9, B.z - DAM_Z);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function nearestLog(r) { let best = null, bd = r; for (const L of logs) { const d = Math.hypot(L.x - B.x, L.z - B.z); if (d < bd) { bd = d; best = L; } } return best; }
+function nearestTree(r) {
+  let best = null, bd = r;
+  for (const t of trees) { if (!t.alive) continue; const d = Math.hypot(t.x - B.x, t.z - B.z); if (d < bd) { bd = d; best = t; } }
+  return best;
+}
+function mudPatch() { for (const m of MUD) if (Math.hypot(m.x - B.x, m.z - B.z) < m.r + 0.3) return m; return null; }
+
+function getInteraction() {
+  if (B.carrying) {
+    const seg = targetSegment();
+    if (seg) {
+      const need = STAGES[seg.stage];
+      if (need === B.carrying) return { type: 'build', seg, label: need === 'mud' ? 'Seal this section with mud' : 'Add log to the dam', short: need === 'mud' ? 'SEAL' : 'BUILD' };
+      return { type: 'wrong', seg, label: need === 'mud' ? 'This section is ready for MUD — logs won’t fit' : 'This section still needs LOGS before mud', short: 'NEEDS ' + need.toUpperCase() };
+    }
+    return { type: 'drop', label: B.carrying === 'log' ? (B.swim ? 'Let the log float' : 'Drop log') : 'Drop mud', short: 'DROP' };
+  }
+  const L = nearestLog(1.8); if (L) return { type: 'pickup', log: L, label: 'Pick up log', short: 'GRAB' };
+  const t = nearestTree(2.1); if (t) return { type: 'gnaw', tree: t, label: 'Hold to gnaw tree', short: 'GNAW' };
+  const m = mudPatch(); if (m) return { type: 'scoop', patch: m, label: 'Hold to scoop mud', short: 'SCOOP' };
+  return null;
+}
+
+function doAction(inter) {
+  if (!inter) return;
+  switch (inter.type) {
+    case 'pickup':
+      removeLog(inter.log); B.carrying = 'log'; Sfx.pickup(); break;
+    case 'gnaw': B.action = { type: 'gnaw', tree: inter.tree }; break;
+    case 'scoop': B.action = { type: 'scoop', patch: inter.patch, t: 0 }; break;
+    case 'build': placeStage(inter.seg); break;
+    case 'wrong': Sfx.nope(); toast(inter.label, 'warn', 1800); break;
+    case 'drop': {
+      const fx = Math.sin(B.rot), fz = Math.cos(B.rot);
+      if (B.carrying === 'log') {
+        const L = spawnLog(B.x + fx * 0.9, B.z + fz * 0.9, B.rot + Math.PI / 2);
+        if (B.swim) Sfx.splash(); else Sfx.thud();
+        L.y = B.y + 0.6;
+      } else { burst(B.x + fx * 0.8, B.y + 0.3, B.z + fz * 0.8, 14, COL.mud, 1.5, 2.5, 0.6); Sfx.mud(); }
+      B.carrying = null; break;
+    }
+  }
+}
+
+function placeStage(seg) {
+  const kind = B.carrying;
+  buildPiece(seg, seg.stage, true);
+  seg.stage++; seg.wobble = 0;
+  B.carrying = null;
+  if (kind === 'log') { stats.logsPlaced++; Sfx.place(); burst(seg.x, segTop(seg) + 0.2, DAM_Z, 14, COL.chip, 2, 3, 0.6); }
+  else { stats.mudPlaced++; Sfx.mud(); burst(seg.x, DAM_TOP + 0.2, DAM_Z, 20, COL.mud, 2, 3, 0.7); }
+  if (seg.stage >= 4) {
+    seg.ghost.visible = false; Sfx.seal();
+    const left = segments.filter(s => s.stage < 4).length;
+    if (left > 0) toast(`Section sealed! ${left} to go.`, 'good');
+    for (let k = 0; k < 18; k++) emit(seg.x + rr(-0.6, 0.6), DAM_TOP + 0.3, DAM_Z + rr(-0.6, 0.6), rr(-1, 1), rr(2, 4), rr(-1, 1), 0.9, COL.spark, 4);
+  }
+  B.hop = 1;
+}
+
+function fellTree(t) {
+  t.alive = false; stats.trees++;
+  let dx = t.x - B.x, dz = t.z - B.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+  // prefer falling toward the stream if beaver is roughly beside it — nicer and helps float logs
+  t.fall = { t: 0, dx, dz, axis: new THREE.Vector3(dz, 0, -dx), landed: false };
+  t.root.rotation.y = 0; t.pivot.rotation.set(0, 0, 0);
+  const stump = new THREE.Group();
+  const s1 = new THREE.Mesh(TRUNK, M.bark); s1.scale.set(0.3 * t.spec.s, 0.45, 0.3 * t.spec.s); s1.position.y = 0.22;
+  const s2 = new THREE.Mesh(CONE, M.cut); s2.scale.set(0.24 * t.spec.s, 0.18, 0.24 * t.spec.s); s2.position.y = 0.52;
+  stump.add(s1, s2); stump.position.copy(t.root.position); shadowAll(stump); treeRoot.add(stump); t.stump = stump;
+  Sfx.creak();
+  B.action = null;
+}
+function updateTrees(dt) {
+  const sway = 0.02 + surge * 0.06;
+  // horizontal direction from the beaver towards the camera: trees in that corridor get faded
+  let cdx = camera.position.x - B.x, cdz = camera.position.z - B.z; const cl = Math.hypot(cdx, cdz) || 1; cdx /= cl; cdz /= cl;
+  const playing = state !== 'menu';
+  for (const t of trees) {
+    let want = 1;
+    if (playing && (t.alive || t.fall)) {
+      const rx = t.x - B.x, rz = t.z - B.z, along = rx * cdx + rz * cdz, perp = Math.abs(rx * cdz - rz * cdx);
+      if (along > -1.2 && along < 9 && perp < 2.4) want = 0.28;
+    }
+    if (Math.abs(t.fade - want) > 0.01) {
+      t.fade = lerp(t.fade, want, damp(8, dt));
+      if (Math.abs(t.fade - want) <= 0.01) t.fade = want;
+      const tr = t.fade < 0.999;
+      for (const m of t.mats) { m.opacity = t.fade; m.depthWrite = !tr; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } }
+    }
+    if (t.alive) {
+      t.crown.rotation.z = Math.sin(T * 1.7 + t.sway) * sway;
+      t.crown.rotation.x = Math.cos(T * 1.3 + t.sway) * sway * 0.6;
+      if (t.shake > 0) { t.shake -= dt; t.pivot.rotation.z = Math.sin(T * 60) * 0.025 * Math.min(1, t.shake * 4); } else t.pivot.rotation.z = 0;
+      continue;
+    }
+    const f = t.fall; if (!f) continue;
+    f.t += dt;
+    const ang = Math.min(Math.PI / 2, (f.t / 1.15) ** 2 * Math.PI / 2);
+    t.pivot.quaternion.setFromAxisAngle(f.axis, ang);
+    if (!f.landed && ang >= Math.PI / 2) {
+      f.landed = true; Sfx.thud(); Sfx.leaves();
+      const tipX = t.x + f.dx * t.height * 0.7, tipZ = t.z + f.dz * t.height * 0.7;
+      burst(tipX, groundH(tipX, tipZ) + 1, tipZ, 30, COL.leaf, 3, 3, 1.1, 6);
+      if (waterAt(tipZ) > groundH(tipX, tipZ)) { burst(tipX, waterAt(tipZ), tipZ, 25, COL.splash, 2.5, 4, 0.8); Sfx.splash(); }
+    }
+    if (f.t > 1.75) {
+      treeRoot.remove(t.root); t.fall = null;
+      const rot = Math.atan2(-f.dz, f.dx);
+      const n = t.height > 4.6 ? 3 : 2;
+      for (let k = 0; k < n; k++) {
+        const d = 0.9 + k * 1.35, x = t.x + f.dx * d, z = t.z + f.dz * d;
+        const L = spawnLog(x, z, rot + rr(-0.15, 0.15));
+        burst(x, groundH(x, z) + 0.5, z, 6, COL.chip, 1.5, 2, 0.5);
+        L.y = Math.max(groundH(x, z), waterAt(z)) + 0.4;
+      }
+      if (t.spec.kind === 'pine') burst(t.x + f.dx * 2.5, groundH(t.x, t.z) + 0.6, t.z + f.dz * 2.5, 20, [0.2, 0.42, 0.22], 2, 2, 0.8, 5);
+      else burst(t.x + f.dx * 2.5, groundH(t.x, t.z) + 0.6, t.z + f.dz * 2.5, 20, COL.leaf, 2, 2, 0.8, 5);
+    }
+  }
+}
+
+// ============================================================
+//  UPDATE: BEAVER
+// ============================================================
+function collide(nx, nz) {
+  const R = 0.45;
+  for (const t of trees) {
+    const r = t.alive ? 0.45 : (t.stump ? 0.3 : 0); if (!r) continue;
+    const dx = nx - t.x, dz = nz - t.z, d = Math.hypot(dx, dz), m = r + R;
+    if (d < m && d > 1e-4) { nx = t.x + dx / d * m; nz = t.z + dz / d * m; }
+  }
+  for (const r of rocks) {
+    const dx = nx - r.x, dz = nz - r.z, d = Math.hypot(dx, dz), m = r.r + R * 0.8;
+    if (d < m && d > 1e-4) { nx = r.x + dx / d * m; nz = r.z + dz / d * m; }
+  }
+  for (const h of houses) {
+    const b = h.box;
+    if (nx > b.minx - R && nx < b.maxx + R && nz > b.minz - R && nz < b.maxz + R) {
+      const pushes = [[nx - (b.minx - R), -1, 0], [(b.maxx + R) - nx, 1, 0], [nz - (b.minz - R), 0, -1], [(b.maxz + R) - nz, 0, 1]];
+      pushes.sort((a, c) => a[0] - c[0]);
+      const [d, px, pz] = pushes[0]; nx += px * d; nz += pz * d;
+    }
+  }
+  return [clamp(nx, -45, 45), clamp(nz, -64, 66)];
+}
+function standHeight(x, z) {
+  let g = groundH(x, z);
+  if (Math.abs(z - DAM_Z) < 0.85 && Math.abs(x - DAM_CX) < DAM_HW) {
+    const i = clamp(Math.floor((x - (DAM_CX - DAM_HW)) / SEG_W), 0, SEG_N - 1);
+    g = Math.max(g, segTop(segments[i]));
+  }
+  return g;
+}
+
+function updateBeaver(dt, inter) {
+  // movement input in camera space
+  let ix = 0, iz = 0;
+  if (keys.KeyW || keys.ArrowUp) iz -= 1;
+  if (keys.KeyS || keys.ArrowDown) iz += 1;
+  if (keys.KeyA || keys.ArrowLeft) ix -= 1;
+  if (keys.KeyD || keys.ArrowRight) ix += 1;
+  ix += joy.x; iz += joy.y;
+  let il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; il = 1; }
+  const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw), rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
+  let mx = rgtX * ix - fwdX * iz, mz = rgtZ * ix - fwdZ * iz;
+
+  // continuous hold actions
+  if (B.action) {
+    if (!actHeld) B.action = null;
+    else if (B.action.type === 'gnaw') {
+      const t = B.action.tree;
+      if (!t.alive || Math.hypot(t.x - B.x, t.z - B.z) > 2.3) B.action = null;
+      else {
+        B.rot = Math.atan2(t.x - B.x, t.z - B.z);
+        t.gnaw += dt / 1.5; t.shake = 0.3;
+        if (Math.floor(T * 9) !== Math.floor((T - dt) * 9)) {
+          Sfx.chomp();
+          const a = B.rot; emit(B.x + Math.sin(a) * 0.9, B.y + 0.55, B.z + Math.cos(a) * 0.9, rr(-2, 2), rr(1, 3), rr(-2, 2), 0.6, COL.chip);
+          emit(B.x + Math.sin(a) * 0.9, B.y + 0.55, B.z + Math.cos(a) * 0.9, rr(-2, 2), rr(1, 3), rr(-2, 2), 0.6, COL.chip);
+        }
+        if (t.gnaw >= 1) fellTree(t);
+      }
+    } else if (B.action.type === 'scoop') {
+      B.action.t += dt;
+      if (Math.floor(T * 6) !== Math.floor((T - dt) * 6)) { burst(B.x + Math.sin(B.rot) * 0.6, B.y + 0.2, B.z + Math.cos(B.rot) * 0.6, 3, COL.mud, 1, 2, 0.4); }
+      if (B.action.t > 0.6) { B.carrying = 'mud'; B.action = null; Sfx.mud(); }
+    }
+  }
+  if (actPressed && !B.action) doAction(inter);
+  actPressed = false;
+  if (B.action) { mx = 0; mz = 0; il = 0; }
+
+  const sprint = keys.ShiftLeft || keys.ShiftRight || sprintTouch;
+  let spd = B.swim ? 4.6 : 5.6;
+  if (B.carrying === 'log') spd *= 0.86;
+  if (sprint) spd *= 1.35;
+  B.vx = lerp(B.vx, mx * spd, damp(10, dt));
+  B.vz = lerp(B.vz, mz * spd, damp(10, dt));
+  let nx = B.x + B.vx * dt, nz = B.z + B.vz * dt;
+  if (B.swim) nz += currentAt(B.z) * 0.45 * dt;
+  [nx, nz] = collide(nx, nz);
+  B.x = nx; B.z = nz;
+  const moving = Math.hypot(B.vx, B.vz);
+  if (moving > 0.3 && !B.action) {
+    const target = Math.atan2(B.vx, B.vz);
+    let d = target - B.rot; d = Math.atan2(Math.sin(d), Math.cos(d));
+    B.rot += d * damp(12, dt);
+  }
+  const g = standHeight(B.x, B.z), wl = waterAt(B.z);
+  const wasSwim = B.swim;
+  B.swim = wl > g + 0.42;
+  if (B.swim !== wasSwim && moving > 1) { burst(B.x, wl, B.z, 12, COL.splash, 1.6, 2.5, 0.5); if (B.swim) Sfx.splash(); }
+  const ty = B.swim ? wl - 0.36 : g;
+  B.y = lerp(B.y, ty, damp(14, dt));
+
+  // pose & animation
+  B.walk += dt * moving * 2.2;
+  B.hop = Math.max(0, B.hop - dt * 2.5);
+  BV.root.position.set(B.x, B.y + Math.sin(B.hop * Math.PI) * 0.45, B.z);
+  BV.root.rotation.y = B.rot;
+  const bob = moving > 0.3 ? Math.abs(Math.sin(B.walk * 2)) * 0.06 : 0;
+  BV.body.position.y = bob + (B.swim ? Math.sin(T * 3) * 0.03 : 0);
+  BV.body.rotation.x = B.swim ? -0.08 : 0;
+  BV.legs.forEach((l, i) => { l.position.y = 0.13 + (moving > 0.3 ? Math.max(0, Math.sin(B.walk * 2 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0))) * 0.08 : 0); });
+  BV.tailPivot.rotation.y = Math.sin(T * (moving > 0.3 ? 9 : 2)) * (moving > 0.3 ? 0.25 : 0.08);
+  BV.tailPivot.rotation.x = B.swim ? Math.sin(T * 7) * 0.25 : 0.1;
+  if (B.action && B.action.type === 'gnaw') BV.head.rotation.x = 0.25 + Math.sin(T * 40) * 0.18;
+  else if (B.action && B.action.type === 'scoop') BV.head.rotation.x = 0.5 + Math.sin(T * 20) * 0.12;
+  else BV.head.rotation.x = lerp(BV.head.rotation.x, B.carrying ? -0.05 : 0, damp(8, dt));
+  BV.heldLog.visible = B.carrying === 'log';
+  BV.heldMud.visible = B.carrying === 'mud';
+  if (B.swim && moving > 0.5) { B.splashT -= dt; if (B.splashT < 0) { B.splashT = 0.06; emit(B.x + rr(-0.3, 0.3), wl + 0.02, B.z + rr(-0.3, 0.3), -B.vx * 0.15 + rr(-0.4, 0.4), rr(0.6, 1.4), -B.vz * 0.15 + rr(-0.4, 0.4), 0.45, COL.splash); } }
+
+  // guidance arrow towards dam while carrying
+  const ddx = DAM_CX - B.x, ddz = DAM_Z - B.z, dd = Math.hypot(ddx, ddz);
+  arrow.visible = !!B.carrying && dd > 6 && state === 'play';
+  if (arrow.visible) { arrow.position.set(B.x + ddx / dd * 1.5, B.y + 0.35, B.z + ddz / dd * 1.5); arrow.rotation.y = Math.atan2(ddx, ddz); }
+  const seg = B.carrying ? targetSegment() : null;
+  targetRing.visible = !!seg;
+  if (seg) {
+    targetRing.position.set(seg.x, Math.max(segTop(seg), WU) + 0.08, DAM_Z);
+    targetRing.material.color.set(STAGES[seg.stage] === B.carrying ? 0x9cff7a : 0xff7a5c);
+    const s = 1 + Math.sin(T * 6) * 0.08; targetRing.scale.set(s * SEG_W / 1.4, s, s);
+  }
+}
+
+// ============================================================
+//  UPDATE: LOGS / DAM / WORLD
+// ============================================================
+function updateLogs(dt) {
+  for (let i = logs.length - 1; i >= 0; i--) {
+    const L = logs[i];
+    const gh = groundH(L.x, L.z), wl = waterAt(L.z);
+    if (wl > gh + 0.2) {
+      L.floating = true;
+      const cur = currentAt(L.z);
+      L.vz = lerp(L.vz, cur, damp(1.2, dt));
+      L.vx = lerp(L.vx, (streamCX(L.z) - L.x) * 0.35, damp(1.2, dt));
+      const pz = L.z;
+      L.x += L.vx * dt; L.z += L.vz * dt;
+      if (pz <= CATCH_Z && L.z > CATCH_Z && Math.abs(L.x - DAM_CX) < DAM_HW + 0.5) { L.z = CATCH_Z; L.vz = 0; }
+      const ty = wl + 0.08 + Math.sin(T * 2 + L.phase) * 0.04;
+      L.y = lerp(L.y, ty, damp(4, dt));
+      let d = (Math.PI / 2 - (L.rot % Math.PI)); L.rot += Math.sin(d * 2) * dt * 0.3;
+      if (Math.random() < dt * 2) emit(L.x + rr(-0.5, 0.5), wl + 0.03, L.z, rr(-0.2, 0.2), 0.6, rr(0.3, 0.8), 0.4, COL.splash, 3);
+      if (L.z > MAXZ - 4) {
+        removeLog(L); stats.lost++;
+        if (state === 'play') toast('A log drifted away downstream…', 'warn', 2200);
+        continue;
+      }
+    } else {
+      L.floating = false; L.vx = L.vz = 0;
+      L.y = lerp(L.y, gh + 0.2, damp(10, dt));
+    }
+    L.m.position.set(L.x, L.y, L.z);
+    L.m.rotation.set(L.floating ? Math.sin(T * 1.5 + L.phase) * 0.06 : 0, L.rot, 0);
+  }
+}
+
+function updateDam(dt) {
+  for (const s of segments) {
+    for (const p of s.pieces) {
+      if (p.userData.t < 1) {
+        p.userData.t = Math.min(1, p.userData.t + dt * 3.2);
+        const k = p.userData.t, e = 1 - Math.pow(1 - k, 3);
+        p.position.y = (1 - e) * 1.4 + Math.sin(k * Math.PI) * 0.05;
+      } else p.position.y = 0;
+    }
+    if (s.wobble > 0) {
+      s.wobble -= dt;
+      s.group.position.x = Math.sin(T * 50) * 0.04;
+      if (s.wobble <= 0) {
+        s.group.position.x = 0;
+        if (s.stage > 0 && s.stage < 4) {
+          const p = s.pieces.pop(); s.group.remove(p); s.stage--;
+          const L = spawnLog(s.x, DAM_Z + 1.4, Math.PI / 2 + rr(-0.3, 0.3), currentAt(DAM_Z + 2));
+          L.y = WD + 0.3; stats.washed++;
+          burst(s.x, segTop(s) + 0.3, DAM_Z + 0.8, 25, COL.splash, 2.5, 4, 0.8); Sfx.splash();
+          toast('The current tore a log loose! Grab it before it drifts away.', 'warn', 3000);
+        }
+      }
+    }
+    // white water through gaps
+    if (s.stage < 4) {
+      const gap = (4 - s.stage) / 4, rate = (0.25 + surge) * gap * 30;
+      if (Math.random() < rate * dt * 2) {
+        const y = Math.max(segTop(s), WD) + 0.05;
+        emit(s.x + rr(-0.5, 0.5) * SEG_W, y, DAM_Z + rr(0.3, 0.8), rr(-0.4, 0.4), rr(0.6, 2.2) * (0.5 + surge), rr(1, 3), 0.6, COL.splash, 7);
+      }
+    }
+  }
+  M.ghost.opacity = B.carrying && state === 'play' ? 0.2 + Math.sin(T * 5) * 0.1 : 0.13;
+  if (state === 'play' && D.wash > 0 && surge > 0.55) {
+    for (const s of segments) {
+      if (s.stage < 1 || s.stage > 3 || s.wobble > 0) continue;
+      if (Math.random() < dt * 0.0075 * D.wash * (surge - 0.45) * 2.2) {
+        s.wobble = 1.6; Sfx.creak();
+        toast(`Section ${s.i + 1} is buckling under the current!`, 'warn', 1800);
+      }
+    }
+  }
+}
+
+function updateHouses() {
+  for (const h of houses) {
+    if (!h.flooded && flood >= h.floodAt - 0.001) {
+      h.flooded = true;
+      h.wallMat.color.copy(h.baseColor).multiplyScalar(0.62).lerp(new THREE.Color(0x5b7d96), 0.25);
+      h.winMat.emissiveIntensity = 0;
+      Sfx.glug();
+      for (let k = 0; k < 30; k++) emit(h.x + rr(-1.5, 1.5), WD + 0.05, h.z + rr(-1.5, 1.5), 0, rr(0.5, 1.5), 0, 1, COL.bubble, 0.5);
+      const left = houses.filter(x => !x.flooded).length;
+      if (state === 'play' && left > 0) toast(`A house in Willowbrook flooded! ${left} still dry.`, 'warn', 3000);
+    }
+  }
+}
+
+function updateVillagers(dt) {
+  const panic = flood;
+  for (const v of villagers) {
+    if (v.hidden) continue;
+    const gh = groundH(v.x, v.z);
+    if (WD > gh + 0.15 || (state === 'lost' && endT > 1.5)) {
+      v.hidden = true; v.g.visible = false; burst(v.x, Math.max(gh, WD) + 0.5, v.z, 8, COL.splash, 1, 2, 0.5); continue;
+    }
+    if (state === 'won') {
+      const j = Math.abs(Math.sin(T * 6 + v.phase)) * 0.5;
+      v.g.position.set(v.x, gh + j, v.z);
+      v.g.rotation.y += dt * 2;
+      continue;
+    }
+    const dx = v.tx - v.x, dz = v.tz - v.z, d = Math.hypot(dx, dz);
+    if (d < 0.3) { v.wait -= dt; if (v.wait <= 0) { villagerTarget(v); v.wait = rr(0.5, 3) * (1 - panic * 0.8); } }
+    else {
+      const sp = (0.9 + panic * 3.2) * dt;
+      v.x += dx / d * Math.min(sp, d); v.z += dz / d * Math.min(sp, d);
+      v.g.rotation.y = Math.atan2(dx, dz);
+    }
+    v.g.position.set(v.x, gh + (d >= 0.3 ? Math.abs(Math.sin(T * 10 + v.phase)) * 0.08 : 0), v.z);
+  }
+}
+
+function updateWorld(dt) {
+  // storm
+  if (state === 'play') {
+    surge = Math.min(1, 0.15 + 0.85 * gameTime / D.ramp);
+  } else if (state === 'won') {
+    surge = Math.max(0, surge - dt * 0.12);
+  } else if (state === 'menu') surge = lerp(surge, 0.35, damp(0.5, dt));
+  C = damCompletion();
+  if (state === 'play') {
+    const open = 1 - C;
+    flood = Math.min(1, flood + D.floodK * surge * open * dt);
+  } else if (state === 'won') flood = Math.max(0, flood - dt * 0.03);
+  else if (state === 'lost') flood = Math.min(1.12, flood + dt * 0.02);
+  else if (state === 'menu') flood = 0;
+
+  let minTop = Infinity; for (const s of segments) minTop = Math.min(minTop, segTop(s));
+  const wdT = W0 + flood * FLOOD_RANGE;
+  let wuT = Math.max(W0 + 0.25 * surge, Math.min(W0 + 0.4 + surge * 1.2, minTop + 0.1));
+  if (state === 'won') wuT = DAM_TOP - 0.18;
+  wuT = Math.max(wuT, wdT);
+  WU = lerp(WU, wuT, damp(0.8, dt));
+  WD = lerp(WD, wdT, damp(1.5, dt));
+  upWater.position.y = WU; downWater.position.y = WD;
+  waterTex.offset.y += dt * (0.08 + surge * 0.22);
+  waterTex.offset.x = Math.sin(T * 0.3) * 0.01;
+
+  // sky & lights
+  const sk = clamp(surge * 1.05, 0, 1);
+  scene.background.copy(SKY_CLEAR).lerp(SKY_STORM, sk);
+  const lf = clamp(lightning, 0, 1);
+  if (lf > 0) scene.background.lerp(new THREE.Color(0xe8f0ff), lf * 0.7);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = lerp(55, 30, sk); scene.fog.far = lerp(140, 85, sk);
+  sun.intensity = lerp(0.85, 0.32, sk);
+  hemi.intensity = lerp(0.72, 0.5, sk);
+  flashLight.intensity = lf * 1.6;
+  waterMat.color.setHex(0x3e86b4).lerp(new THREE.Color(0x5a6e5a), sk * 0.55);
+  for (const h of houses) if (!h.flooded) h.winMat.emissiveIntensity = 0.2 + sk * 0.9;
+  lightning = Math.max(0, lightning - dt * 3.5);
+  if ((state === 'play' || state === 'lost') && surge > 0.55) {
+    nextThunder -= dt;
+    if (nextThunder < 0) { nextThunder = rr(7, 16) / surge; lightning = 1.2; thunderAt = T + rr(0.25, 1.2); }
+  }
+  if (thunderAt > 0 && T > thunderAt) { thunderAt = -1; Sfx.thunder(); }
+
+  Sfx.ambience(clamp(surge * 1.1, 0, 1), 0.25 + surge * 0.75);
+}
+
+// ============================================================
+//  CAMERA
+// ============================================================
+const camPos = new THREE.Vector3(0, 30, 40);
+function updateCamera(dt) {
+  if (keys.KeyQ) camYaw += dt * 1.8;
+  if (keys.KeyR) camYaw -= dt * 1.8;
+  let fx, fy, fz, dist = camDist, yaw = camYaw, k = 5;
+  if (state === 'menu') {
+    camYaw += dt * 0.07; yaw = camYaw; fx = DAM_CX; fz = DAM_Z + 2; fy = 0; dist = 26; k = 2;
+  } else if (state === 'won' || state === 'lost') {
+    const tt = clamp((endT - 0.8) / 2, 0, 1);
+    const vz = 50, vx = streamCX(vz);
+    fx = lerp(B.x, vx, tt); fz = lerp(B.z, vz, tt); fy = lerp(B.y, 0.5, tt); dist = lerp(camDist, 30, tt); k = 2.5;
+    yaw = camYaw;
+  } else {
+    fx = B.x; fy = B.y; fz = B.z;
+  }
+  const want = new THREE.Vector3(fx + Math.sin(yaw) * dist * 0.62, fy + dist, fz + Math.cos(yaw) * dist * 0.62);
+  const gh = groundH(want.x, want.z); if (want.y < gh + 3) want.y = gh + 3;
+  camPos.lerp(want, damp(k, dt));
+  camLook.lerp(new THREE.Vector3(fx, fy + 0.4, fz), damp(k * 1.4, dt));
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+  sun.position.set(camLook.x + 22, camLook.y + 38, camLook.z + 10);
+  sun.target.position.copy(camLook);
+}
+
+// ============================================================
+//  STATE MACHINE
+// ============================================================
+function showCard(id) {
+  for (const c of ['menuCard', 'pauseCard', 'endCard']) $(c).classList.toggle('hidden', c !== id);
+  $('overlay').classList.toggle('hidden', !id);
+}
+function startGame(dk) {
+  diffKey = dk; D = DIFFS[dk];
+  Sfx.init();
+  resetGame();
+  state = 'play';
+  showCard(null);
+  $('hud').classList.remove('hidden');
+  toast(`The storm is rolling in (${D.label}). Build the dam!`, '', 3500);
+}
+function pauseGame() { state = 'paused'; actHeld = false; showCard('pauseCard'); }
+function resumeGame() { state = 'play'; showCard(null); }
+function toMenu() {
+  state = 'menu'; resetGame(); surge = 0.35;
+  $('hud').classList.add('hidden'); showCard('menuCard');
+}
+function toggleMute() { const m = Sfx.toggle(); $('muteBtn').style.opacity = m ? 0.45 : 1; $('muteBtn').textContent = m ? '♪̸' : '♪'; }
+
+function endGame(won) {
+  state = won ? 'won' : 'lost'; endT = 0; B.action = null; actHeld = false;
+  $('ring').classList.add('hidden'); $('prompt').classList.add('hidden'); $('hint').classList.add('hidden');
+  arrow.visible = false; targetRing.visible = false;
+  if (won) { Sfx.win(); B.hop = 1; for (const s of segments) burst(s.x, DAM_TOP + 0.3, DAM_Z, 20, COL.spark, 2, 5, 1.2, 5); }
+  else Sfx.lose();
+}
+function showEnd() {
+  const won = state === 'won';
+  const saved = houses.filter(h => !h.flooded).length, total = houses.length;
+  $('endTitle').textContent = won ? (saved === total ? 'Village Saved!' : 'The Dam Held!') : 'Willowbrook Flooded';
+  $('endSub').textContent = won ? (saved === total ? 'Not a single wet doormat' : `${saved} of ${total} houses kept dry`) : 'The stream overflowed its banks';
+  const stars = won ? (saved === total ? 3 : saved >= total / 2 ? 2 : 1) : 0;
+  $('endStars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('');
+  $('endText').textContent = won
+    ? (saved === total ? 'The pond fills up behind your dam and the storm passes. The villagers will be leaving you apple branches for weeks.' : 'Your dam stopped the flood, but some homes got soaked before it was finished. Try to work faster — or float logs down the stream!')
+    : `The dam was ${Math.round(C * 100)}% complete when the water reached the last house. Tip: drop logs into the stream upstream to let the current carry them to the dam.`;
+  const rows = [
+    ['Difficulty', D.label], ['Time', fmtTime(gameTime)], ['Houses dry', `${saved} / ${total}`],
+    ['Trees felled', stats.trees], ['Logs placed', stats.logsPlaced], ['Mud seals', stats.mudPlaced], ['Logs lost downstream', stats.lost],
+  ];
+  $('endStats').innerHTML = rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+  showCard('endCard');
+}
+
+// buttons
+document.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => startGame(b.dataset.diff)));
+$('resumeBtn').addEventListener('click', resumeGame);
+$('restartBtn').addEventListener('click', () => startGame(diffKey));
+$('menuBtn').addEventListener('click', toMenu);
+$('againBtn').addEventListener('click', () => startGame(diffKey));
+$('endMenuBtn').addEventListener('click', toMenu);
+$('pauseBtn').addEventListener('click', () => { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); });
+$('muteBtn').addEventListener('click', toggleMute);
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pauseGame(); });
+
+// ============================================================
+//  MAIN LOOP
+// ============================================================
+const ringEl = $('ring');
+const tmpV = new THREE.Vector3();
+function frame(dt, skipRender) {
+  T += dt;
+  let inter = null;
+  if (state === 'play') {
+    gameTime += dt;
+    inter = B.action ? null : getInteraction();
+    updateBeaver(dt, inter);
+    if (B.action) inter = { type: B.action.type, label: B.action.type === 'gnaw' ? 'Gnawing… keep holding' : 'Scooping mud…', short: '…' };
+  } else if (state === 'won' || state === 'lost') {
+    endT += dt;
+    updateBeaver(dt, null);
+    if (state === 'won' && endT > 0.6 && Math.floor(endT * 1.4) !== Math.floor((endT - dt) * 1.4)) B.hop = 1;
+    if (endT > 4.2 && endT - dt <= 4.2) showEnd();
+  }
+  if (state !== 'paused') {
+    updateWorld(dt);
+    updateTrees(dt);
+    updateLogs(dt);
+    updateDam(dt);
+    updateHouses();
+    updateVillagers(dt);
+    updateParticles(dt);
+    updateRain(dt, camLook.x, camLook.z, state === 'won' ? surge * 1.2 : 0.1 + surge * 0.9);
+  }
+  if (state === 'play') {
+    if (C >= 1) endGame(true);
+    else if (flood >= 1) endGame(false);
+  }
+  if (state === 'menu') { BV.root.position.set(B.x, groundH(B.x, B.z), B.z); BV.root.rotation.y = B.rot; }
+  updateCamera(state === 'paused' ? 0 : dt);
+
+  // HUD
+  if (state === 'play' || state === 'won' || state === 'lost') {
+    updateHud(state === 'play' ? inter : null);
+    drawMinimap();
+    updateHints(dt);
+    if (state === 'play' && B.action) {
+      const a = B.action;
+      const prog = a.type === 'gnaw' ? a.tree.gnaw : a.t / 0.6;
+      if (a.type === 'gnaw') tmpV.set(a.tree.x, groundH(a.tree.x, a.tree.z) + 2.2, a.tree.z); else tmpV.set(B.x, B.y + 1.6, B.z);
+      tmpV.project(camera);
+      ringEl.classList.remove('hidden');
+      ringEl.style.left = ((tmpV.x + 1) / 2 * innerWidth) + 'px';
+      ringEl.style.top = ((1 - tmpV.y) / 2 * innerHeight) + 'px';
+      ringEl.style.background = `conic-gradient(var(--gold) ${Math.round(prog * 100)}%, rgba(0,0,0,.35) 0%)`;
+    } else ringEl.classList.add('hidden');
+  }
+  if (!skipRender) renderer.render(scene, camera);
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  frame(dt);
+  requestAnimationFrame(loop);
+}
+// expose a tiny debug hook for automated testing
+window.__beaver = { get state() { return state; }, B, segments, logs, trees, houses, get flood() { return flood; }, get C() { return C; }, frame, startGame, getInteraction };
+
+resetGame();
+toMenu();
+$('loading').remove();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

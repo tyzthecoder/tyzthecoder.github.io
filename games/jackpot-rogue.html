@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12081f">
+<title>Jackpot Rogue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#ffd166;--gold2:#ffb703;--gold-deep:#b9770e;--pink:#ff3e9d;--cyan:#3ef2ff;--violet:#8c5bff;--green:#3dffa2;--red:#ff4466;
+  --ink:#f4ecff;--muted:#a493c7;--panel:#1d1033;--panel2:#26154a;--line:#3d2a6b;
+  --c-common:#b9c3d9;--c-uncommon:#3dd9ff;--c-rare:#ff9f1c;--c-epic:#ff3ed8;
+  --cell:96px;--cols:5;--rows:4;
+  --emoji:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Twemoji Mozilla',sans-serif;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:#0c0617;color:var(--ink);font-family:'Outfit',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+.hidden{display:none!important}
+.emoji{font-family:var(--emoji);line-height:1;font-style:normal}
+#bg,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bg{z-index:0}
+#fx{z-index:40;pointer-events:none}
+
+/* ---------------- shared bits ---------------- */
+.display{font-family:'Bungee',Impact,sans-serif;letter-spacing:.02em}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 26px;border-radius:14px;font-family:'Bungee',sans-serif;font-size:1.05rem;letter-spacing:.04em;color:#2b1600;
+  background:linear-gradient(180deg,#fff1b8 0%,var(--gold) 38%,var(--gold2) 70%,#e08a00 100%);
+  box-shadow:0 6px 0 var(--gold-deep),0 10px 24px rgba(255,183,3,.35),inset 0 2px 0 rgba(255,255,255,.7);
+  transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+.btn:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 8px 0 var(--gold-deep),0 14px 30px rgba(255,183,3,.45),inset 0 2px 0 rgba(255,255,255,.7)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-deep),0 4px 12px rgba(255,183,3,.3),inset 0 2px 0 rgba(255,255,255,.7)}
+.btn[disabled]{filter:saturate(.55) brightness(.72);cursor:not-allowed;transform:none}
+.btn.pink{color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25);background:linear-gradient(180deg,#ff9bd0 0%,var(--pink) 45%,#d41c76 100%);box-shadow:0 6px 0 #8f0c4c,0 10px 24px rgba(255,62,157,.35),inset 0 2px 0 rgba(255,255,255,.5)}
+.btn.pink:hover{box-shadow:0 8px 0 #8f0c4c,0 14px 30px rgba(255,62,157,.45),inset 0 2px 0 rgba(255,255,255,.5)}
+.btn.pink:active{box-shadow:0 2px 0 #8f0c4c,inset 0 2px 0 rgba(255,255,255,.5)}
+.btn.ghost{color:var(--ink);text-shadow:none;background:linear-gradient(180deg,#3a2468,#2a1850);box-shadow:0 5px 0 #160b2d,0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.ghost:hover{box-shadow:0 7px 0 #160b2d,0 12px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.ghost:active{box-shadow:0 1px 0 #160b2d,inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.small{padding:9px 16px;font-size:.8rem;border-radius:11px}
+.btn .sub{font-family:'Outfit';font-weight:800;font-size:.75em;opacity:.8}
+.icon-btn{width:46px;height:46px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:1.25rem;
+  background:linear-gradient(180deg,#3a2468,#26154a);box-shadow:0 4px 0 #160b2d,inset 0 1px 0 rgba(255,255,255,.12);transition:transform .1s,filter .1s}
+.icon-btn:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.icon-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #160b2d}
+.kbd{display:inline-block;font-family:'Outfit';font-weight:800;font-size:.68rem;padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.18);line-height:1.4;vertical-align:middle}
+.panel{background:linear-gradient(180deg,rgba(46,26,86,.96),rgba(26,14,50,.97));border:1px solid rgba(255,209,102,.22);border-radius:22px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08),0 0 0 6px rgba(0,0,0,.18)}
+.rar-common{--rc:var(--c-common)}.rar-uncommon{--rc:var(--c-uncommon)}.rar-rare{--rc:var(--c-rare)}.rar-epic{--rc:var(--c-epic)}
+.rtag{display:inline-block;font-family:'Bungee';font-size:.62rem;letter-spacing:.08em;padding:3px 9px;border-radius:999px;color:#14082a;background:var(--rc)}
+.hl{color:var(--gold);font-weight:800}
+.desc .e{font-family:var(--emoji)}
+
+/* ---------------- screens ---------------- */
+.screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center}
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(ellipse at center,rgba(20,8,40,.72),rgba(6,2,14,.9));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0}}
+.overlay>.panel{animation:popIn .32s cubic-bezier(.2,1.4,.4,1)}
+.overlay.soft{background:linear-gradient(180deg,rgba(6,2,14,.35),rgba(6,2,14,.78));backdrop-filter:none;-webkit-backdrop-filter:none}
+.overlay.soft>.panel{background:linear-gradient(180deg,rgba(46,26,86,.93),rgba(26,14,50,.95))}
+@keyframes popIn{from{opacity:0;transform:scale(.88) translateY(20px)}}
+
+/* ---------------- title ---------------- */
+#title{justify-content:center;gap:10px;padding:20px;overflow-y:auto}
+.logo{text-align:center;line-height:.9;filter:drop-shadow(0 10px 30px rgba(255,62,157,.35))}
+.logo .l1{font-family:'Bungee Shade','Bungee',sans-serif;font-size:clamp(3.2rem,11vw,7rem);color:var(--gold);
+  text-shadow:0 0 18px rgba(255,209,102,.55),0 0 50px rgba(255,183,3,.35);animation:logoGlow 2.4s ease-in-out infinite}
+.logo .l2{font-family:'Bungee',sans-serif;font-size:clamp(2.1rem,7vw,4.4rem);color:#fff;letter-spacing:.14em;margin-top:4px;
+  text-shadow:0 0 10px var(--pink),0 0 26px var(--pink),0 0 60px rgba(255,62,157,.6)}
+@keyframes logoGlow{50%{text-shadow:0 0 28px rgba(255,209,102,.85),0 0 80px rgba(255,183,3,.5)}}
+.tagline{color:var(--muted);font-weight:600;letter-spacing:.3em;font-size:.82rem;text-transform:uppercase;margin:6px 0 18px;text-align:center}
+.title-reels{display:flex;gap:10px;margin-bottom:22px}
+.title-reels div{width:66px;height:66px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.3rem;
+  background:linear-gradient(180deg,#fff9ec,#efe2c8);box-shadow:inset 0 -6px 0 rgba(0,0,0,.08),0 6px 0 #8a6a2c,0 10px 22px rgba(0,0,0,.4);animation:bob 2.2s ease-in-out infinite}
+.title-reels div:nth-child(2){animation-delay:.15s}.title-reels div:nth-child(3){animation-delay:.3s}.title-reels div:nth-child(4){animation-delay:.45s}.title-reels div:nth-child(5){animation-delay:.6s}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+.menu-col{display:flex;flex-direction:column;gap:14px;width:min(340px,90vw)}
+.menu-col .btn{width:100%}
+.menu-row{display:flex;gap:12px}
+.menu-row .btn{flex:1}
+.level-card{margin-top:22px;width:min(420px,92vw);padding:14px 18px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08)}
+.level-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.level-top b{font-family:'Bungee';color:var(--gold);font-size:1.05rem}
+.level-top span{color:var(--muted);font-size:.85rem;font-weight:600}
+.xpbar{height:12px;border-radius:999px;background:rgba(0,0,0,.4);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+.xpbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--violet),var(--pink),var(--gold));box-shadow:0 0 12px rgba(255,62,157,.6);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.level-next{margin-top:8px;font-size:.82rem;color:var(--muted)}
+.level-next b{color:var(--ink)}
+.foot{margin-top:16px;color:#6b5a90;font-size:.78rem;text-align:center}
+
+/* ---------------- game screen ---------------- */
+#game{padding:12px 14px 14px;gap:10px}
+#topbar{width:min(980px,100%);display:flex;gap:10px;align-items:stretch}
+.hud-box{border-radius:16px;padding:8px 14px;background:linear-gradient(180deg,rgba(46,26,86,.9),rgba(28,15,54,.92));border:1px solid rgba(255,255,255,.08);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#coin-box{display:flex;align-items:center;gap:10px;min-width:170px}
+#coin-box .emoji{font-size:1.9rem;filter:drop-shadow(0 2px 6px rgba(255,183,3,.6))}
+#coin-count{font-family:'Bungee';font-size:1.7rem;color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.45);line-height:1}
+.hud-label{font-size:.66rem;font-weight:800;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+#rent-box{flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+.rent-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap;min-width:0}
+.rent-top .hud-label{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#rent-amount{flex-shrink:0}
+.rent-top b{font-family:'Bungee';font-size:1.05rem}
+#rent-amount{color:var(--pink);text-shadow:0 0 12px rgba(255,62,157,.5)}
+.pips{display:flex;gap:4px}
+.pips i{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.1);transition:background .3s,box-shadow .3s}
+.pips i.done{background:linear-gradient(90deg,var(--pink),var(--gold));box-shadow:0 0 8px rgba(255,62,157,.6)}
+.pips i.next{background:rgba(255,209,102,.35);animation:pip 1s ease-in-out infinite}
+@keyframes pip{50%{background:rgba(255,209,102,.7)}}
+#rent-box.danger #rent-amount{animation:danger .7s ease-in-out infinite}
+@keyframes danger{50%{color:#fff;text-shadow:0 0 18px var(--red)}}
+#top-actions{display:flex;gap:8px;align-items:center}
+#relic-bar{width:min(980px,100%);display:flex;gap:6px;flex-wrap:wrap;min-height:40px;align-items:center;padding:0 2px}
+.relic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;position:relative;
+  background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.14),rgba(255,255,255,.02));border:1.5px solid var(--rc);box-shadow:0 0 12px color-mix(in srgb,var(--rc) 35%,transparent);cursor:help;transition:transform .15s}
+.relic:hover{transform:translateY(-2px) scale(1.06)}
+.relic.flash{animation:relicFlash .5s ease}
+@keyframes relicFlash{40%{transform:scale(1.35);box-shadow:0 0 26px var(--rc)}}
+.relic-empty{color:#5e4d84;font-size:.8rem;font-weight:600;letter-spacing:.06em}
+
+#stage{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+.cabinet{position:relative;padding:14px 18px 16px;border-radius:30px;
+  background:linear-gradient(180deg,#4a2a85 0%,#2c1756 60%,#24124a 100%);
+  box-shadow:0 0 0 3px #ffcf5a,0 0 0 7px #7a4a00,0 0 0 9px #ffcf5a33,0 30px 70px rgba(0,0,0,.65),0 0 90px rgba(140,91,255,.35),inset 0 2px 0 rgba(255,255,255,.18)}
+.marquee{position:relative;margin:-2px auto 12px;padding:8px 22px 9px;border-radius:16px;text-align:center;width:max-content;max-width:100%;
+  background:linear-gradient(180deg,#2a0f46,#160828);box-shadow:inset 0 0 0 2px rgba(255,209,102,.45),0 6px 16px rgba(0,0,0,.4)}
+.marquee .display{font-size:clamp(.95rem,2.4vw,1.35rem);color:#fff;text-shadow:0 0 8px var(--pink),0 0 18px var(--pink)}
+.marquee .mini{font-size:.62rem;font-weight:800;letter-spacing:.3em;color:var(--gold);opacity:.85}
+.bulbs{position:absolute;inset:-9px;pointer-events:none}
+.bulb{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 8px #ffd166,0 0 16px #ffb703;transform:translate(-50%,-50%);animation:bulb 1.2s steps(1) infinite}
+.bulb.b{animation-delay:.6s}
+@keyframes bulb{50%{background:#6b4a14;box-shadow:none}}
+.cabinet.win .bulb{animation-duration:.24s}
+.window{position:relative;border-radius:18px;padding:8px;background:linear-gradient(180deg,#0f0620,#1a0c33);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),inset 0 8px 24px rgba(0,0,0,.7),0 0 0 2px rgba(255,209,102,.3)}
+#board{display:grid;grid-template-columns:repeat(var(--cols),var(--cell));gap:6px;position:relative}
+.reel{position:relative;height:calc(var(--rows) * var(--cell) + (var(--rows) - 1) * 6px);overflow:hidden;border-radius:12px;
+  background:linear-gradient(90deg,#d9cdb4 0%,#fff9ec 18%,#fffdf6 50%,#fff9ec 82%,#d9cdb4 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.reel::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:12px;
+  background:linear-gradient(180deg,rgba(20,8,40,.55) 0%,rgba(20,8,40,0) 16%,rgba(20,8,40,0) 84%,rgba(20,8,40,.55) 100%)}
+.strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.strip.spinning .cell .emoji{filter:blur(1.5px);transform:scaleY(1.18)}
+.cell{position:relative;width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.cell .emoji{font-size:calc(var(--cell) * .56);filter:drop-shadow(0 3px 2px rgba(60,30,0,.25));transition:transform .2s}
+.cell .perm{position:absolute;left:5px;bottom:4px;font-family:'Bungee';font-size:calc(var(--cell) * .13);color:#7a33ff;text-shadow:0 1px 0 #fff}
+.cell.empty .emoji{opacity:0}
+.cell.pulse .emoji{animation:pulse .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pulse{40%{transform:scale(1.32) rotate(-6deg)}}
+.cell.glow::before{content:'';position:absolute;inset:4px;border-radius:12px;background:radial-gradient(circle,color-mix(in srgb,var(--gc,#ffd166) 55%,transparent),transparent 70%);animation:fadeIn .15s}
+.cell.dead .emoji{animation:die .45s ease-in forwards}
+@keyframes die{30%{transform:scale(1.2) rotate(8deg);filter:brightness(2)}100%{transform:scale(.2) rotate(-40deg);opacity:0;filter:grayscale(1)}}
+.cell.born .emoji{animation:born .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes born{from{transform:scale(0) rotate(-90deg)}}
+.mult{position:absolute;left:4px;top:3px;font-family:'Bungee';font-size:calc(var(--cell) * .15);padding:1px 6px;border-radius:999px;color:#fff;background:linear-gradient(180deg,#ff6bb5,#d41c76);box-shadow:0 2px 0 #8f0c4c;animation:popIn .25s cubic-bezier(.2,1.6,.4,1)}
+.plus{position:absolute;right:4px;top:3px;font-family:'Bungee';font-size:calc(var(--cell) * .14);padding:1px 6px;border-radius:999px;color:#14082a;background:linear-gradient(180deg,#9dfccf,#2fd98a);box-shadow:0 2px 0 #137a4a;animation:popIn .25s cubic-bezier(.2,1.6,.4,1)}
+.payout-tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-family:'Bungee';font-size:calc(var(--cell) * .17);color:var(--gold-deep);text-shadow:0 1px 0 #fff;white-space:nowrap;animation:popIn .25s cubic-bezier(.2,1.6,.4,1)}
+.glass{position:absolute;inset:8px;border-radius:12px;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.06) 100%)}
+.payline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:8px 14px;border-radius:14px;background:#0f0620;box-shadow:inset 0 0 0 2px rgba(255,209,102,.25)}
+.payline .lbl{font-size:.66rem;font-weight:800;letter-spacing:.2em;color:var(--muted)}
+#last-win{font-family:'Bungee';font-size:1.25rem;color:var(--green);text-shadow:0 0 12px rgba(61,255,162,.5);min-width:3ch;text-align:right}
+#spin-info{font-weight:700;color:var(--muted);font-size:.85rem}
+
+#controls{width:min(980px,100%);display:flex;align-items:center;justify-content:center;gap:14px}
+#spin-btn{min-width:min(300px,46vw);padding:18px 30px;font-size:1.5rem;border-radius:20px}
+#spin-btn .kbd{margin-left:4px}
+#spin-btn.ready{animation:ready 1.6s ease-in-out infinite}
+@keyframes ready{50%{box-shadow:0 6px 0 var(--gold-deep),0 10px 40px rgba(255,209,102,.75),inset 0 2px 0 rgba(255,255,255,.7)}}
+.side-ctl{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.62rem;font-weight:800;letter-spacing:.14em;color:var(--muted)}
+
+/* ---------------- cards (pick / shop / collection) ---------------- */
+.ov-title{font-family:'Bungee';font-size:clamp(1.4rem,4vw,2.1rem);text-align:center;color:var(--gold);text-shadow:0 0 16px rgba(255,209,102,.45)}
+.ov-sub{text-align:center;color:var(--muted);font-weight:600;margin:4px 0 18px}
+.ov-panel{width:min(820px,100%);max-height:calc(100vh - 36px);overflow-y:auto;padding:24px 24px 22px}
+.cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.card{position:relative;width:200px;min-height:250px;padding:18px 14px 16px;border-radius:20px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;
+  background:linear-gradient(180deg,#2f1b58,#1f1140);border:2px solid color-mix(in srgb,var(--rc) 70%,transparent);
+  box-shadow:0 10px 0 #120828,0 18px 34px rgba(0,0,0,.45),0 0 26px color-mix(in srgb,var(--rc) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.1);
+  transition:transform .16s cubic-bezier(.2,1.4,.4,1),box-shadow .16s;animation:cardIn .42s cubic-bezier(.2,1.3,.4,1) backwards}
+.card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) rotate(-4deg) scale(.85)}}
+.card:hover{transform:translateY(-8px) scale(1.03);box-shadow:0 16px 0 #120828,0 26px 40px rgba(0,0,0,.5),0 0 40px color-mix(in srgb,var(--rc) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.1)}
+.card:active{transform:translateY(-2px) scale(.99)}
+.card .big{width:92px;height:92px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:3.3rem;margin:4px 0 2px;
+  background:linear-gradient(180deg,#fffdf6,#efe2c8);box-shadow:inset 0 -5px 0 rgba(0,0,0,.08),0 5px 0 #8a6a2c,0 0 24px color-mix(in srgb,var(--rc) 40%,transparent)}
+.card .name{font-family:'Bungee';font-size:1.02rem;line-height:1.15}
+.card .val{font-size:.8rem;font-weight:800;color:var(--gold)}
+.card .desc{font-size:.9rem;line-height:1.3;color:#d9cdf5;font-weight:500}
+.card .key{position:absolute;top:10px;left:12px}
+.card .owned{color:var(--green);font-weight:800}
+.card .price{margin-top:auto;font-family:'Bungee';font-size:1rem;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.35);color:var(--gold)}
+.card.cant .price{color:var(--red)}
+.card.sold{pointer-events:none;opacity:.35;filter:grayscale(1)}
+.card .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.card .tags span{font-size:.62rem;font-weight:800;letter-spacing:.08em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);text-transform:uppercase}
+.ov-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+
+/* inventory */
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
+.inv-item{position:relative;aspect-ratio:1;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.1rem;cursor:help;
+  background:linear-gradient(180deg,#fffdf6,#efe2c8);box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 4px 0 #8a6a2c;border:2px solid transparent;transition:transform .12s}
+.inv-item:hover{transform:translateY(-3px)}
+.inv-item .cnt{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;font-family:'Bungee';font-size:.72rem;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--violet);box-shadow:0 2px 0 #3c1f8f}
+.inv-item .pm{position:absolute;left:5px;bottom:3px;font-family:'Bungee';font-size:.62rem;color:#7a33ff}
+.inv-item.removable{cursor:pointer;border-color:var(--red);animation:wiggle 1.2s ease-in-out infinite}
+@keyframes wiggle{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.inv-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+.chip{padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.3);font-weight:700;font-size:.85rem;color:var(--muted)}
+.chip b{color:var(--ink)}
+
+/* shop */
+.shop-services{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.service{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:transform .12s,background .12s;min-width:240px}
+.service:hover{transform:translateY(-2px);background:rgba(255,255,255,.06)}
+.service .emoji{font-size:1.8rem}
+.service b{display:block;font-family:'Bungee';font-size:.85rem}
+.service small{color:var(--muted);font-weight:600}
+.service .price{margin-left:auto;font-family:'Bungee';color:var(--gold)}
+.service.cant .price{color:var(--red)}
+.service.cant{opacity:.6;cursor:not-allowed}
+.wallet{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.35);font-family:'Bungee';color:var(--gold);font-size:1.1rem}
+
+/* rent / result */
+.big-number{font-family:'Bungee';font-size:clamp(2.8rem,9vw,4.6rem);text-align:center;line-height:1;margin:10px 0}
+.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.rs{padding:12px 8px;border-radius:14px;background:rgba(0,0,0,.28);text-align:center}
+.rs small{display:block;font-size:.62rem;font-weight:800;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.rs b{font-family:'Bungee';font-size:1.15rem}
+.unlock-list{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.unlock-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.35);font-weight:700;animation:cardIn .5s cubic-bezier(.2,1.3,.4,1) backwards}
+
+/* machine select */
+.machines{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.machine{position:relative;padding:16px;border-radius:18px;cursor:pointer;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.08);transition:transform .14s,border-color .14s,background .14s}
+.machine:hover{transform:translateY(-3px);border-color:rgba(255,209,102,.4)}
+.machine.sel{border-color:var(--gold);background:rgba(255,209,102,.08);box-shadow:0 0 24px rgba(255,209,102,.25)}
+.machine.locked{cursor:not-allowed;opacity:.55;filter:grayscale(.8)}
+.machine .mh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.machine .mh .emoji{font-size:2rem}
+.machine .mh b{font-family:'Bungee';font-size:1rem;display:block}
+.machine .mh small{color:var(--muted);font-weight:700;font-size:.75rem}
+.machine p{font-size:.86rem;color:#d9cdf5;line-height:1.35}
+.machine .start{margin-top:8px;font-size:1.2rem;letter-spacing:2px}
+.machine .lock{position:absolute;top:12px;right:14px;font-size:.75rem;font-weight:800;color:var(--muted)}
+.asc-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+.asc-box{min-width:220px;text-align:center}
+.asc-box b{font-family:'Bungee';font-size:1.25rem;color:var(--pink)}
+.asc-box p{font-size:.82rem;color:var(--muted);font-weight:600;max-width:360px;margin:4px auto 0}
+
+/* collection */
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:9px 18px;border-radius:999px;font-family:'Bungee';font-size:.8rem;background:rgba(0,0,0,.3);color:var(--muted);transition:background .15s,color .15s}
+.tab.on{background:var(--gold);color:#2b1600}
+.coll-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.coll{aspect-ratio:1;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;cursor:help;position:relative;
+  background:linear-gradient(180deg,#fffdf6,#efe2c8);box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 0 #8a6a2c;border:2px solid var(--rc)}
+.coll.unseen{background:rgba(0,0,0,.35);box-shadow:none;border-color:rgba(255,255,255,.08)}
+.coll.unseen .emoji{filter:brightness(0) opacity(.35)}
+.coll.locked{background:rgba(0,0,0,.35);box-shadow:none;border-color:rgba(255,255,255,.05)}
+.coll.locked .emoji{opacity:0}
+.coll.locked::after{content:'🔒';position:absolute;font-size:1.1rem;opacity:.5;font-family:var(--emoji)}
+.coll-progress{text-align:center;color:var(--muted);font-weight:700;margin-bottom:12px}
+
+/* settings */
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.set-row b{font-weight:800}
+.set-row small{display:block;color:var(--muted);font-weight:500}
+.seg{display:flex;background:rgba(0,0,0,.35);border-radius:999px;padding:3px}
+.seg button{padding:7px 14px;border-radius:999px;font-weight:800;font-size:.85rem;color:var(--muted)}
+.seg button.on{background:var(--gold);color:#2b1600}
+
+/* tooltip, banner, toast */
+#tooltip{position:fixed;z-index:60;pointer-events:none;max-width:270px;padding:12px 14px;border-radius:14px;background:rgba(18,8,36,.97);border:1px solid color-mix(in srgb,var(--rc,#ffd166) 60%,transparent);
+  box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 20px color-mix(in srgb,var(--rc,#ffd166) 25%,transparent);opacity:0;transform:translateY(6px);transition:opacity .12s,transform .12s}
+#tooltip.on{opacity:1;transform:none}
+#tooltip .tt-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#tooltip .tt-h .emoji{font-size:1.6rem}
+#tooltip .tt-h b{font-family:'Bungee';font-size:.92rem;display:block;line-height:1.1}
+#tooltip .tt-d{font-size:.86rem;line-height:1.35;color:#d9cdf5}
+#tooltip .tt-f{margin-top:6px;font-size:.75rem;font-weight:800;color:var(--gold)}
+#banner{position:fixed;left:50%;top:42%;z-index:50;transform:translate(-50%,-50%);pointer-events:none;text-align:center}
+#banner .bt{font-family:'Bungee Shade','Bungee';font-size:clamp(2.4rem,9vw,5.6rem);white-space:nowrap;line-height:1}
+#banner .bs{font-family:'Bungee';font-size:clamp(1.2rem,4vw,2.2rem);color:#fff;margin-top:6px}
+#banner.show{animation:banner 1.9s cubic-bezier(.2,1.2,.3,1) forwards}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}25%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+#toasts{position:fixed;left:50%;top:max(118px,14vh);transform:translateX(-50%);z-index:55;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{padding:10px 18px;border-radius:999px;font-weight:800;background:rgba(18,8,36,.96);border:1px solid rgba(255,209,102,.4);box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toast 2.6s ease forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translateY(-20px)}10%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+.shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-6px,2px)}40%,60%{transform:translate(6px,-1px)}}
+
+@media (max-width:640px){
+  #game{padding:8px 8px 10px;gap:7px}
+  #coin-box{min-width:0;padding:6px 10px}
+  #coin-count{font-size:1.3rem}
+  #coin-box .emoji{font-size:1.4rem}
+  .hud-box{padding:6px 10px}
+  #top-actions .icon-btn{width:40px;height:40px;font-size:1.05rem}
+  .relic{width:34px;height:34px;font-size:1.1rem;border-radius:10px}
+  #relic-bar{min-height:34px}
+  .cabinet{padding:10px 10px 12px;border-radius:22px}
+  .marquee{margin-bottom:8px;padding:6px 14px}
+  .window{padding:6px}
+  #board{gap:4px}
+  .cell{margin-bottom:4px}
+  .reel{height:calc(var(--rows) * var(--cell) + (var(--rows) - 1) * 4px)}
+  .payline{margin-top:8px;padding:6px 10px}
+  #spin-btn{font-size:1.2rem;padding:15px 18px;min-width:0;flex:1}
+  .card{width:calc(50% - 8px);min-height:0;padding:14px 10px}
+  .card .big{width:70px;height:70px;font-size:2.5rem}
+  .ov-panel{padding:18px 14px}
+  .result-stats{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<!-- ============ TITLE ============ -->
+<div id="title" class="screen">
+  <div class="logo"><div class="l1">JACKPOT</div><div class="l2">ROGUE</div></div>
+  <div class="tagline">Build the machine · Break the bank</div>
+  <div class="title-reels" id="title-reels"></div>
+  <div class="menu-col">
+    <button class="btn" id="btn-continue"><span>Continue</span><span class="sub" id="continue-sub"></span></button>
+    <button class="btn" id="btn-new">New Run</button>
+    <div class="menu-row">
+      <button class="btn pink" id="btn-daily">Daily</button>
+      <button class="btn ghost" id="btn-collection">Collection</button>
+    </div>
+    <button class="btn ghost small" id="btn-settings-title">⚙️ Settings &amp; Stats</button>
+  </div>
+  <div class="level-card">
+    <div class="level-top"><b id="lvl-label">LEVEL 1</b><span id="lvl-xp">0 / 60 XP</span></div>
+    <div class="xpbar"><i id="lvl-bar" style="width:0%"></i></div>
+    <div class="level-next" id="lvl-next"></div>
+  </div>
+  <div class="foot">Space spin · 1-4 pick · R reroll · I inventory · Esc menu</div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div id="game" class="screen hidden">
+  <div id="topbar">
+    <div id="coin-box" class="hud-box">
+      <span class="emoji">🪙</span>
+      <div><div class="hud-label">Coins</div><div id="coin-count">0</div></div>
+    </div>
+    <div id="rent-box" class="hud-box">
+      <div class="rent-top"><span class="hud-label" id="rent-label">Rent due</span><b id="rent-amount">25</b></div>
+      <div class="pips" id="rent-pips"></div>
+    </div>
+    <div id="top-actions">
+      <button class="icon-btn" id="btn-inv" title="Inventory (I)"><span class="emoji">🎒</span></button>
+      <button class="icon-btn" id="btn-menu" title="Menu (Esc)"><span class="emoji">☰</span></button>
+    </div>
+  </div>
+  <div id="relic-bar"></div>
+  <div id="stage">
+    <div class="cabinet" id="cabinet">
+      <div class="bulbs" id="bulbs"></div>
+      <div class="marquee"><div class="display" id="machine-name">CLASSIC</div><div class="mini" id="machine-sub">RENT 1 OF 12</div></div>
+      <div class="window"><div id="board"></div><div class="glass"></div></div>
+      <div class="payline"><span id="spin-info">Spin to start!</span><span><span class="lbl">LAST SPIN&nbsp;</span><span id="last-win">—</span></span></div>
+    </div>
+  </div>
+  <div id="controls">
+    <div class="side-ctl"><button class="icon-btn" id="btn-speed" title="Animation speed"><span id="speed-label" style="font-family:Bungee;font-size:.8rem">1×</span></button>SPEED</div>
+    <button class="btn ready" id="spin-btn">SPIN <span class="kbd">SPACE</span></button>
+    <div class="side-ctl"><button class="icon-btn" id="btn-sfx" title="Sound"><span class="emoji" id="sfx-label">🔊</span></button>SOUND</div>
+  </div>
+</div>
+
+<!-- ============ OVERLAYS ============ -->
+<div id="ov-pick" class="overlay soft hidden"><div class="panel ov-panel">
+  <div class="ov-title">Add a symbol</div>
+  <div class="ov-sub" id="pick-sub">Choose one to add to your machine</div>
+  <div class="cards" id="pick-cards"></div>
+  <div class="ov-actions">
+    <button class="btn ghost" id="btn-reroll">🎲 Reroll <span class="sub" id="reroll-cost"></span></button>
+    <button class="btn ghost" id="btn-skip">Skip <span class="kbd">S</span></button>
+  </div>
+</div></div>
+
+<div id="ov-rent" class="overlay hidden"><div class="panel ov-panel" style="width:min(520px,100%);text-align:center">
+  <div class="ov-title" id="rent-title">Rent is due!</div>
+  <div class="ov-sub" id="rent-sub"></div>
+  <div class="big-number" id="rent-big" style="color:var(--pink)">25</div>
+  <div class="ov-sub" id="rent-after"></div>
+  <div class="ov-actions"><button class="btn" id="btn-pay">Pay rent</button></div>
+</div></div>
+
+<div id="ov-shop" class="overlay hidden"><div class="panel ov-panel">
+  <div class="ov-title">The Back Room</div>
+  <div class="ov-sub">Relics bend the rules. Spend wisely — the next rent is <span class="hl" id="shop-next-rent"></span>.</div>
+  <div style="text-align:center;margin-bottom:16px"><span class="wallet"><span class="emoji">🪙</span><span id="shop-coins">0</span></span></div>
+  <div class="cards" id="shop-cards"></div>
+  <div class="shop-services" id="shop-services"></div>
+  <div class="ov-actions"><button class="btn" id="btn-shop-done">Back to the reels <span class="kbd">SPACE</span></button></div>
+</div></div>
+
+<div id="ov-inv" class="overlay hidden"><div class="panel ov-panel">
+  <div class="ov-title" id="inv-title">Your machine</div>
+  <div class="ov-sub" id="inv-sub"></div>
+  <div class="inv-stats" id="inv-stats"></div>
+  <div class="inv-grid" id="inv-grid"></div>
+  <div class="ov-actions"><button class="btn" id="btn-inv-close">Close</button></div>
+</div></div>
+
+<div id="ov-menu" class="overlay hidden"><div class="panel ov-panel" style="width:min(380px,100%)">
+  <div class="ov-title">Paused</div>
+  <div class="ov-sub">Your run is saved automatically.</div>
+  <div class="menu-col" style="width:100%">
+    <button class="btn" id="btn-resume">Resume</button>
+    <button class="btn ghost" id="btn-settings-game">⚙️ Settings</button>
+    <button class="btn ghost" id="btn-howto-game">❔ How to play</button>
+    <button class="btn ghost" id="btn-save-quit">Save &amp; quit to title</button>
+    <button class="btn pink small" id="btn-abandon">Abandon run</button>
+  </div>
+</div></div>
+
+<div id="ov-setup" class="overlay hidden"><div class="panel ov-panel" style="width:min(900px,100%)">
+  <div class="ov-title">Choose your machine</div>
+  <div class="ov-sub">Each machine plays differently. Level up to unlock more.</div>
+  <div class="machines" id="machine-list"></div>
+  <div class="asc-row" id="asc-row">
+    <button class="icon-btn" id="asc-down">◀</button>
+    <div class="asc-box"><b id="asc-label">ASCENSION 0</b><p id="asc-desc"></p></div>
+    <button class="icon-btn" id="asc-up">▶</button>
+  </div>
+  <div class="ov-actions">
+    <button class="btn ghost" id="btn-setup-back">Back</button>
+    <button class="btn" id="btn-setup-go">Start run</button>
+  </div>
+</div></div>
+
+<div id="ov-result" class="overlay hidden"><div class="panel ov-panel" style="width:min(640px,100%);text-align:center">
+  <div class="ov-title" id="res-title">Evicted!</div>
+  <div class="ov-sub" id="res-sub"></div>
+  <div class="result-stats" id="res-stats"></div>
+  <div id="res-xp"></div>
+  <div class="unlock-list" id="res-unlocks"></div>
+  <div class="ov-actions" id="res-actions"></div>
+</div></div>
+
+<div id="ov-collection" class="overlay hidden"><div class="panel ov-panel" style="width:min(900px,100%)">
+  <div class="ov-title">Collection</div>
+  <div class="tabs" id="coll-tabs"></div>
+  <div class="coll-progress" id="coll-progress"></div>
+  <div class="coll-grid" id="coll-grid"></div>
+  <div class="ov-actions"><button class="btn" id="btn-coll-close">Close</button></div>
+</div></div>
+
+<div id="ov-settings" class="overlay hidden"><div class="panel ov-panel" style="width:min(560px,100%)">
+  <div class="ov-title">Settings</div>
+  <div class="set-row"><div><b>Sound effects</b><small>Clinks, dings and jackpots</small></div><div class="seg" id="seg-sfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="set-row"><div><b>Animation speed</b><small>How fast each spin resolves</small></div><div class="seg" id="seg-speed"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div></div>
+  <div class="set-row"><div><b>Screen shake</b><small>On big wins</small></div><div class="seg" id="seg-shake"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div style="margin-top:18px" class="result-stats" id="set-stats"></div>
+  <div class="ov-actions">
+    <button class="btn pink small" id="btn-reset">Reset all progress</button>
+    <button class="btn" id="btn-settings-close">Done</button>
+  </div>
+</div></div>
+
+<div id="ov-howto" class="overlay hidden"><div class="panel ov-panel" style="width:min(620px,100%)">
+  <div class="ov-title">How to play</div>
+  <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;font-size:1rem;line-height:1.45;color:#e2d8fb">
+    <div><span class="emoji">🎰</span> <b>Spin</b> — every symbol you own lands somewhere on the reels and pays coins.</div>
+    <div><span class="emoji">🔗</span> <b>Combos</b> — symbols react to their <b>neighbours</b> (all 8 directions). <span class="emoji">🐱</span> eats <span class="emoji">🥛</span>, <span class="emoji">🌙</span> powers <span class="emoji">⭐</span>, <span class="emoji">🃏</span> doubles everything next to it…</div>
+    <div><span class="emoji">➕</span> <b>Add</b> — after every spin, pick 1 new symbol (or skip to keep your machine lean).</div>
+    <div><span class="emoji">🏠</span> <b>Rent</b> — every few spins the landlord wants coins. It keeps rising. Can't pay? You're evicted.</div>
+    <div><span class="emoji">🛒</span> <b>Relics</b> — after paying rent, spend leftovers in the Back Room on rule-bending relics or removing symbols.</div>
+    <div><span class="emoji">🏆</span> <b>Win</b> — pay all 12 rents to beat the machine, then go Endless or climb Ascensions.</div>
+    <div style="color:var(--muted);font-size:.9rem">Tip: hover (or tap) any symbol or relic to see exactly what it does. A machine with fewer, stronger symbols often beats a crowded one.</div>
+  </div>
+  <div class="ov-actions"><button class="btn" id="btn-howto-close">Got it</button></div>
+</div></div>
+
+<div id="tooltip"></div>
+<div id="banner"></div>
+<div id="toasts"></div>
+<canvas id="fx"></canvas>
+
+<script>
+'use strict';
+/* =====================================================================
+   JACKPOT ROGUE — build a slot machine, pay the rent, break the bank.
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function fmt(n) {
+  n = Math.floor(n);
+  if (Math.abs(n) < 1e6) return n.toLocaleString('en-US');
+  const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  let u = 0, x = n;
+  while (Math.abs(x) >= 1000 && u < units.length - 1) { x /= 1000; u++; }
+  return x.toFixed(x < 10 ? 2 : x < 100 ? 1 : 0) + units[u];
+}
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- seeded RNG (mulberry32), state lives on the run so saves resume exactly ---------- */
+function rngNext(run) {
+  let t = (run.rs = (run.rs + 0x6D2B79F5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const rint = (run, n) => Math.floor(rngNext(run) * n);
+const rpick = (run, arr) => arr[rint(run, arr.length)];
+function rshuffle(run, arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = rint(run, i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+/* ============================== AUDIO ============================== */
+const SFX = {
+  ctx: null, master: null, noise: null, on: true,
+  init() {
+    if (!this.ctx) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return false;
+      this.ctx = new A();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.55;
+      const comp = this.ctx.createDynamicsCompressor();
+      this.master.connect(comp).connect(this.ctx.destination);
+      const len = Math.floor(this.ctx.sampleRate * 0.8);
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return true;
+  },
+  tone(f, type = 'sine', dur = 0.12, vol = 0.2, f2 = null, delay = 0, attack = 0.005) {
+    if (!this.on || !this.init()) return;
+    try {
+      const t = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.master);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  },
+  hiss(dur = 0.1, vol = 0.15, f0 = 3000, f1 = 300, delay = 0, type = 'lowpass') {
+    if (!this.on || !this.init()) return;
+    try {
+      const t = this.ctx.currentTime + delay;
+      const s = this.ctx.createBufferSource(); s.buffer = this.noise;
+      const fl = this.ctx.createBiquadFilter(); fl.type = type;
+      fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(fl).connect(g).connect(this.master);
+      s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.03);
+    } catch (e) {}
+  },
+  click() { this.tone(900, 'triangle', 0.05, 0.12, 600); },
+  hover() { this.tone(1400, 'sine', 0.03, 0.04); },
+  lever() { this.hiss(0.25, 0.18, 1800, 200); this.tone(160, 'square', 0.18, 0.08, 70); },
+  tick() { this.tone(1800 + Math.random() * 300, 'square', 0.018, 0.035); },
+  stop(i) { this.tone(140 - i * 6, 'square', 0.09, 0.14, 60); this.hiss(0.06, 0.12, 2500, 400); this.tone(520 + i * 40, 'triangle', 0.08, 0.06); },
+  coin(step = 0) {
+    const f = 880 * Math.pow(2, Math.min(step, 24) / 12);
+    this.tone(f, 'square', 0.07, 0.05); this.tone(f * 1.5, 'sine', 0.12, 0.08, null, 0.035);
+  },
+  eat() { this.hiss(0.12, 0.2, 900, 150); this.tone(220, 'sawtooth', 0.1, 0.06, 90); },
+  boost() { this.tone(500, 'sine', 0.18, 0.12, 1500); this.tone(750, 'triangle', 0.18, 0.06, 2200, 0.03); },
+  plus() { this.tone(660, 'triangle', 0.1, 0.09, 990); },
+  destroy() { this.hiss(0.3, 0.25, 1600, 60); this.tone(110, 'sawtooth', 0.25, 0.1, 40); },
+  magic() { [0, 4, 7, 12, 16].forEach((s, i) => this.tone(660 * Math.pow(2, s / 12), 'sine', 0.16, 0.07, null, i * 0.045)); },
+  grow() { this.tone(330, 'triangle', 0.2, 0.1, 660); },
+  pick() { this.hiss(0.2, 0.12, 600, 4000, 0, 'bandpass'); this.tone(523, 'sine', 0.12, 0.1, 1046, 0.05); },
+  buy() { this.tone(1318, 'square', 0.06, 0.06); this.tone(1760, 'square', 0.25, 0.07, null, 0.07); this.hiss(0.12, 0.08, 6000, 2000, 0, 'highpass'); },
+  nope() { this.tone(150, 'square', 0.14, 0.09, 120); this.tone(110, 'square', 0.18, 0.09, 90, 0.1); },
+  rent() { this.hiss(0.08, 0.15, 5000, 1500, 0, 'highpass'); [0, 7, 12].forEach((s, i) => this.tone(784 * Math.pow(2, s / 12), 'triangle', 0.3, 0.1, null, 0.05 + i * 0.08)); },
+  win(tier) {
+    const seq = tier >= 3 ? [0, 4, 7, 12, 16, 19, 24, 28] : tier === 2 ? [0, 4, 7, 12, 16, 19] : [0, 4, 7, 12];
+    seq.forEach((s, i) => { this.tone(523 * Math.pow(2, s / 12), 'square', 0.22, 0.07, null, i * 0.07); this.tone(523 * Math.pow(2, s / 12) / 2, 'triangle', 0.22, 0.08, null, i * 0.07); });
+    if (tier >= 2) this.hiss(0.6, 0.1, 8000, 3000, 0.1, 'highpass');
+  },
+  levelUp() { [0, 4, 7, 12, 7, 12, 16, 24].forEach((s, i) => this.tone(392 * Math.pow(2, s / 12), 'triangle', 0.18, 0.1, null, i * 0.08)); },
+  lose() { [0, -1, -2, -5].forEach((s, i) => this.tone(330 * Math.pow(2, s / 12), 'sawtooth', i === 3 ? 0.7 : 0.28, 0.08, i === 3 ? 160 * Math.pow(2, -5 / 12) : null, i * 0.3)); },
+  victory() { [0, 4, 7, 12, 16, 19, 24, 19, 24, 28, 31, 36].forEach((s, i) => this.tone(392 * Math.pow(2, s / 12), 'square', 0.2, 0.06, null, i * 0.09)); }
+};
+
+/* ============================== SYMBOLS ==============================
+   aura(x,c): multipliers & bonuses, computed on the board as it landed
+   act(x,c):  eating, destroying, transforming, chances (reading order)
+   pay(x,c):  overrides the base payout (dice, slots, scaling symbols…)  */
+const RARITIES = ['common', 'uncommon', 'rare', 'epic'];
+const RAR_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic' };
+
+const eats = (targets, amount) => (x, c) => {
+  for (const o of x.adj(c)) if (targets.includes(o.id)) x.eat(c, o, typeof amount === 'function' ? amount(o) : amount);
+};
+const boosts = (test, m) => (x, c) => {
+  for (const o of x.adj(c)) if (test(x, o)) x.mult(c, o, m);
+};
+
+const SYMBOLS = [
+  // ---------------- COMMON ----------------
+  { id: 'coin', e: '🪙', n: 'Coin', r: 'common', v: 1, t: ['treasure'], lvl: 1, d: 'Shiny, dependable, a little boring.' },
+  { id: 'cherry', e: '🍒', n: 'Cherry', r: 'common', v: 1, t: ['fruit', 'food'], lvl: 1, d: '+1 for each adjacent Fruit.',
+    aura(x, c) { const n = x.adj(c).filter(o => x.tag(o, 'fruit')).length; if (n) x.bonus(c, c, n); } },
+  { id: 'apple', e: '🍎', n: 'Apple', r: 'common', v: 1, t: ['fruit', 'food'], lvl: 1, d: 'A Fruit. Pairs well with 🧺 and 🍒.' },
+  { id: 'banana', e: '🍌', n: 'Banana', r: 'common', v: 1, t: ['fruit', 'food'], lvl: 1, d: 'A Fruit. 🐒 Monkeys go bananas for it.' },
+  { id: 'milk', e: '🥛', n: 'Milk', r: 'common', v: 1, t: ['food'], lvl: 1, d: 'Food. 🐱 Cats can\'t resist it.' },
+  { id: 'cat', e: '🐱', n: 'Cat', r: 'common', v: 1, t: ['animal'], lvl: 1, d: 'Eats adjacent 🥛 Milk for <b>+9</b> each.', act: eats(['milk'], 9) },
+  { id: 'cheese', e: '🧀', n: 'Cheese', r: 'common', v: 1, t: ['food'], lvl: 2, d: 'Food. 🐭 Mice love it.' },
+  { id: 'mouse', e: '🐭', n: 'Mouse', r: 'common', v: 1, t: ['animal'], lvl: 2, d: 'Eats adjacent 🧀 Cheese for <b>+12</b> each.', act: eats(['cheese'], 12) },
+  { id: 'seed', e: '🌱', n: 'Seed', r: 'common', v: 1, t: ['plant'], lvl: 1, d: '<b>25%</b> chance to grow into a 🌸 Flower.',
+    act(x, c) { if (c.forceGrow || x.chance(x.relic('fertilizer') ? 0.5 : 0.25)) x.transform(c, c, 'flower'); } },
+  { id: 'flower', e: '🌸', n: 'Flower', r: 'common', v: 1, t: ['plant', 'flower'], lvl: 1, d: 'A Plant. 🐝 Bees make it pay double.' },
+  { id: 'bee', e: '🐝', n: 'Bee', r: 'common', v: 1, t: ['animal'], lvl: 1, d: 'Adjacent Flowers pay <b>×2</b>. +1 for each adjacent Flower.',
+    aura(x, c) { let n = 0; for (const o of x.adj(c)) if (x.tag(o, 'flower')) { x.mult(c, o, 2); n++; } if (n) x.bonus(c, c, n); } },
+  { id: 'fish', e: '🐟', n: 'Fish', r: 'common', v: 1, t: ['ocean', 'food'], lvl: 1, d: 'Ocean, Food. Prey for 🦈 and 🐻.' },
+  { id: 'shell', e: '🐚', n: 'Shell', r: 'common', v: 1, t: ['ocean'], lvl: 3, d: '+1 for each adjacent Ocean symbol.',
+    aura(x, c) { const n = x.adj(c).filter(o => x.tag(o, 'ocean')).length; if (n) x.bonus(c, c, n); } },
+  { id: 'star', e: '⭐', n: 'Star', r: 'common', v: 1, t: ['space'], lvl: 1, d: 'Space. Shines ×3 next to a 🌙 Moon.' },
+  { id: 'rock', e: '🪨', n: 'Rock', r: 'common', v: 1, t: ['mineral'], lvl: 4, d: 'Just a rock. Tools smash it for profit.' },
+  { id: 'pickaxe', e: '⛏️', n: 'Pickaxe', r: 'common', v: 1, t: ['tool'], lvl: 4, d: 'Smashes adjacent 🪨 Rocks for <b>+8</b> each. 25% chance each drops a 💎 Gem.',
+    act(x, c) { for (const o of x.adj(c)) if (o.id === 'rock') { x.eat(c, o, 8 + (x.relic('drill') ? 10 : 0)); if (x.chance(0.25)) x.add(c, 'gem'); } } },
+  { id: 'dice', e: '🎲', n: 'Dice', r: 'common', v: 0, t: ['luck'], lvl: 1, d: 'Pays <b>1–6</b> at random.',
+    pay(x) { return x.relic('loaded') ? 4 + Math.floor(x.rng() * 3) : 1 + Math.floor(x.rng() * 6); } },
+  { id: 'egg', e: '🥚', n: 'Egg', r: 'common', v: 1, t: ['food'], lvl: 3, d: '<b>10%</b> chance to hatch into a 🐔 Chicken.',
+    act(x, c) { if (x.chance(x.relic('swan') ? 0.3 : 0.1)) x.transform(c, c, 'chicken'); } },
+  { id: 'candle', e: '🕯️', n: 'Candle', r: 'common', v: 1, t: ['fire'], lvl: 5, d: 'Adjacent symbols pay <b>+1</b>.',
+    aura(x, c) { for (const o of x.adj(c)) x.bonus(c, o, 1); } },
+  { id: 'clover', e: '🍀', n: 'Clover', r: 'common', v: 1, t: ['plant', 'luck'], lvl: 2, d: 'Each one you own makes chance effects <b>10%</b> likelier and rare symbols show up more.' },
+  { id: 'key', e: '🗝️', n: 'Key', r: 'common', v: 1, t: ['tool'], lvl: 6, d: 'Opens an adjacent 📦 Chest for <b>+25</b>. Both are used up.',
+    act(x, c) { const ch = x.adj(c).find(o => o.id === 'chest'); if (ch) { x.eat(c, ch, 25); x.consume(c); } } },
+  { id: 'battery', e: '🔋', n: 'Battery', r: 'common', v: 1, t: ['tech'], lvl: 9, d: '+2 for each adjacent Tech symbol.',
+    aura(x, c) { const n = x.adj(c).filter(o => x.tag(o, 'tech')).length; if (n) x.bonus(c, c, n * 2); } },
+
+  // ---------------- UNCOMMON ----------------
+  { id: 'grapes', e: '🍇', n: 'Grapes', r: 'uncommon', v: 2, t: ['fruit', 'food'], lvl: 1, d: '+2 for each adjacent Fruit.',
+    aura(x, c) { const n = x.adj(c).filter(o => x.tag(o, 'fruit')).length; if (n) x.bonus(c, c, n * 2); } },
+  { id: 'cow', e: '🐄', n: 'Cow', r: 'uncommon', v: 2, t: ['animal'], lvl: 1, d: '<b>20%</b> chance to add a 🥛 Milk.',
+    act(x, c) { if (x.chance(0.2)) x.add(c, 'milk'); } },
+  { id: 'moon', e: '🌙', n: 'Moon', r: 'uncommon', v: 2, t: ['space'], lvl: 1, d: 'Adjacent ⭐ Stars pay <b>×3</b>.',
+    aura(x, c) { const m = 3 + (x.relic('rocket') ? 1 : 0); for (const o of x.adj(c)) if (o.id === 'star') x.mult(c, o, m); } },
+  { id: 'honey', e: '🍯', n: 'Honey', r: 'uncommon', v: 3, t: ['food'], lvl: 2, d: 'Sweet Food. 🐻 Bears pay a fortune for it.' },
+  { id: 'monkey', e: '🐒', n: 'Monkey', r: 'uncommon', v: 2, t: ['animal'], lvl: 3, d: 'Eats adjacent 🍌 for <b>+10</b> and 🥥 for <b>+20</b>.',
+    act: eats(['banana', 'coconut'], o => (o.id === 'banana' ? 10 : 20)) },
+  { id: 'coconut', e: '🥥', n: 'Coconut', r: 'uncommon', v: 2, t: ['fruit', 'food'], lvl: 3, d: 'A hard Fruit. 🐒 Monkeys pay big for it.' },
+  { id: 'chicken', e: '🐔', n: 'Chicken', r: 'uncommon', v: 2, t: ['animal'], lvl: 3, d: '<b>15%</b> chance to lay a 🥚 Egg.',
+    act(x, c) { if (x.chance(0.15)) x.add(c, 'egg'); } },
+  { id: 'sunflower', e: '🌻', n: 'Sunflower', r: 'uncommon', v: 2, t: ['plant', 'flower'], lvl: 4, d: 'Adjacent 🌱 Seeds always grow. Adjacent 🌸 Flowers pay <b>×2</b>.',
+    aura(x, c) { for (const o of x.adj(c)) { if (o.id === 'seed') o.forceGrow = true; if (o.id === 'flower') x.mult(c, o, 2); } } },
+  { id: 'octopus', e: '🐙', n: 'Octopus', r: 'uncommon', v: 2, t: ['ocean', 'animal'], lvl: 5, d: 'Adjacent 🐟 Fish pay <b>×3</b>.', aura: boosts((x, o) => o.id === 'fish', 3) },
+  { id: 'gem', e: '💎', n: 'Gem', r: 'uncommon', v: 3, t: ['treasure'], lvl: 4, d: 'Treasure. Worth ×3 next to a 👑 Crown.' },
+  { id: 'miner', e: '👷', n: 'Miner', r: 'uncommon', v: 2, t: ['human'], lvl: 7, d: 'Smashes adjacent 🪨 Rocks for <b>+12</b> each.',
+    act: eats(['rock'], () => 12) },
+  { id: 'bomb', e: '💣', n: 'Bomb', r: 'uncommon', v: 1, t: ['explosive'], lvl: 6, d: 'Destroys 1 random adjacent symbol for <b>+8</b>.',
+    act(x, c) { const opts = x.adj(c).filter(o => o.id !== 'bomb'); if (opts.length) x.destroy(c, opts[Math.floor(x.rng() * opts.length)], 8); } },
+  { id: 'skull', e: '💀', n: 'Skull', r: 'uncommon', v: 1, t: ['spooky'], lvl: 8, d: 'Pays <b>+3</b> for every symbol destroyed this spin.',
+    pay(x) { return 1 + 3 * x.destroyedCount; } },
+  { id: 'chest', e: '📦', n: 'Chest', r: 'uncommon', v: 0, t: ['treasure'], lvl: 6, d: 'Pays nothing… until a 🗝️ Key or 🔨 Hammer cracks it open for <b>+25</b>.' },
+  { id: 'piggy', e: '🐷', n: 'Piggy Bank', r: 'uncommon', v: 0, t: ['animal', 'treasure'], lvl: 10, d: 'Saves <b>+2</b> every spin instead of paying. A 🔨 Hammer smashes it for <b>double</b> the savings.',
+    act(x, c) { x.grow(c, c, 2); }, pay() { return 0; } },
+  { id: 'hammer', e: '🔨', n: 'Hammer', r: 'uncommon', v: 1, t: ['tool'], lvl: 10, d: 'Smashes adjacent 🐷 Piggy Banks (×2 savings) and 📦 Chests (+25).',
+    act(x, c) { for (const o of x.adj(c)) { if (o.id === 'piggy') x.eat(c, o, o.item.perm * 2); else if (o.id === 'chest') x.eat(c, o, 25); } } },
+  { id: 'seven', e: '7️⃣', n: 'Lucky Seven', r: 'uncommon', v: 1, t: ['luck'], lvl: 5, d: 'Pays <b>7</b> if next to another 7️⃣ (otherwise 1).',
+    pay(x, c) { return x.adj(c).some(o => o.id === 'seven') ? 7 : 1; } },
+  { id: 'robot', e: '🤖', n: 'Robot', r: 'uncommon', v: 2, t: ['tech'], lvl: 9, d: 'Pays <b>+1</b> for every Tech symbol you own.',
+    pay(x) { return 2 + x.owned(s => s.t.includes('tech')); } },
+  { id: 'comet', e: '☄️', n: 'Comet', r: 'uncommon', v: 0, t: ['space', 'luck'], lvl: 7, d: '<b>33%</b> chance to pay <b>15</b>.',
+    pay(x) { return x.chance(1 / 3) ? 15 : 0; } },
+  { id: 'snake', e: '🐍', n: 'Snake', r: 'uncommon', v: 2, t: ['animal'], lvl: 8, d: 'Eats adjacent 🐭 Mice and 🥚 Eggs for <b>+10</b> each.', act: eats(['mouse', 'egg'], 10) },
+
+  // ---------------- RARE ----------------
+  { id: 'basket', e: '🧺', n: 'Fruit Basket', r: 'rare', v: 2, t: [], lvl: 1, d: 'Adjacent Fruit pay <b>×2</b>.', aura: boosts((x, o) => x.tag(o, 'fruit'), 2) },
+  { id: 'sun', e: '☀️', n: 'Sun', r: 'rare', v: 3, t: ['space'], lvl: 2, d: 'Adjacent Plants pay <b>×3</b>.',
+    aura(x, c) { const m = 3 + (x.relic('rocket') ? 1 : 0); for (const o of x.adj(c)) if (x.tag(o, 'plant')) x.mult(c, o, m); } },
+  { id: 'bear', e: '🐻', n: 'Bear', r: 'rare', v: 3, t: ['animal'], lvl: 4, d: 'Eats adjacent 🍯 Honey for <b>+40</b> and 🐟 Fish for <b>+15</b>.',
+    act: eats(['honey', 'fish'], o => (o.id === 'honey' ? 40 : 15)) },
+  { id: 'tree', e: '🌳', n: 'Tree', r: 'rare', v: 3, t: ['plant'], lvl: 5, d: '<b>30%</b> chance to drop a random Fruit.',
+    act(x, c) { if (x.chance(0.3)) x.add(c, x.pickUnlocked(['apple', 'cherry', 'banana', 'coconut', 'grapes'])); } },
+  { id: 'crown', e: '👑', n: 'Crown', r: 'rare', v: 3, t: ['treasure'], lvl: 6, d: 'Adjacent Treasure (🪙 💎 💍 💰) pays <b>×3</b>.', aura: boosts((x, o) => x.tag(o, 'treasure') && o.id !== 'crown' && o.id !== 'chest' && o.id !== 'piggy', 3) },
+  { id: 'ring', e: '💍', n: 'Ring', r: 'rare', v: 5, t: ['treasure'], lvl: 6, d: 'Pure Treasure. Pays 5.' },
+  { id: 'shark', e: '🦈', n: 'Shark', r: 'rare', v: 3, t: ['ocean', 'animal'], lvl: 5, d: 'Eats adjacent 🐟 Fish for <b>+12</b> and 🐙 Octopi for <b>+25</b>.',
+    act: eats(['fish', 'octopus'], o => (o.id === 'fish' ? 12 : 25)) },
+  { id: 'alien', e: '👽', n: 'Alien', r: 'rare', v: 2, t: ['space'], lvl: 7, d: 'Adjacent Space symbols pay <b>×2</b>.',
+    aura(x, c) { const m = 2 + (x.relic('rocket') ? 1 : 0); for (const o of x.adj(c)) if (x.tag(o, 'space')) x.mult(c, o, m); } },
+  { id: 'planet', e: '🪐', n: 'Planet', r: 'rare', v: 3, t: ['space'], lvl: 9, d: 'Pays <b>+1</b> for every Space symbol you own.',
+    pay(x) { return 3 + x.owned(s => s.t.includes('space')); } },
+  { id: 'ghost', e: '👻', n: 'Ghost', r: 'rare', v: 1, t: ['spooky'], lvl: 8, d: 'Permanently gains <b>+1</b> for every symbol destroyed.' },
+  { id: 'lion', e: '🦁', n: 'Lion', r: 'rare', v: 4, t: ['animal'], lvl: 11, d: 'Eats adjacent Common Animals for <b>+10</b> each.',
+    act(x, c) { for (const o of x.adj(c)) if (x.tag(o, 'animal') && o.sym.r === 'common') x.eat(c, o, 10); } },
+  { id: 'slot', e: '🎰', n: 'Mini Slot', r: 'rare', v: 3, t: ['luck'], lvl: 5, d: '<b>7%</b> chance to pay <b>77</b>. Otherwise pays 3.',
+    pay(x) { return x.chance(x.relic('loaded') ? 0.14 : 0.07) ? 77 : 3; } },
+  { id: 'rainbow', e: '🌈', n: 'Rainbow', r: 'rare', v: 0, t: [], lvl: 12, d: 'Copies the base value of the best adjacent symbol.',
+    pay(x, c) { let b = 0; for (const o of x.adj(c)) if (o.id !== 'rainbow') b = Math.max(b, x.baseOf(o)); return b; } },
+  { id: 'hourglass', e: '⏳', n: 'Hourglass', r: 'rare', v: 1, t: [], lvl: 10, d: 'Permanently gains <b>+1</b> every time it lands.', act(x, c) { x.grow(c, c, 1); } },
+  { id: 'blackhole', e: '🕳️', n: 'Black Hole', r: 'rare', v: 0, t: ['space'], lvl: 13, d: 'Pays <b>+3</b> for every empty slot on the board.', pay(x) { return 3 * x.empty; } },
+  { id: 'laptop', e: '💻', n: 'Laptop', r: 'rare', v: 3, t: ['tech'], lvl: 11, d: 'Adjacent Tech pays <b>×2</b>.', aura: boosts((x, o) => x.tag(o, 'tech'), 2) },
+  { id: 'witch', e: '🧙', n: 'Witch', r: 'rare', v: 3, t: ['human'], lvl: 14, d: 'Each adjacent Common has a <b>15%</b> chance to become a random Uncommon.',
+    act(x, c) { for (const o of x.adj(c)) if (o.sym.r === 'common' && x.chance(0.15)) x.transform(c, o, x.randomOfRarity('uncommon')); } },
+  { id: 'volcano', e: '🌋', n: 'Volcano', r: 'rare', v: 2, t: ['fire'], lvl: 7, d: 'Turns adjacent 🪨 Rocks into 💎 Gems.',
+    act(x, c) { for (const o of x.adj(c)) if (o.id === 'rock') x.transform(c, o, 'gem'); } },
+
+  // ---------------- EPIC ----------------
+  { id: 'joker', e: '🃏', n: 'Joker', r: 'epic', v: 0, t: [], lvl: 1, d: 'Every adjacent symbol pays <b>×2</b>.', aura: boosts(() => true, 2) },
+  { id: 'dragon', e: '🐉', n: 'Dragon', r: 'epic', v: 3, t: ['animal'], lvl: 12, d: 'Eats every adjacent Animal & Food for <b>+5</b> each and permanently grows <b>+2</b> per meal.',
+    act(x, c) { for (const o of x.adj(c)) if ((x.tag(o, 'animal') || x.tag(o, 'food')) && o.id !== 'dragon' && o.id !== 'unicorn') { x.eat(c, o, 5); x.grow(c, c, 2); } } },
+  { id: 'whale', e: '🐋', n: 'Whale', r: 'epic', v: 5, t: ['ocean', 'animal'], lvl: 5, d: 'Adjacent Ocean symbols pay <b>×3</b>.', aura: boosts((x, o) => x.tag(o, 'ocean'), 3) },
+  { id: 'unicorn', e: '🦄', n: 'Unicorn', r: 'epic', v: 3, t: ['animal', 'magic'], lvl: 15, d: 'Every adjacent symbol permanently gains <b>+1</b> each spin.',
+    act(x, c) { for (const o of x.adj(c)) if (o.id !== 'piggy') x.grow(c, o, 1); } },
+  { id: 'moneybag', e: '💰', n: 'Money Bag', r: 'epic', v: 2, t: ['treasure'], lvl: 11, d: 'Pays <b>+2</b> for every 🪙 Coin you own.',
+    pay(x) { return 2 + 2 * x.owned(s => s.id === 'coin'); } },
+  { id: 'genie', e: '🧞', n: 'Genie', r: 'epic', v: 3, t: ['magic'], lvl: 16, d: 'Every 3rd time it lands, grants a random Rare symbol.',
+    act(x, c) { c.item.counter = (c.item.counter || 0) + 1; if (c.item.counter >= 3) { c.item.counter = 0; x.add(c, x.randomOfRarity('rare')); } } },
+  { id: 'ufo', e: '🛸', n: 'UFO', r: 'epic', v: 3, t: ['space'], lvl: 13, d: 'Abducts 1 random adjacent symbol and permanently gains <b>+3</b>.',
+    act(x, c) { const opts = x.adj(c); if (opts.length) { x.destroy(c, opts[Math.floor(x.rng() * opts.length)], 0); x.grow(c, c, 3); } } }
+];
+const SYM = Object.fromEntries(SYMBOLS.map(s => [s.id, s]));
+
+/* Combo partners: shown as "Works with" hints, and the pick roll leans toward partners of what you own */
+const PARTNERS = {
+  cat: ['milk'], milk: ['cat', 'cow'], cow: ['milk', 'cat'], mouse: ['cheese'], cheese: ['mouse'],
+  bee: ['flower', 'sunflower', 'honey'], flower: ['bee', 'sun', 'sunflower'], seed: ['sunflower', 'sun'], sunflower: ['seed', 'flower', 'bee'],
+  moon: ['star'], star: ['moon', 'alien'], alien: ['star', 'moon', 'planet', 'comet'], planet: ['star', 'moon', 'alien'], comet: ['alien'],
+  monkey: ['banana', 'coconut'], banana: ['monkey', 'basket'], coconut: ['monkey', 'basket'], bear: ['honey', 'fish'], honey: ['bear', 'bee'],
+  basket: ['cherry', 'apple', 'banana', 'grapes', 'coconut'], cherry: ['cherry', 'apple', 'grapes', 'basket'], apple: ['basket', 'cherry', 'grapes'], grapes: ['cherry', 'apple', 'basket'], tree: ['basket', 'cherry'],
+  crown: ['coin', 'gem', 'ring', 'moneybag'], coin: ['crown', 'moneybag'], gem: ['crown'], ring: ['crown'], moneybag: ['coin', 'crown'],
+  shark: ['fish', 'octopus'], fish: ['octopus', 'shark', 'bear', 'whale'], octopus: ['fish', 'whale'], shell: ['fish', 'whale', 'octopus'], whale: ['fish', 'shell', 'octopus'],
+  pickaxe: ['rock'], rock: ['pickaxe', 'miner', 'volcano'], miner: ['rock'], volcano: ['rock', 'crown'],
+  key: ['chest'], chest: ['key', 'hammer'], hammer: ['piggy', 'chest'], piggy: ['hammer'],
+  sun: ['flower', 'seed', 'sunflower', 'clover', 'tree'], seven: ['seven'], clover: ['comet', 'slot', 'seven'],
+  laptop: ['robot', 'battery'], robot: ['laptop', 'battery'], battery: ['robot', 'laptop'],
+  chicken: ['egg', 'snake'], egg: ['chicken', 'snake'], snake: ['egg', 'mouse'],
+  bomb: ['skull', 'ghost'], skull: ['bomb', 'ghost', 'ufo'], ghost: ['bomb', 'skull', 'ufo'], ufo: ['ghost', 'skull'],
+  candle: ['joker'], joker: ['candle']
+};
+
+/* ============================== RELICS ============================== */
+const RELICS = [
+  { id: 'fruitstand', e: '🍓', n: 'Fruit Stand', r: 'common', lvl: 1, d: 'Fruits pay <b>+1</b>.' },
+  { id: 'catbell', e: '🔔', n: 'Cat Bell', r: 'common', lvl: 1, d: '🐱 Cats pay <b>×2</b>.' },
+  { id: 'net', e: '🎣', n: 'Fishing Net', r: 'common', lvl: 1, d: 'Ocean symbols pay <b>+2</b>.' },
+  { id: 'telescope', e: '🔭', n: 'Telescope', r: 'common', lvl: 1, d: 'Space symbols pay <b>+2</b>.' },
+  { id: 'tooth', e: '🦷', n: 'Gold Tooth', r: 'common', lvl: 2, d: '🪙 Coins pay <b>×3</b>.' },
+  { id: 'fertilizer', e: '🧪', n: 'Fertilizer', r: 'common', lvl: 2, d: 'Plants pay <b>+1</b>. 🌱 Seeds grow twice as often.' },
+  { id: 'trap', e: '🪤', n: 'Mouse Trap', r: 'common', lvl: 7, d: '🐭 Mice pay <b>×3</b>.' },
+  { id: 'coupon', e: '🏷️', n: 'Coupon Book', r: 'common', lvl: 3, d: 'Shop prices are <b>30%</b> lower.' },
+  { id: 'swan', e: '🦢', n: 'Golden Swan', r: 'common', lvl: 4, d: '🥚 Eggs hatch 3× as often. 🐔 Chickens pay <b>+3</b>.' },
+  { id: 'toolbelt', e: '🧰', n: 'Toolbelt', r: 'common', lvl: 5, d: '⛏️ 🔨 🗝️ 👷 pay <b>×2</b>.' },
+  { id: 'loaded', e: '🎯', n: 'Loaded Dice', r: 'common', lvl: 5, d: '🎲 Dice roll 4–6. 🎰 Mini Slots hit twice as often.' },
+  { id: 'wrench', e: '🔧', n: 'Wrench', r: 'common', lvl: 9, d: 'Tech symbols pay <b>+3</b>.' },
+  { id: 'jungle', e: '🌴', n: 'Jungle Gym', r: 'common', lvl: 4, d: '🐒 Monkeys and 🐍 Snakes eat for <b>double</b>.' },
+  { id: 'beekeeper', e: '👒', n: 'Beekeeper Hat', r: 'uncommon', lvl: 2, d: '🐝 Bees and 🍯 Honey pay <b>×2</b>.' },
+  { id: 'charm', e: '🪬', n: 'Lucky Charm', r: 'uncommon', lvl: 3, d: 'All chance effects are <b>50%</b> likelier.' },
+  { id: 'crystal', e: '🔮', n: 'Crystal Ball', r: 'uncommon', lvl: 4, d: 'Rare and Epic symbols show up <b>twice</b> as often.' },
+  { id: 'jar', e: '🫙', n: 'Empty Jar', r: 'uncommon', lvl: 8, d: 'Every empty slot pays <b>3</b>.' },
+  { id: 'cart', e: '🛒', n: "Hoarder's Cart", r: 'uncommon', lvl: 4, d: '+1 coin per symbol you own, every spin.' },
+  { id: 'bank', e: '🏦', n: 'Savings Account', r: 'uncommon', lvl: 5, d: 'After paying rent, earn <b>10%</b> interest (max 100).' },
+  { id: 'permit', e: '📋', n: 'Demolition Permit', r: 'uncommon', lvl: 8, d: '<b>+4</b> coins whenever a symbol is destroyed.' },
+  { id: 'snowball', e: '☃️', n: 'Snowball', r: 'uncommon', lvl: 3, d: 'Each spin pays <b>+1</b> more than the last (stacks forever).' },
+  { id: 'wishbone', e: '🦴', n: 'Wishbone', r: 'uncommon', lvl: 6, d: 'Each symbol has a <b>5%</b> chance to pay <b>×5</b>.' },
+  { id: 'office', e: '🏢', n: 'Corner Office', r: 'uncommon', lvl: 8, d: 'Symbols in the 4 corners pay <b>×3</b>.' },
+  { id: 'spotlight', e: '🎤', n: 'Spotlight', r: 'uncommon', lvl: 9, d: 'The middle column pays <b>×2</b>.' },
+  { id: 'vip', e: '🎫', n: 'VIP Pass', r: 'uncommon', lvl: 10, d: 'The Back Room offers <b>4</b> relics.' },
+  { id: 'trident', e: '🔱', n: 'Royal Decree', r: 'uncommon', lvl: 11, d: 'Rare and Epic symbols pay <b>+3</b>.' },
+  { id: 'tombstone', e: '🪦', n: 'Graveyard Shift', r: 'uncommon', lvl: 12, d: '💀 Skulls and 👻 Ghosts pay <b>×3</b>.' },
+  { id: 'rocket', e: '🚀', n: 'Space Program', r: 'uncommon', lvl: 10, d: '🌙 ☀️ 👽 multipliers are <b>+1</b> higher.' },
+  { id: 'drill', e: '🪛', n: 'Diamond Drill', r: 'uncommon', lvl: 8, d: 'Rocks smashed by ⛏️ give <b>+10</b> more.' },
+  { id: 'doctor', e: '🩺', n: 'Spin Doctor', r: 'uncommon', lvl: 6, d: 'The first reroll on every pick is <b>free</b>.' },
+  { id: 'ticket', e: '🎟️', n: 'Golden Ticket', r: 'rare', lvl: 5, d: 'Choose from <b>4</b> symbols instead of 3.' },
+  { id: 'zen', e: '🧘', n: 'Minimalism', r: 'rare', lvl: 9, d: 'If you own <b>12 or fewer</b> symbols, everything pays <b>×2</b>.' },
+  { id: 'ice', e: '🧊', n: 'Rent Freeze', r: 'rare', lvl: 7, d: 'All rent is <b>15%</b> cheaper.' },
+  { id: 'bell', e: '🛎️', n: 'Jackpot Bell', r: 'rare', lvl: 11, d: 'Every <b>7th</b> spin pays <b>×3</b>.' },
+  { id: 'card', e: '💳', n: 'Black Card', r: 'rare', lvl: 12, d: 'Every spin pays <b>+20%</b>.' },
+  { id: 'encore', e: '📣', n: 'Encore', r: 'rare', lvl: 13, d: 'Your best-paying symbol pays <b>twice</b>.' },
+  { id: 'heart', e: '💖', n: 'Second Wind', r: 'rare', lvl: 10, d: 'Once per run, survive a rent you can\'t afford.' },
+  { id: 'stopwatch', e: '⏱️', n: 'Overtime', r: 'rare', lvl: 14, d: '<b>+1</b> spin before every rent.' },
+  { id: 'nazar', e: '🧿', n: 'Duplicator', r: 'rare', lvl: 15, d: 'Every <b>8</b> spins, copies a random symbol you own.' },
+  { id: 'chart', e: '📈', n: 'Compound Interest', r: 'epic', lvl: 16, d: 'Every spin pays <b>+2%</b> for each spin this run.' }
+];
+const REL = Object.fromEntries(RELICS.map(r => [r.id, r]));
+
+/* ============================== MACHINES ============================== */
+const MACHINES = [
+  { id: 'classic', e: '🎰', n: 'Classic', cols: 5, rows: 4, lvl: 1, start: ['coin', 'cherry', 'cat', 'milk', 'seed'],
+    d: 'The original. 5×4 reels, no tricks.' },
+  { id: 'lucky', e: '🍀', n: 'Lucky Seven', cols: 5, rows: 4, lvl: 3, start: ['clover', 'clover', 'seven', 'seven', 'dice'], luck: 0.25, rent: 1.15,
+    d: 'Chance effects are 25% likelier. Rent is 15% higher.' },
+  { id: 'pocket', e: '📟', n: 'Pocket', cols: 4, rows: 3, lvl: 5, start: ['coin', 'coin', 'cherry', 'cat', 'milk'], flat: 1, rent: 1.1,
+    d: 'Tiny 4×3 reels where every symbol pays +1. Rent is 10% higher.' },
+  { id: 'haunted', e: '🪦', n: 'Haunted', cols: 5, rows: 4, lvl: 8, start: ['skull', 'ghost', 'cat', 'milk', 'milk', 'coin'], destroyBonus: 3,
+    d: 'Every destroyed or eaten symbol pays +3. Starts spooky.' },
+  { id: 'mega', e: '🏟️', n: 'Mega Reels', cols: 6, rows: 5, lvl: 12, start: ['coin', 'cherry', 'apple', 'cat', 'milk', 'bee', 'flower'], rent: 1.25,
+    d: 'Huge 6×5 reels hold more symbols. Rent is 25% higher.' },
+  { id: 'golden', e: '👑', n: 'Golden', cols: 5, rows: 4, lvl: 16, start: ['crown', 'coin', 'coin', 'coin', 'coin'], coinBonus: 1, extraPick: 1, rent: 1.5,
+    d: 'Coins pay +1 and you choose from 4 symbols. Rent is 50% higher.' }
+];
+const MAC = Object.fromEntries(MACHINES.map(m => [m.id, m]));
+
+/* ============================== RENT & ASCENSION ============================== */
+const RENTS = [25, 50, 100, 200, 325, 475, 675, 900, 1200, 1550, 2000, 2500];
+const RENT_SPINS = [5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10];
+const MAX_ASC = 20;
+function ascDesc(a) {
+  if (a === 0) return 'The standard game.';
+  const parts = [`Later rents +${Math.round(a * 4)}%.`];
+  if (a >= 5) parts.push('Back Room prices +25%.');
+  if (a >= 10) parts.push('Rerolls cost double.');
+  if (a >= 15) parts.push('Rare & Epic symbols appear 30% less often.');
+  if (a >= 20) parts.push('Choose from one fewer symbol.');
+  return parts.join(' ');
+}
+
+/* ============================== META (persistent progress) ============================== */
+const META_KEY = 'jackpot_rogue_meta_v1';
+const RUN_KEY = 'jackpot_rogue_run_v1';
+function defaultMeta() {
+  return {
+    xp: 0, ascUnlocked: 0, lastMachine: 'classic', lastAsc: 0,
+    seen: { sym: {}, rel: {} },
+    stats: { runs: 0, wins: 0, bestSpin: 0, bestRun: 0, totalEarned: 0, mostRents: 0, endlessBest: 0 },
+    daily: {},
+    settings: { sfx: true, speed: 1, shake: true },
+    howtoSeen: false
+  };
+}
+let meta = defaultMeta();
+function loadMeta() {
+  try {
+    const raw = store.get(META_KEY);
+    if (!raw) return;
+    const m = JSON.parse(raw);
+    const d = defaultMeta();
+    meta = Object.assign(d, m);
+    meta.seen = Object.assign(d.seen, m.seen || {});
+    meta.stats = Object.assign(defaultMeta().stats, m.stats || {});
+    meta.settings = Object.assign(defaultMeta().settings, m.settings || {});
+    meta.daily = m.daily && typeof m.daily === 'object' ? m.daily : {};
+    meta.xp = Math.max(0, Number(meta.xp) || 0);
+    meta.ascUnlocked = clamp(Math.floor(Number(meta.ascUnlocked) || 0), 0, MAX_ASC);
+  } catch (e) { meta = defaultMeta(); }
+}
+function saveMeta() { store.set(META_KEY, JSON.stringify(meta)); }
+
+const xpNeed = lvl => 50 + 20 * (lvl - 1);
+function levelInfo(xp = meta.xp) {
+  let lvl = 1, rest = xp;
+  while (rest >= xpNeed(lvl)) { rest -= xpNeed(lvl); lvl++; }
+  return { lvl, into: rest, need: xpNeed(lvl) };
+}
+const playerLevel = () => levelInfo().lvl;
+const isSymUnlocked = id => SYM[id] && SYM[id].lvl <= playerLevel();
+const isRelicUnlocked = id => REL[id] && REL[id].lvl <= playerLevel();
+const isMachineUnlocked = id => MAC[id] && MAC[id].lvl <= playerLevel();
+function unlocksAtLevel(lvl) {
+  return [
+    ...SYMBOLS.filter(s => s.lvl === lvl).map(s => ({ kind: 'Symbol', e: s.e, n: s.n })),
+    ...RELICS.filter(r => r.lvl === lvl).map(r => ({ kind: 'Relic', e: r.e, n: r.n })),
+    ...MACHINES.filter(m => m.lvl === lvl).map(m => ({ kind: 'Machine', e: m.e, n: m.n }))
+  ];
+}
+function markSeen(kind, id) {
+  if (!meta.seen[kind][id]) { meta.seen[kind][id] = 1; return true; }
+  return false;
+}
+
+/* ============================== RUN ============================== */
+let run = null;
+
+function newRun(machineId, asc, daily) {
+  const seed = daily ? hashStr('jackpot-daily-' + todayKey()) : (Math.floor(Math.random() * 4294967296) >>> 0);
+  const r = {
+    v: 1, seed, rs: seed | 0, machine: machineId, asc, daily: daily ? todayKey() : null,
+    coins: 0, period: 0, spinInPeriod: 0, totalSpins: 0, inventory: [], relics: [], uid: 1,
+    phase: 'idle', pick: null, shop: null, board: null, lastWin: null,
+    stats: { earned: 0, best: 0, destroyed: 0, added: 0, rentsPaid: 0 },
+    snow: 0, secondWindUsed: false, won: false, endless: false, removals: 0
+  };
+  MAC[machineId].start.forEach(id => addItem(r, id));
+  r.inventory.forEach(it => markSeen('sym', it.id));
+  return r;
+}
+function addItem(r, id) { r.inventory.push({ uid: r.uid++, id, perm: 0 }); }
+const hasRelic = (r, id) => r.relics.includes(id);
+const machineOf = r => MAC[r.machine];
+
+function rentFor(r, p = r.period) {
+  const base = p < RENTS.length ? RENTS[p] : Math.round(RENTS[RENTS.length - 1] * Math.pow(1.45, p - RENTS.length + 1));
+  const m = machineOf(r);
+  // ascension bites gradually: first rents barely change, full effect from the 5th rent on
+  let mult = (m.rent || 1) * (1 + 0.04 * r.asc * Math.min(1, p / 4)) * (hasRelic(r, 'ice') ? 0.85 : 1);
+  return Math.max(1, Math.round(base * mult));
+}
+function spinsFor(r, p = r.period) {
+  return (p < RENT_SPINS.length ? RENT_SPINS[p] : 10) + (hasRelic(r, 'stopwatch') ? 1 : 0);
+}
+function luckOf(r) {
+  const clovers = r.inventory.filter(it => it.id === 'clover').length;
+  return 1 + 0.1 * clovers + (machineOf(r).luck || 0) + (hasRelic(r, 'charm') ? 0.5 : 0);
+}
+
+/* ---------- spin resolution (pure game logic; the UI replays the event log) ---------- */
+function resolveSpin(r) {
+  const m = machineOf(r), cols = m.cols, rows = m.rows, slots = cols * rows;
+  let items = rshuffle(r, r.inventory.slice());
+  if (items.length > slots) items = items.slice(0, slots);
+  const positions = rshuffle(r, [...Array(slots).keys()]);
+  const grid = Array(slots).fill(null);
+  items.forEach((it, k) => { grid[positions[k]] = it; });
+
+  const cells = grid.map((it, i) => ({
+    i, x: i % cols, y: Math.floor(i / cols), item: it, id: it ? it.id : null, sym: it ? SYM[it.id] : null,
+    bonus: 0, mult: 1, destroyed: false, consume: false, transformTo: null, forceGrow: false, pay: 0, lucky: false
+  }));
+  const emptyCount = cells.filter(c => !c.sym).length;
+  const ev = [], added = [];
+  let destroyedCount = 0;
+  const luck = luckOf(r);
+
+  const x = {
+    adj(c) {
+      const out = [];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = c.x + dx, ny = c.y + dy;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        const o = cells[ny * cols + nx];
+        if (o.sym && !o.destroyed) out.push(o);
+      }
+      return out;
+    },
+    tag: (c, t) => !!c.sym && c.sym.t.includes(t),
+    relic: id => hasRelic(r, id),
+    rng: () => rngNext(r),
+    chance: p => rngNext(r) < Math.min(1, p * luck),
+    mult(s, d, mm) { d.mult *= mm; ev.push({ k: 'mult', s: s.i, d: d.i, m: mm }); },
+    bonus(s, d, n) { d.bonus += n; ev.push({ k: 'bonus', s: s.i, d: d.i, n }); },
+    eat(s, d, n) {
+      if (d.destroyed) return;
+      if ((s.id === 'monkey' || s.id === 'snake') && hasRelic(r, 'jungle')) n *= 2;
+      d.destroyed = true; s.bonus += n; destroyedCount++;
+      ev.push({ k: 'eat', s: s.i, d: d.i, n });
+    },
+    destroy(s, d, n) {
+      if (d.destroyed) return;
+      d.destroyed = true; s.bonus += n; destroyedCount++;
+      ev.push({ k: 'destroy', s: s.i, d: d.i, n });
+    },
+    consume(c) { c.consume = true; },
+    transform(s, d, id) { if (!id || d.destroyed) return; d.transformTo = id; ev.push({ k: 'transform', s: s.i, d: d.i, id }); },
+    add(s, id) { if (!id) return; added.push(id); ev.push({ k: 'add', s: s.i, id }); },
+    grow(s, d, n) { d.item.perm += n; ev.push({ k: 'grow', s: s.i, d: d.i, n }); },
+    owned: fn => r.inventory.filter(it => fn(SYM[it.id])).length,
+    get empty() { return emptyCount; },
+    get destroyedCount() { return destroyedCount; },
+    baseOf: o => (o.id === 'piggy' || o.id === 'chest' ? 0 : o.sym.v + o.item.perm),
+    pickUnlocked(list) { const l = list.filter(isSymUnlocked); return l.length ? l[Math.floor(rngNext(r) * l.length)] : null; },
+    randomOfRarity(rar) { const l = SYMBOLS.filter(s => s.r === rar && isSymUnlocked(s.id)); return l.length ? l[Math.floor(rngNext(r) * l.length)].id : null; }
+  };
+
+  for (const c of cells) if (c.sym && c.sym.aura) c.sym.aura(x, c);
+  for (const c of cells) if (c.sym && !c.destroyed && c.sym.act) c.sym.act(x, c);
+
+  // ---- payout ----
+  const midCol = Math.floor(cols / 2);
+  const isCorner = c => (c.x === 0 || c.x === cols - 1) && (c.y === 0 || c.y === rows - 1);
+  const zen = hasRelic(r, 'zen') && r.inventory.length <= 12;
+  let total = 0;
+  for (const c of cells) {
+    if (!c.sym) { if (hasRelic(r, 'jar')) { c.pay = 3; total += 3; } continue; }
+    if (c.destroyed) continue;
+    const s = c.sym, id = c.id;
+    let base = (s.pay ? s.pay(x, c) : s.v) + (id === 'piggy' ? 0 : c.item.perm);
+    let add = c.bonus, mul = c.mult;
+    if (m.flat) add += m.flat;
+    if (m.coinBonus && id === 'coin') add += m.coinBonus;
+    if (hasRelic(r, 'fruitstand') && s.t.includes('fruit')) add += 1;
+    if (hasRelic(r, 'net') && s.t.includes('ocean')) add += 2;
+    if (hasRelic(r, 'telescope') && s.t.includes('space')) add += 2;
+    if (hasRelic(r, 'fertilizer') && s.t.includes('plant')) add += 1;
+    if (hasRelic(r, 'swan') && id === 'chicken') add += 3;
+    if (hasRelic(r, 'wrench') && s.t.includes('tech')) add += 3;
+    if (hasRelic(r, 'trident') && (s.r === 'rare' || s.r === 'epic')) add += 3;
+    if (hasRelic(r, 'catbell') && id === 'cat') mul *= 2;
+    if (hasRelic(r, 'tooth') && id === 'coin') mul *= 3;
+    if (hasRelic(r, 'trap') && id === 'mouse') mul *= 3;
+    if (hasRelic(r, 'toolbelt') && ['pickaxe', 'hammer', 'key', 'miner'].includes(id)) mul *= 2;
+    if (hasRelic(r, 'beekeeper') && (id === 'bee' || id === 'honey')) mul *= 2;
+    if (hasRelic(r, 'tombstone') && (id === 'skull' || id === 'ghost')) mul *= 3;
+    if (hasRelic(r, 'office') && isCorner(c)) mul *= 3;
+    if (hasRelic(r, 'spotlight') && c.x === midCol) mul *= 2;
+    if (zen) mul *= 2;
+    let v = (base + add) * mul;
+    if (base + add <= 0 && id === 'piggy') v = 0;
+    if (hasRelic(r, 'wishbone') && v > 0 && x.chance(0.05)) { v *= 5; c.lucky = true; }
+    c.pay = Math.max(0, Math.round(v));
+    total += c.pay;
+  }
+
+  // ---- global effects ----
+  const globals = [];
+  const destroyBonus = (hasRelic(r, 'permit') ? 4 : 0) + (m.destroyBonus || 0);
+  if (destroyBonus && destroyedCount) globals.push({ e: hasRelic(r, 'permit') ? '📋' : '🪦', n: 'Demolition', kind: 'add', v: destroyBonus * destroyedCount });
+  if (hasRelic(r, 'cart')) globals.push({ e: '🛒', n: "Hoarder's Cart", kind: 'add', v: r.inventory.length });
+  if (hasRelic(r, 'snowball')) { r.snow += 1; globals.push({ e: '☃️', n: 'Snowball', kind: 'add', v: r.snow }); }
+  if (hasRelic(r, 'encore')) {
+    const best = cells.reduce((b, c) => (c.pay > (b ? b.pay : 0) ? c : b), null);
+    if (best && best.pay > 0) globals.push({ e: '📣', n: 'Encore', kind: 'add', v: best.pay, cell: best.i });
+  }
+  let sum = total + globals.reduce((a, g) => a + g.v, 0);
+  const spinNo = r.totalSpins + 1;
+  if (hasRelic(r, 'bell') && spinNo % 7 === 0) globals.push({ e: '🛎️', n: 'Jackpot Bell', kind: 'mult', v: 3 });
+  if (hasRelic(r, 'card')) globals.push({ e: '💳', n: 'Black Card', kind: 'mult', v: 1.2 });
+  if (hasRelic(r, 'chart')) globals.push({ e: '📈', n: 'Compound Interest', kind: 'mult', v: 1 + 0.02 * r.totalSpins });
+  for (const g of globals) if (g.kind === 'mult') sum *= g.v;
+  const final = Math.max(0, Math.round(sum));
+
+  // ---- aftermath: remove, transform, grow, add ----
+  const gone = new Set(cells.filter(c => c.sym && (c.destroyed || c.consume)).map(c => c.item.uid));
+  r.inventory = r.inventory.filter(it => !gone.has(it.uid));
+  for (const c of cells) if (c.transformTo && !c.destroyed && !c.consume) { c.item.id = c.transformTo; c.item.perm = 0; }
+  if (destroyedCount) for (const it of r.inventory) if (it.id === 'ghost') it.perm += destroyedCount;
+  const ghostGrew = destroyedCount ? cells.filter(c => c.id === 'ghost' && !c.destroyed).map(c => c.i) : [];
+  if (hasRelic(r, 'nazar') && spinNo % 8 === 0 && r.inventory.length) {
+    const it = r.inventory[rint(r, r.inventory.length)];
+    added.push(it.id);
+    globals.push({ e: '🧿', n: 'Duplicator', kind: 'copy', v: 0, id: it.id });
+  }
+  for (const id of added) { addItem(r, id); markSeen('sym', id); }
+
+  r.coins += final;
+  r.stats.earned += final;
+  r.stats.best = Math.max(r.stats.best, final);
+  r.stats.destroyed += destroyedCount;
+  r.stats.added += added.length;
+  r.totalSpins++;
+  r.spinInPeriod++;
+  r.lastWin = final;
+  r.board = cells.map(c => (c.sym && !c.destroyed && !c.consume ? { id: c.transformTo || c.id, perm: c.item.perm } : null));
+
+  return { cells, ev, total, final, globals, destroyedCount, added, cols, rows, ghostGrew };
+}
+
+/* ---------- picks ---------- */
+function pickCount(r) {
+  return 3 + (hasRelic(r, 'ticket') ? 1 : 0) + (machineOf(r).extraPick || 0) - (r.asc >= 20 ? 1 : 0);
+}
+function rarityWeights(r) {
+  const p = r.period;
+  const clovers = r.inventory.filter(it => it.id === 'clover').length;
+  const lf = (1 + 0.1 * clovers) * (hasRelic(r, 'crystal') ? 2 : 1) * (r.asc >= 15 ? 0.7 : 1);
+  const u = Math.min(34, 14 + p * 2.5);
+  const ra = (p < 1 ? 1.5 : Math.min(20, 3 + p * 1.6)) * lf;
+  const ep = (p < 2 ? 0.3 : Math.min(7, 0.8 + (p - 2) * 0.6)) * lf;
+  return { common: Math.max(25, 100 - u - ra - ep), uncommon: u, rare: ra, epic: ep };
+}
+function rollPick(r) {
+  const w = rarityWeights(r);
+  const n = pickCount(r);
+  const pool = SYMBOLS.filter(s => isSymUnlocked(s.id));
+  const affinity = {};
+  for (const it of r.inventory) for (const p of (PARTNERS[it.id] || [])) affinity[p] = (affinity[p] || 0) + 1;
+  const out = [];
+  let guard = 0;
+  while (out.length < n && guard++ < 200) {
+    let roll = rngNext(r) * (w.common + w.uncommon + w.rare + w.epic);
+    let rar = 'common';
+    for (const k of RARITIES) { if (roll < w[k]) { rar = k; break; } roll -= w[k]; }
+    let cand = pool.filter(s => s.r === rar && !out.includes(s.id));
+    if (!cand.length) cand = pool.filter(s => !out.includes(s.id));
+    if (!cand.length) break;
+    out.push(weightedPick(r, cand, s => 1 + 0.9 * Math.min(3, affinity[s.id] || 0)).id);
+  }
+  out.forEach(id => markSeen('sym', id));
+  return out;
+}
+function weightedPick(r, list, wf) {
+  const ws = list.map(wf);
+  let roll = rngNext(r) * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < list.length; i++) { if (roll < ws[i]) return list[i]; roll -= ws[i]; }
+  return list[list.length - 1];
+}
+function rerollCost(r) {
+  if (!r.pick) return 0;
+  if (hasRelic(r, 'doctor') && r.pick.rerolls === 0) return 0;
+  const n = r.pick.rerolls - (hasRelic(r, 'doctor') ? 1 : 0);
+  return (3 + 3 * n) * (r.asc >= 10 ? 2 : 1);
+}
+
+/* ---------- shop ---------- */
+function priceMult(r) { return (1 + 0.3 * r.period) * (hasRelic(r, 'coupon') ? 0.7 : 1) * (r.asc >= 5 ? 1.25 : 1); }
+const RELIC_BASE = { common: 12, uncommon: 24, rare: 45, epic: 80 };
+function relicPrice(r, id) { return Math.max(1, Math.round(RELIC_BASE[REL[id].r] * priceMult(r))); }
+function removalPrice(r) { return Math.max(1, Math.round((6 + 5 * r.removals) * (hasRelic(r, 'coupon') ? 0.7 : 1))); }
+function shopRerollPrice(r) { return Math.max(1, Math.round((5 + 5 * r.shop.rerolls) * (hasRelic(r, 'coupon') ? 0.7 : 1))); }
+function rollShop(r) {
+  const n = hasRelic(r, 'vip') ? 4 : 3;
+  const w = { common: 50, uncommon: 32, rare: 15, epic: 3 };
+  const pool = RELICS.filter(x => isRelicUnlocked(x.id) && !hasRelic(r, x.id));
+  const out = [];
+  let guard = 0;
+  while (out.length < n && guard++ < 200) {
+    let roll = rngNext(r) * 100, rar = 'common';
+    for (const k of RARITIES) { if (roll < w[k]) { rar = k; break; } roll -= w[k]; }
+    let cand = pool.filter(x => x.r === rar && !out.includes(x.id));
+    if (!cand.length) cand = pool.filter(x => !out.includes(x.id));
+    if (!cand.length) break;
+    out.push(cand[rint(r, cand.length)].id);
+  }
+  out.forEach(id => markSeen('rel', id));
+  return out;
+}
+
+/* ---------- persistence ---------- */
+function saveRun() {
+  if (!run) return;
+  if (run.phase === 'over') { store.del(RUN_KEY); return; }
+  store.set(RUN_KEY, JSON.stringify(run));
+}
+function loadRun() {
+  try {
+    const raw = store.get(RUN_KEY);
+    if (!raw) return null;
+    const r = JSON.parse(raw);
+    if (!r || r.v !== 1 || !MAC[r.machine] || !Array.isArray(r.inventory)) return null;
+    r.inventory = r.inventory.filter(it => it && SYM[it.id]);
+    r.relics = (r.relics || []).filter(id => REL[id]);
+    return r;
+  } catch (e) { return null; }
+}
+function xpForRun(r) {
+  const base = r.stats.rentsPaid * 12 + Math.floor(Math.sqrt(r.stats.earned) * 1.5) + (r.won ? 100 : 0);
+  return Math.round(base * (1 + 0.1 * r.asc));
+}
+
+/* ============================== FX CANVAS & BACKGROUND ============================== */
+const bgC = $('bg'), bgX = bgC.getContext('2d');
+const fxC = $('fx'), fxX = fxC.getContext('2d');
+let VW = 0, VH = 0, DPR = 1;
+const bokeh = [];
+function resizeCanvases() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  for (const c of [bgC, fxC]) { c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR); }
+  bokeh.length = 0;
+  const n = Math.round(clamp(VW * VH / 26000, 18, 60));
+  const cols = ['#ff3e9d', '#8c5bff', '#ffd166', '#3ef2ff', '#ff6b3d'];
+  for (let i = 0; i < n; i++) bokeh.push({ x: Math.random() * VW, y: Math.random() * VH, r: 20 + Math.random() * 90, c: cols[i % cols.length], a: 0.04 + Math.random() * 0.08, vx: (Math.random() - 0.5) * 8, vy: -4 - Math.random() * 10, ph: Math.random() * TAU });
+}
+
+const spriteCache = new Map();
+function glowSprite(color) {
+  if (spriteCache.has(color)) return spriteCache.get(color);
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, color); gr.addColorStop(0.35, color + '88'); gr.addColorStop(1, color + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  spriteCache.set(color, c);
+  return c;
+}
+const coinSprite = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(24, 20, 4, 32, 32, 30);
+  gr.addColorStop(0, '#fff7cf'); gr.addColorStop(0.45, '#ffd166'); gr.addColorStop(1, '#c47a00');
+  g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 28, 0, TAU); g.fill();
+  g.lineWidth = 3; g.strokeStyle = '#a35f00'; g.beginPath(); g.arc(32, 32, 20, 0, TAU); g.stroke();
+  g.fillStyle = '#a35f00'; g.font = '900 26px Bungee, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 32, 34);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(24, 18, 10, 5, -0.6, 0, TAU); g.fill();
+  return c;
+})();
+
+const parts = [], beams = [], texts = [];
+let fxTime = 0;
+function addPart(p) { if (parts.length < 900) parts.push(p); }
+function burst(x, y, colors, n = 16, speed = 260, opts = {}) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, s = speed * (0.35 + Math.random() * 0.75);
+    addPart({ kind: opts.kind || 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (opts.lift || 0), g: opts.g ?? 420, life: 0, max: 0.5 + Math.random() * 0.5, size: (opts.size || 4) * (0.6 + Math.random() * 0.8), color: colors[i % colors.length], rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 12 });
+  }
+}
+function confetti(n = 120) {
+  const cols = ['#ffd166', '#ff3e9d', '#3ef2ff', '#3dffa2', '#8c5bff', '#ffffff'];
+  for (let i = 0; i < n; i++) addPart({ kind: 'confetti', x: Math.random() * VW, y: -20 - Math.random() * VH * 0.4, vx: (Math.random() - 0.5) * 120, vy: 120 + Math.random() * 220, g: 60, life: 0, max: 3 + Math.random() * 2, size: 6 + Math.random() * 6, color: cols[i % cols.length], rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 10 });
+}
+function coinFlight(x0, y0, x1, y1, delay = 0, onArrive) {
+  const mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 160, my = Math.min(y0, y1) - 60 - Math.random() * 120;
+  addPart({ kind: 'coin', x0, y0, x1, y1, mx, my, life: -delay, max: 0.55 + Math.random() * 0.2, size: 22 + Math.random() * 8, onArrive, x: x0, y: y0 });
+}
+function beam(x0, y0, x1, y1, color, dur = 0.45) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+  beams.push({ x0, y0, x1, y1, cx: (x0 + x1) / 2 - dy / len * len * 0.25, cy: (y0 + y1) / 2 + dx / len * len * 0.25, color, life: 0, max: dur });
+}
+function floatText(x, y, text, color = '#ffd166', size = 28, dur = 0.9) {
+  texts.push({ x, y, text, color, size, life: 0, max: dur });
+}
+function ring(x, y, color, maxR = 70) { addPart({ kind: 'ring', x, y, color, life: 0, max: 0.45, size: maxR }); }
+
+function starPath(c, r) {
+  c.beginPath();
+  for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r, a = i * Math.PI / 4; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  c.closePath();
+}
+
+let lastFrame = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  fxTime += dt;
+  drawBg(dt);
+  drawFx(dt);
+  requestAnimationFrame(frame);
+}
+function drawBg(dt) {
+  const c = bgX;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, VH);
+  g.addColorStop(0, '#1a0b33'); g.addColorStop(0.55, '#0f0620'); g.addColorStop(1, '#070310');
+  c.fillStyle = g; c.fillRect(0, 0, VW, VH);
+  // rotating light rays behind the centre
+  c.save();
+  c.translate(VW / 2, VH * 0.48);
+  c.rotate(fxTime * 0.04);
+  c.globalCompositeOperation = 'lighter';
+  const R = Math.max(VW, VH);
+  for (let i = 0; i < 12; i++) {
+    c.rotate(TAU / 12);
+    const rg = c.createLinearGradient(0, 0, R, 0);
+    rg.addColorStop(0, 'rgba(140,91,255,0.10)'); rg.addColorStop(1, 'rgba(140,91,255,0)');
+    c.fillStyle = rg;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(R, -R * 0.09); c.lineTo(R, R * 0.09); c.closePath(); c.fill();
+  }
+  c.restore();
+  c.globalCompositeOperation = 'lighter';
+  for (const b of bokeh) {
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.y < -b.r) { b.y = VH + b.r; b.x = Math.random() * VW; }
+    if (b.x < -b.r) b.x = VW + b.r; else if (b.x > VW + b.r) b.x = -b.r;
+    c.globalAlpha = b.a * (0.7 + 0.3 * Math.sin(fxTime * 0.8 + b.ph));
+    c.drawImage(glowSprite(b.c), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+  }
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = 'source-over';
+  const v = c.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.8);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
+  c.fillStyle = v; c.fillRect(0, 0, VW, VH);
+}
+function drawFx(dt) {
+  const c = fxX;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.clearRect(0, 0, VW, VH);
+  // beams
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  for (let i = beams.length - 1; i >= 0; i--) {
+    const b = beams[i]; b.life += dt;
+    const k = b.life / b.max;
+    if (k >= 1) { beams.splice(i, 1); continue; }
+    const head = Math.min(1, k * 2.2), tail = Math.max(0, k * 2.2 - 1.2);
+    const pt = t => [lerp(lerp(b.x0, b.cx, t), lerp(b.cx, b.x1, t), t), lerp(lerp(b.y0, b.cy, t), lerp(b.cy, b.y1, t), t)];
+    for (const [w, a] of [[12, 0.25], [5, 0.7], [2, 1]]) {
+      c.strokeStyle = w === 2 ? '#ffffff' : b.color; c.globalAlpha = a * (1 - k * 0.6); c.lineWidth = w;
+      c.beginPath();
+      for (let s = 0; s <= 16; s++) { const t = lerp(tail, head, s / 16); const [x, y] = pt(t); s ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+    const [hx, hy] = pt(head);
+    c.globalAlpha = 1 - k * 0.5;
+    c.drawImage(glowSprite(b.color), hx - 18, hy - 18, 36, 36);
+  }
+  c.globalAlpha = 1;
+  // particles
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life += dt;
+    if (p.life < 0) continue;
+    const k = p.life / p.max;
+    if (k >= 1) {
+      if (p.kind === 'coin' && p.onArrive) p.onArrive();
+      parts.splice(i, 1); continue;
+    }
+    if (p.kind === 'coin') {
+      const t = k * k * (3 - 2 * k);
+      p.x = lerp(lerp(p.x0, p.mx, t), lerp(p.mx, p.x1, t), t);
+      p.y = lerp(lerp(p.y0, p.my, t), lerp(p.my, p.y1, t), t);
+      const s = p.size * (1 - 0.35 * t);
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.save(); c.translate(p.x, p.y); c.scale(Math.abs(Math.cos(p.life * 10)) * 0.7 + 0.3, 1);
+      c.drawImage(coinSprite, -s / 2, -s / 2, s, s);
+      c.restore();
+      continue;
+    }
+    p.vx *= 1 - 1.2 * dt; p.vy += (p.g || 0) * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += (p.vr || 0) * dt;
+    const a = 1 - k;
+    if (p.kind === 'ring') {
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.strokeStyle = p.color; c.lineWidth = 4 * a + 1;
+      c.beginPath(); c.arc(p.x, p.y, p.size * (0.2 + 0.8 * Math.sqrt(k)), 0, TAU); c.stroke();
+    } else if (p.kind === 'confetti') {
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, a * 2);
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, Math.cos(p.life * 6));
+      c.fillStyle = p.color; c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      c.restore();
+    } else if (p.kind === 'star') {
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = a;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.color; starPath(c, p.size * (0.6 + a * 0.6)); c.fill(); c.restore();
+    } else if (p.kind === 'chunk') {
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.fillStyle = p.color; c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); c.restore();
+    } else {
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = a;
+      c.drawImage(glowSprite(p.color), p.x - p.size * 2, p.y - p.size * 2, p.size * 4, p.size * 4);
+    }
+  }
+  c.globalAlpha = 1;
+  // floating text
+  c.globalCompositeOperation = 'source-over';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  for (let i = texts.length - 1; i >= 0; i--) {
+    const t = texts[i]; t.life += dt;
+    const k = t.life / t.max;
+    if (k >= 1) { texts.splice(i, 1); continue; }
+    const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.6 : k < 0.25 ? 1.2 - (k - 0.15) * 2 : 1;
+    const y = t.y - 40 * Math.sqrt(k);
+    c.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
+    c.font = `${Math.round(t.size * pop)}px Bungee, Impact, sans-serif`;
+    c.lineWidth = Math.max(4, t.size * 0.22); c.strokeStyle = 'rgba(20,6,40,.9)';
+    c.strokeText(t.text, t.x, y);
+    c.fillStyle = t.color; c.fillText(t.text, t.x, y);
+  }
+  c.globalAlpha = 1;
+}
+
+/* ============================== BOARD RENDERING ============================== */
+let cellEls = [], reelEls = [], cellSize = 96, cellGap = 6;
+function centerOf(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+function cellCenter(i) { return cellEls[i] ? centerOf(cellEls[i]) : [VW / 2, VH / 2]; }
+function coinTarget() { return centerOf(document.querySelector('#coin-box .emoji')); }
+
+function cellHTML(entry) {
+  if (!entry) return '<div class="cell empty"><span class="emoji">·</span></div>';
+  const s = SYM[entry.id];
+  const perm = entry.perm && entry.id !== 'piggy' ? `<span class="perm">+${entry.perm}</span>` : entry.id === 'piggy' && entry.perm ? `<span class="perm">🐷${entry.perm}</span>` : '';
+  return `<div class="cell"><span class="emoji">${s.e}</span>${perm}</div>`;
+}
+function buildBoard(board) {
+  const m = machineOf(run), el = $('board');
+  el.innerHTML = '';
+  reelEls = []; cellEls = new Array(m.cols * m.rows);
+  for (let x = 0; x < m.cols; x++) {
+    const reel = document.createElement('div'); reel.className = 'reel';
+    const strip = document.createElement('div'); strip.className = 'strip';
+    let html = '';
+    for (let y = 0; y < m.rows; y++) html += cellHTML(board ? board[y * m.cols + x] : null);
+    strip.innerHTML = html;
+    reel.appendChild(strip); el.appendChild(reel);
+    reelEls.push({ reel, strip });
+    [...strip.children].forEach((c, y) => { cellEls[y * m.cols + x] = c; c.dataset.i = y * m.cols + x; });
+  }
+}
+function layoutBoard() {
+  if (!run || $('game').classList.contains('hidden')) return;
+  const m = machineOf(run), root = document.documentElement;
+  const small = window.innerWidth <= 640;
+  cellGap = small ? 4 : 6;
+  root.style.setProperty('--cols', m.cols); root.style.setProperty('--rows', m.rows);
+  const stage = $('stage'), cab = $('cabinet'), board = $('board');
+  root.style.setProperty('--cell', '60px');
+  const chromeW = cab.offsetWidth - board.offsetWidth, chromeH = cab.offsetHeight - board.offsetHeight;
+  const availW = stage.clientWidth - chromeW - (m.cols - 1) * cellGap - 24;
+  const availH = stage.clientHeight - chromeH - (m.rows - 1) * cellGap - 24;
+  cellSize = Math.floor(clamp(Math.min(availW / m.cols, availH / m.rows), 38, 118));
+  root.style.setProperty('--cell', cellSize + 'px');
+  placeBulbs();
+}
+function placeBulbs() {
+  const cab = $('cabinet'), host = $('bulbs');
+  const w = cab.offsetWidth + 18, h = cab.offsetHeight + 18;
+  const step = 30, nx = Math.max(4, Math.round(w / step)), ny = Math.max(3, Math.round(h / step));
+  let html = '', k = 0;
+  const add = (x, y) => { html += `<i class="bulb ${k++ % 2 ? 'b' : ''}" style="left:${x}%;top:${y}%"></i>`; };
+  for (let i = 0; i < nx; i++) add((i + 0.5) / nx * 100, 0);
+  for (let i = 0; i < ny; i++) add(100, (i + 0.5) / ny * 100);
+  for (let i = nx - 1; i >= 0; i--) add((i + 0.5) / nx * 100, 100);
+  for (let i = ny - 1; i >= 0; i--) add(0, (i + 0.5) / ny * 100);
+  host.innerHTML = html;
+}
+
+/* ============================== HUD ============================== */
+let shownCoins = 0, coinTween = null;
+function setCoins(v, animate = true) {
+  if (coinTween) cancelAnimationFrame(coinTween);
+  if (!animate) { shownCoins = v; $('coin-count').textContent = fmt(v); return; }
+  const from = shownCoins, start = performance.now(), dur = clamp(Math.abs(v - from) * 4, 250, 900) / speedMul();
+  const stepFn = now => {
+    const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+    shownCoins = Math.round(lerp(from, v, e));
+    $('coin-count').textContent = fmt(shownCoins);
+    if (k < 1) coinTween = requestAnimationFrame(stepFn); else coinTween = null;
+  };
+  coinTween = requestAnimationFrame(stepFn);
+}
+function bumpCoins() {
+  const el = $('coin-box');
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 160 });
+}
+function renderHud() {
+  if (!run) return;
+  const m = machineOf(run);
+  const rent = rentFor(run), spins = spinsFor(run), left = spins - run.spinInPeriod;
+  $('rent-amount').textContent = fmt(rent);
+  const narrow = window.innerWidth < 520;
+  $('rent-label').textContent = left > 0 ? (narrow ? `Rent in ${left}` : `Rent due in ${left} spin${left === 1 ? '' : 's'}`) : 'Rent due now!';
+  $('rent-pips').innerHTML = Array.from({ length: spins }, (_, i) => `<i class="${i < run.spinInPeriod ? 'done' : i === run.spinInPeriod ? 'next' : ''}"></i>`).join('');
+  $('rent-box').classList.toggle('danger', left <= 2 && run.coins < rent);
+  $('machine-name').textContent = (run.daily ? '📅 DAILY · ' : '') + m.n.toUpperCase();
+  $('machine-sub').textContent = run.period < RENTS.length ? `RENT ${run.period + 1} OF ${RENTS.length}${run.asc ? ' · ASC ' + run.asc : ''}` : `ENDLESS · RENT ${run.period + 1}${run.asc ? ' · ASC ' + run.asc : ''}`;
+  $('last-win').textContent = run.lastWin == null ? '—' : '+' + fmt(run.lastWin);
+  $('spin-info').textContent = `Spin ${run.totalSpins} · ${run.inventory.length} symbols`;
+  renderRelics();
+}
+function renderRelics() {
+  const bar = $('relic-bar');
+  if (!run.relics.length) { bar.innerHTML = '<span class="relic-empty">No relics yet · buy them after paying rent</span>'; return; }
+  bar.innerHTML = run.relics.map(id => { const r = REL[id]; return `<div class="relic rar-${r.r}" data-tip="rel:${id}" data-relic="${id}"><span class="emoji">${r.e}</span></div>`; }).join('');
+}
+function flashRelic(id) {
+  const el = document.querySelector(`[data-relic="${id}"]`);
+  if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+}
+const RELIC_OF_GLOBAL = { '🛒': 'cart', '☃️': 'snowball', '📣': 'encore', '🛎️': 'bell', '💳': 'card', '📈': 'chart', '🧿': 'nazar', '📋': 'permit' };
+
+/* ============================== TOOLTIP ============================== */
+const tipEl = $('tooltip');
+let tipTimer = null, lastResult = null;
+function symTip(id, extra = '') {
+  const s = SYM[id];
+  const partners = (PARTNERS[id] || []).filter(p => SYM[p]).map(p => SYM[p].e).join(' ');
+  return `<div class="tt-h"><span class="emoji">${s.e}</span><div><b>${s.n}</b><span class="rtag">${RAR_LABEL[s.r]}</span></div></div>
+    <div class="tt-d">${s.d}</div>
+    <div class="tt-f">Base ${s.v}${s.t.length ? ' · ' + s.t.map(t => t[0].toUpperCase() + t.slice(1)).join(', ') : ''}${partners ? ' · Works with ' + partners : ''}</div>${extra}`;
+}
+function relTip(id) {
+  const r = REL[id];
+  return `<div class="tt-h"><span class="emoji">${r.e}</span><div><b>${r.n}</b><span class="rtag">${RAR_LABEL[r.r]}</span></div></div><div class="tt-d">${r.d}</div>`;
+}
+function tipFor(key) {
+  const [kind, id] = key.split(':');
+  if (kind === 'sym' && SYM[id]) return [symTip(id), SYM[id].r];
+  if (kind === 'rel' && REL[id]) return [relTip(id), REL[id].r];
+  if (kind === 'mac' && MAC[id]) { const m = MAC[id]; return [`<div class="tt-h"><span class="emoji">${m.e}</span><div><b>${m.n}</b></div></div><div class="tt-d">${m.d}</div>`, 'rare']; }
+  if (kind === 'lock') return [`<div class="tt-d">🔒 Unlocks at <b>level ${id}</b>.</div>`, 'common'];
+  if (kind === 'unseen') return [`<div class="tt-d">❔ Not discovered yet. Find it in a run!</div>`, 'common'];
+  if (kind === 'cell' && run && run.board) {
+    const e = run.board[+id];
+    if (!e) return null;
+    let extra = '';
+    if (lastResult && lastResult.cells[+id] && lastResult.cells[+id].pay) extra = `<div class="tt-f" style="color:var(--green)">Paid ${fmt(lastResult.cells[+id].pay)} last spin</div>`;
+    if (e.perm) extra += `<div class="tt-f" style="color:#b48cff">${e.id === 'piggy' ? 'Savings' : 'Permanent bonus'}: +${e.perm}</div>`;
+    return [symTip(e.id, extra), SYM[e.id].r];
+  }
+  return null;
+}
+function showTip(target, x, y) {
+  const key = target.dataset.tip || (target.dataset.i != null ? 'cell:' + target.dataset.i : null);
+  const t = key && tipFor(key);
+  if (!t) return hideTip();
+  tipEl.innerHTML = t[0];
+  tipEl.style.setProperty('--rc', `var(--c-${t[1]})`);
+  tipEl.className = 'on rar-' + t[1];
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let lx = x + 16, ly = y + 16;
+  if (lx + w > VW - 8) lx = x - w - 16;
+  if (ly + h > VH - 8) ly = y - h - 16;
+  tipEl.style.left = clamp(lx, 8, VW - w - 8) + 'px';
+  tipEl.style.top = clamp(ly, 8, VH - h - 8) + 'px';
+}
+function hideTip() { tipEl.className = ''; }
+const tipTarget = el => el && el.closest && el.closest('[data-tip], .cell[data-i]');
+document.addEventListener('mousemove', e => {
+  if (e.pointerType === 'touch') return;
+  const t = tipTarget(e.target);
+  if (t) showTip(t, e.clientX, e.clientY); else hideTip();
+});
+document.addEventListener('touchstart', e => {
+  const t = tipTarget(e.target);
+  clearTimeout(tipTimer);
+  if (t && !t.classList.contains('card') && !t.classList.contains('removable')) {
+    const p = e.touches[0];
+    showTip(t, p.clientX, p.clientY - 40);
+    tipTimer = setTimeout(hideTip, 2600);
+  } else hideTip();
+}, { passive: true });
+
+/* ============================== BANNERS & TOASTS ============================== */
+function banner(title, sub, color) {
+  const b = $('banner');
+  b.innerHTML = `<div class="bt" style="color:${color};text-shadow:0 0 20px ${color},0 0 60px ${color}">${title}</div>${sub ? `<div class="bs">${sub}</div>` : ''}`;
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function toast(html) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.innerHTML = html;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 2700);
+}
+function shake() {
+  if (!meta.settings.shake) return;
+  const s = $('stage'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
+}
+
+/* ============================== OVERLAY HELPERS ============================== */
+const OVERLAYS = ['ov-pick', 'ov-rent', 'ov-shop', 'ov-inv', 'ov-menu', 'ov-setup', 'ov-result', 'ov-collection', 'ov-settings', 'ov-howto', 'ov-confirm'];
+const openOv = id => { $(id).classList.remove('hidden'); hideTip(); if (id !== 'ov-pick') texts.length = 0; };
+const closeOv = id => $(id).classList.add('hidden');
+const isOpen = id => $(id) && !$(id).classList.contains('hidden');
+const anyOverlayOpen = () => OVERLAYS.some(isOpen);
+
+function confirmBox(title, text, yes = 'Yes', no = 'Cancel') {
+  return new Promise(resolve => {
+    let ov = $('ov-confirm');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ov-confirm'; ov.className = 'overlay hidden'; ov.style.zIndex = 35;
+      ov.innerHTML = `<div class="panel ov-panel" style="width:min(440px,100%);text-align:center"><div class="ov-title" id="cf-title"></div><div class="ov-sub" id="cf-text"></div>
+        <div class="ov-actions"><button class="btn ghost" id="cf-no"></button><button class="btn pink" id="cf-yes"></button></div></div>`;
+      document.body.appendChild(ov);
+    }
+    $('cf-title').textContent = title; $('cf-text').innerHTML = text;
+    $('cf-yes').textContent = yes; $('cf-no').textContent = no;
+    const done = v => { closeOv('ov-confirm'); SFX.click(); resolve(v); };
+    $('cf-yes').onclick = () => done(true);
+    $('cf-no').onclick = () => done(false);
+    openOv('ov-confirm');
+  });
+}
+
+/* ============================== SPIN FLOW ============================== */
+let busy = false, skipAnim = false;
+const speedMul = () => (meta.settings.speed || 1) * (skipAnim ? 6 : 1);
+const wait = ms => sleep(ms / speedMul());
+
+function readyToSpin() {
+  busy = false;
+  $('spin-btn').disabled = false;
+  $('spin-btn').classList.add('ready');
+  renderHud();
+}
+
+async function doSpin() {
+  if (!run || busy || run.phase !== 'idle' || anyOverlayOpen()) return;
+  busy = true; skipAnim = false;
+  hideTip();
+  SFX.lever();
+  $('spin-btn').disabled = true;
+  $('spin-btn').classList.remove('ready');
+  $('cabinet').classList.remove('win');
+
+  const coinsBefore = run.coins;
+  const result = resolveSpin(run);
+  lastResult = null;
+  run.pick = { opts: rollPick(run), rerolls: 0 };
+  run.phase = 'pick';
+  meta.stats.bestSpin = Math.max(meta.stats.bestSpin, result.final);
+  saveRun(); saveMeta();
+
+  try {
+    await animateReels(result);
+    await animateEvents(result);
+    await animatePayout(result, coinsBefore);
+  } catch (e) { console.error(e); }
+
+  lastResult = result;
+  setCoins(run.coins);
+  buildBoard(run.board);
+  restorePayTags(result);
+  renderHud();
+  celebrate(result.final);
+  busy = false;
+  await sleep(clamp(320 / speedMul(), 60, 320));
+  if (run && run.phase === 'pick') showPick();
+}
+
+async function animateReels(res) {
+  const m = machineOf(run), step = cellSize + cellGap;
+  const pool = run.inventory.map(it => it.id).concat(Object.keys(SYM).filter(isSymUnlocked).slice(0, 12));
+  const growBy = {};
+  for (const e of res.ev) if (e.k === 'grow') growBy[e.d] = (growBy[e.d] || 0) + e.n;
+  const durs = [];
+  reelEls.forEach(({ strip }, x) => {
+    const F = 7 + x * 3;
+    let html = cellHTML({ id: pool[Math.floor(Math.random() * pool.length)] });
+    for (let y = 0; y < m.rows; y++) {
+      const c = res.cells[y * m.cols + x];
+      html += cellHTML(c.sym ? { id: c.id, perm: c.item.perm - (growBy[c.i] || 0) } : null);
+    }
+    for (let k = 0; k < F; k++) html += Math.random() < 0.12 ? cellHTML(null) : cellHTML({ id: pool[Math.floor(Math.random() * pool.length)] });
+    strip.innerHTML = html;
+    strip.classList.add('spinning');
+    strip.style.transition = 'none';
+    strip.style.transform = `translateY(${-(F + 1) * step}px)`;
+    durs.push((0.5 + x * 0.17) / speedMul());
+  });
+  void $('board').offsetWidth;
+  reelEls.forEach(({ strip }, x) => {
+    strip.style.transition = `transform ${durs[x]}s cubic-bezier(.15,.65,.25,1.05)`;
+    strip.style.transform = `translateY(${-step}px)`;
+  });
+  const tick = setInterval(() => SFX.tick(), 55);
+  await Promise.all(reelEls.map(({ strip }, x) => new Promise(done => setTimeout(() => {
+    strip.classList.remove('spinning'); SFX.stop(x); done();
+  }, durs[x] * 1000 + 30))));
+  clearInterval(tick);
+  // swap the scrolling strips for static cells so effects can target them
+  buildBoard(res.cells.map(c => (c.sym ? { id: c.id, perm: c.item.perm - (growBy[c.i] || 0) } : null)));
+}
+
+function pulse(el, color) {
+  if (!el) return;
+  el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+  if (color) { el.style.setProperty('--gc', color); el.classList.add('glow'); }
+}
+function setBadge(el, cls, text) {
+  if (!el) return;
+  let b = el.querySelector('.' + cls);
+  if (!b) { b = document.createElement('span'); b.className = cls; el.appendChild(b); }
+  else { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+  b.textContent = text;
+}
+function killCell(el, color) {
+  if (!el) return;
+  el.classList.add('dead');
+  el.querySelectorAll('.mult,.plus,.perm').forEach(b => b.remove());
+  const [x, y] = centerOf(el);
+  burst(x, y, [color, '#ffffff', '#ffd166'], 14, 240, { size: 4 });
+  burst(x, y, [color, '#3a2a55'], 8, 200, { kind: 'chunk', size: 6 });
+}
+function swapEmoji(el, id) {
+  if (!el) return;
+  el.classList.remove('dead', 'born', 'empty');
+  const em = el.querySelector('.emoji');
+  em.textContent = SYM[id].e;
+  el.querySelectorAll('.perm').forEach(b => b.remove());
+  void el.offsetWidth; el.classList.add('born');
+}
+const fmtMult = m => (Number.isInteger(m) ? String(m) : m.toFixed(1));
+
+async function animateEvents(res) {
+  const n = res.ev.length;
+  const pace = n > 24 ? 24 / n : 1;
+  const multAcc = {}, plusAcc = {}, permAcc = {};
+  for (const e of res.ev) {
+    const sEl = cellEls[e.s], dEl = e.d != null ? cellEls[e.d] : null;
+    const [sx, sy] = cellCenter(e.s);
+    const [dx, dy] = e.d != null ? cellCenter(e.d) : [sx, sy];
+    switch (e.k) {
+      case 'mult':
+        pulse(sEl); beam(sx, sy, dx, dy, '#ff3e9d', 0.4 / speedMul());
+        await wait(110 * pace);
+        multAcc[e.d] = (multAcc[e.d] || 1) * e.m;
+        setBadge(dEl, 'mult', '×' + fmtMult(multAcc[e.d])); pulse(dEl, '#ff3e9d'); SFX.boost();
+        await wait(150 * pace);
+        break;
+      case 'bonus':
+        pulse(sEl);
+        if (e.s !== e.d) { beam(sx, sy, dx, dy, '#3dffa2', 0.35 / speedMul()); await wait(90 * pace); }
+        plusAcc[e.d] = (plusAcc[e.d] || 0) + e.n;
+        setBadge(dEl, 'plus', '+' + plusAcc[e.d]); pulse(dEl, '#3dffa2'); SFX.plus();
+        await wait(120 * pace);
+        break;
+      case 'eat':
+      case 'destroy': {
+        const col = e.k === 'eat' ? '#ffb703' : '#ff4466';
+        pulse(sEl, col); beam(sx, sy, dx, dy, col, 0.4 / speedMul());
+        await wait(160 * pace);
+        killCell(dEl, col);
+        e.k === 'eat' ? SFX.eat() : SFX.destroy();
+        if (e.k === 'destroy') ring(dx, dy, '#ff4466', 60);
+        if (e.n) { floatText(sx, sy - 10, '+' + fmt(e.n), '#ffd166', 24); plusAcc[e.s] = (plusAcc[e.s] || 0) + e.n; setBadge(sEl, 'plus', '+' + plusAcc[e.s]); }
+        await wait(240 * pace);
+        break;
+      }
+      case 'transform':
+        if (e.s !== e.d) { pulse(sEl, '#b48cff'); beam(sx, sy, dx, dy, '#b48cff', 0.4 / speedMul()); await wait(150 * pace); }
+        burst(dx, dy, ['#ffffff', '#b48cff', '#ffd166'], 14, 160, { kind: 'star', size: 6, g: 0 });
+        swapEmoji(dEl, e.id); SFX.magic();
+        floatText(dx, dy - cellSize * 0.35, SYM[e.id].n + '!', '#d9c2ff', 18);
+        await wait(280 * pace);
+        break;
+      case 'add': {
+        pulse(sEl, '#ffd166');
+        const [ix, iy] = centerOf($('btn-inv'));
+        beam(sx, sy, ix, iy, '#ffd166', 0.5 / speedMul());
+        burst(sx, sy, ['#ffd166', '#ffffff'], 10, 140, { kind: 'star', size: 5, g: 0 });
+        floatText(sx, sy - cellSize * 0.3, '+' + SYM[e.id].e, '#ffffff', 26);
+        SFX.magic();
+        await wait(300 * pace);
+        break;
+      }
+      case 'grow':
+        if (e.s !== e.d) beam(sx, sy, dx, dy, '#b48cff', 0.35 / speedMul());
+        pulse(dEl, '#b48cff');
+        permAcc[e.d] = (permAcc[e.d] || 0) + e.n;
+        floatText(dx, dy - cellSize * 0.15, '+' + e.n, '#c9a8ff', 18, 0.7);
+        SFX.grow();
+        await wait(150 * pace);
+        break;
+    }
+  }
+  if (n) await wait(160);
+}
+
+async function animatePayout(res, coinsBefore) {
+  const paying = res.cells.filter(c => c.pay > 0);
+  const per = clamp(1500 / Math.max(1, paying.length), 45, 140);
+  const [tx, ty] = coinTarget();
+  let running = coinsBefore, step = 0;
+  for (const c of paying) {
+    const el = cellEls[c.i];
+    pulse(el, c.lucky ? '#ffd166' : null);
+    setBadge(el, 'payout-tag', fmt(c.pay));
+    const [x, y] = cellCenter(c.i);
+    const coins = clamp(Math.round(Math.log10(c.pay + 1) * 2), 1, 6);
+    for (let k = 0; k < coins; k++) coinFlight(x, y, tx, ty, k * 0.04, k === 0 ? bumpCoins : null);
+    if (c.pay >= 20 || c.lucky) floatText(x, y - cellSize * 0.25, (c.lucky ? '×5 ' : '+') + fmt(c.pay), c.lucky ? '#ffd166' : '#3dffa2', c.pay >= 100 ? 34 : 26);
+    running += c.pay;
+    setCoins(running);
+    SFX.coin(step++);
+    await wait(per);
+  }
+  const [bx, by] = centerOf($('board'));
+  for (const g of res.globals) {
+    const label = g.kind === 'mult' ? `${g.e} ${g.n} ×${fmtMult(Math.round(g.v * 100) / 100)}` : g.kind === 'copy' ? `${g.e} ${g.n}: +${SYM[g.id].e}` : `${g.e} ${g.n} +${fmt(g.v)}`;
+    floatText(bx, by, label, g.kind === 'mult' ? '#ff7cc4' : '#ffd166', 30, 1.2);
+    if (RELIC_OF_GLOBAL[g.e]) flashRelic(RELIC_OF_GLOBAL[g.e]);
+    if (g.cell != null) pulse(cellEls[g.cell], '#ffd166');
+    SFX.boost();
+    await wait(480);
+  }
+  setCoins(run.coins);
+  $('last-win').textContent = '+' + fmt(res.final);
+  if (!paying.length && !res.globals.length) floatText(bx, by, 'No payout…', '#a493c7', 24);
+}
+function restorePayTags(res) {
+  for (const c of res.cells) if (c.pay > 0 && cellEls[c.i] && run.board[c.i]) setBadge(cellEls[c.i], 'payout-tag', fmt(c.pay));
+}
+function celebrate(amount) {
+  const need = Math.max(1, rentFor(run) / spinsFor(run));
+  let tier = 0;
+  if (amount >= need * 8 && amount >= 200) tier = 3;
+  else if (amount >= need * 4 && amount >= 60) tier = 2;
+  else if (amount >= need * 2.2 && amount >= 25) tier = 1;
+  if (!tier) return;
+  const [bx, by] = centerOf($('board'));
+  $('cabinet').classList.add('win');
+  setTimeout(() => $('cabinet').classList.remove('win'), 2200);
+  SFX.win(tier);
+  if (tier === 1) { banner('BIG WIN', '+' + fmt(amount), '#3dffa2'); burst(bx, by, ['#3dffa2', '#ffd166', '#ffffff'], 30, 380, { kind: 'star', size: 7, g: 200 }); }
+  if (tier === 2) { banner('MEGA WIN!', '+' + fmt(amount), '#ffd166'); confetti(90); shake(); }
+  if (tier === 3) { banner('JACKPOT!!', '+' + fmt(amount), '#ff3e9d'); confetti(200); shake(); for (let i = 0; i < 4; i++) setTimeout(() => ring(bx, by, '#ffd166', 260), i * 120); }
+}
+
+/* ============================== PICK ============================== */
+function symCard(id, i, extra = '') {
+  const s = SYM[id];
+  const owned = run ? run.inventory.filter(it => it.id === id).length : 0;
+  const partners = (PARTNERS[id] || []).filter(p => SYM[p]);
+  const mine = run ? new Set(run.inventory.map(it => it.id)) : new Set();
+  const works = partners.length ? `<div class="tags">${partners.slice(0, 5).map(p => `<span style="${mine.has(p) ? 'background:rgba(61,255,162,.18);color:#3dffa2' : ''}">${SYM[p].e}</span>`).join('')}</div>` : '';
+  return `<div class="card rar-${s.r}" data-id="${id}" data-tip="sym:${id}">
+    ${i != null ? `<span class="key kbd">${i + 1}</span>` : ''}
+    <span class="rtag">${RAR_LABEL[s.r]}</span>
+    <div class="big"><span class="emoji">${s.e}</span></div>
+    <div class="name">${s.n}</div>
+    <div class="val">Base ${s.v}${s.t.length ? ' · ' + s.t.map(t => t[0].toUpperCase() + t.slice(1)).join(', ') : ''}${owned ? ` · <span class="owned">own ${owned}</span>` : ''}</div>
+    <div class="desc">${s.d}</div>${works}${extra}</div>`;
+}
+function showPick() {
+  if (!run || !run.pick) return proceedAfterPick();
+  $('pick-cards').innerHTML = run.pick.opts.map((id, i) => symCard(id, i)).join('');
+  const cost = rerollCost(run);
+  $('reroll-cost').textContent = cost ? `🪙${cost}` : 'free';
+  $('btn-reroll').disabled = run.coins < cost;
+  $('pick-sub').textContent = `You own ${run.inventory.length} symbol${run.inventory.length === 1 ? '' : 's'} · the reels hold ${machineOf(run).cols * machineOf(run).rows}`;
+  $('pick-cards').querySelectorAll('.card').forEach(c => {
+    c.addEventListener('click', () => choosePick(c.dataset.id, c));
+    c.addEventListener('mouseenter', () => SFX.hover());
+  });
+  openOv('ov-pick');
+}
+let picking = false;
+async function choosePick(id, cardEl) {
+  if (!run || run.phase !== 'pick' || picking) return;
+  picking = true;
+  SFX.pick();
+  if (cardEl) {
+    const [x, y] = centerOf(cardEl);
+    burst(x, y, ['#ffd166', '#ffffff', '#ff3e9d'], 22, 300, { kind: 'star', size: 6, g: 0 });
+    cardEl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', opacity: 1 }, { transform: 'scale(.6) translateY(-60px)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' });
+    $('pick-cards').querySelectorAll('.card').forEach(c => { if (c !== cardEl) c.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(30px)' }], { duration: 220, fill: 'forwards' }); });
+    await sleep(300);
+  }
+  addItem(run, id);
+  run.pick = null;
+  closeOv('ov-pick');
+  toast(`<span class="emoji">${SYM[id].e}</span> ${SYM[id].n} added to your machine`);
+  picking = false;
+  proceedAfterPick();
+}
+function skipPick() {
+  if (!run || run.phase !== 'pick' || picking) return;
+  SFX.click();
+  run.pick = null;
+  closeOv('ov-pick');
+  proceedAfterPick();
+}
+function rerollPick() {
+  if (!run || run.phase !== 'pick' || picking) return;
+  const cost = rerollCost(run);
+  if (run.coins < cost) { SFX.nope(); return; }
+  run.coins -= cost;
+  run.pick.rerolls++;
+  run.pick.opts = rollPick(run);
+  setCoins(run.coins);
+  SFX.lever();
+  saveRun();
+  showPick();
+}
+function proceedAfterPick() {
+  if (run.spinInPeriod >= spinsFor(run)) { run.phase = 'rent'; saveRun(); renderHud(); showRent(); }
+  else { run.phase = 'idle'; saveRun(); readyToSpin(); }
+}
+
+/* ============================== RENT ============================== */
+function showRent() {
+  const rent = rentFor(run), can = run.coins >= rent, wind = hasRelic(run, 'heart') && !run.secondWindUsed;
+  $('rent-title').textContent = can ? 'Rent is due!' : 'Uh oh…';
+  $('rent-sub').innerHTML = run.period < RENTS.length ? `Rent ${run.period + 1} of ${RENTS.length}` : `Endless rent #${run.period + 1}`;
+  $('rent-big').textContent = '🪙 ' + fmt(rent);
+  $('rent-after').innerHTML = can
+    ? `You have <span class="hl">${fmt(run.coins)}</span> → <span class="hl">${fmt(run.coins - rent)}</span> left for the Back Room.`
+    : `You only have <span class="hl">${fmt(run.coins)}</span> coins.${wind ? ' Your 💖 Second Wind can cover it — once.' : ''}`;
+  const btn = $('btn-pay');
+  btn.className = 'btn' + (can || wind ? '' : ' pink');
+  btn.innerHTML = can ? 'Pay rent <span class="kbd">SPACE</span>' : wind ? '💖 Use Second Wind' : 'Get evicted';
+  openOv('ov-rent');
+  if (!can && !wind) SFX.nope();
+}
+let paying = false;
+async function payRent() {
+  if (!run || run.phase !== 'rent' || paying) return;
+  paying = true;
+  const rent = rentFor(run);
+  if (run.coins >= rent) {
+    const [fx0, fy0] = coinTarget(), [tx, ty] = centerOf($('rent-big'));
+    for (let k = 0; k < 10; k++) coinFlight(fx0, fy0, tx, ty, k * 0.03);
+    run.coins -= rent;
+    SFX.rent();
+  } else if (hasRelic(run, 'heart') && !run.secondWindUsed) {
+    run.secondWindUsed = true;
+    run.coins = 0;
+    SFX.magic();
+    toast('💖 Second Wind covered your rent!');
+  } else {
+    paying = false;
+    closeOv('ov-rent');
+    return evict();
+  }
+  setCoins(run.coins);
+  run.stats.rentsPaid++;
+  run.period++;
+  run.spinInPeriod = 0;
+  if (hasRelic(run, 'bank') && run.coins > 0) {
+    const interest = Math.min(100, Math.floor(run.coins * 0.1));
+    if (interest) { run.coins += interest; toast(`🏦 Interest earned: +${fmt(interest)}`); setCoins(run.coins); }
+  }
+  meta.stats.mostRents = Math.max(meta.stats.mostRents, run.stats.rentsPaid);
+  await sleep(450);
+  closeOv('ov-rent');
+  paying = false;
+  if (run.period === RENTS.length && !run.won) return victory();
+  openShop();
+}
+function evict() {
+  SFX.lose();
+  shake();
+  banner('EVICTED', 'The landlord wins this time', '#ff4466');
+  setTimeout(() => finishRun('lose'), 1500);
+}
+function victory() {
+  run.won = true;
+  run.phase = 'victory';
+  if (!run.daily) {
+    meta.stats.wins++;
+    meta.ascUnlocked = Math.max(meta.ascUnlocked, Math.min(MAX_ASC, run.asc + 1));
+  }
+  saveRun(); saveMeta();
+  SFX.victory();
+  confetti(260);
+  banner('YOU BEAT IT!', 'All 12 rents paid', '#ffd166');
+  setTimeout(showVictory, 1300);
+}
+function showVictory() {
+  $('res-title').textContent = '🏆 Machine conquered!';
+  $('res-sub').innerHTML = run.daily ? 'Daily run complete. Keep going for a higher score!' : `${run.asc < MAX_ASC ? `Ascension ${Math.min(MAX_ASC, run.asc + 1)} unlocked. ` : ''}Cash out now, or keep spinning in Endless mode — rent keeps climbing.`;
+  $('res-stats').innerHTML = resultStats();
+  $('res-xp').innerHTML = ''; $('res-unlocks').innerHTML = '';
+  $('res-actions').innerHTML = '<button class="btn ghost" id="res-cash">Cash out</button><button class="btn" id="res-endless">Keep going ∞</button>';
+  $('res-cash').onclick = () => { SFX.click(); finishRun('win'); };
+  $('res-endless').onclick = () => { SFX.click(); run.endless = true; closeOv('ov-result'); openShop(); };
+  openOv('ov-result');
+}
+
+/* ============================== SHOP ============================== */
+function openShop() {
+  run.phase = 'shop';
+  if (!run.shop) run.shop = { offers: rollShop(run), rerolls: 0, sold: [] };
+  saveRun();
+  renderHud();
+  renderShop();
+  openOv('ov-shop');
+}
+function renderShop() {
+  $('shop-coins').textContent = fmt(run.coins);
+  $('shop-next-rent').textContent = `🪙${fmt(rentFor(run))} in ${spinsFor(run)} spins`;
+  $('shop-cards').innerHTML = run.shop.offers.length ? run.shop.offers.map(id => {
+    const r = REL[id], p = relicPrice(run, id), sold = run.shop.sold.includes(id);
+    return `<div class="card rar-${r.r} ${sold ? 'sold' : ''} ${run.coins < p ? 'cant' : ''}" data-id="${id}" data-tip="rel:${id}">
+      <span class="rtag">${RAR_LABEL[r.r]} relic</span>
+      <div class="big"><span class="emoji">${r.e}</span></div>
+      <div class="name">${r.n}</div>
+      <div class="desc">${r.d}</div>
+      <div class="price">${sold ? 'SOLD' : '🪙 ' + fmt(p)}</div></div>`;
+  }).join('') : '<div class="ov-sub">You own every relic you\'ve unlocked. Impressive.</div>';
+  $('shop-cards').querySelectorAll('.card').forEach(c => {
+    c.addEventListener('click', () => buyRelic(c.dataset.id, c));
+    c.addEventListener('mouseenter', () => SFX.hover());
+  });
+  const rp = removalPrice(run), sp = shopRerollPrice(run);
+  $('shop-services').innerHTML = `
+    <div class="service ${run.coins < rp || run.inventory.length <= 1 ? 'cant' : ''}" id="svc-remove"><span class="emoji">🗑️</span><div><b>Remove a symbol</b><small>Thin out your machine</small></div><span class="price">🪙${fmt(rp)}</span></div>
+    <div class="service ${run.coins < sp ? 'cant' : ''}" id="svc-reroll"><span class="emoji">🔄</span><div><b>New relics</b><small>Restock the shelves</small></div><span class="price">🪙${fmt(sp)}</span></div>`;
+  $('svc-remove').onclick = () => {
+    if (run.coins < removalPrice(run) || run.inventory.length <= 1) { SFX.nope(); return; }
+    SFX.click(); openInventory(true);
+  };
+  $('svc-reroll').onclick = () => {
+    const price = shopRerollPrice(run);
+    if (run.coins < price) { SFX.nope(); return; }
+    run.coins -= price; run.shop.rerolls++;
+    run.shop.offers = rollShop(run); run.shop.sold = [];
+    SFX.lever(); setCoins(run.coins); saveRun(); renderShop();
+  };
+}
+function buyRelic(id, el) {
+  if (!run || run.phase !== 'shop' || run.shop.sold.includes(id)) return;
+  const p = relicPrice(run, id);
+  if (run.coins < p) { SFX.nope(); el && el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 200 }); return; }
+  run.coins -= p;
+  run.relics.push(id);
+  run.shop.sold.push(id);
+  markSeen('rel', id);
+  SFX.buy();
+  if (el) { const [x, y] = centerOf(el); burst(x, y, ['#ffd166', '#ffffff', '#ff3e9d'], 26, 320, { kind: 'star', size: 7, g: 0 }); }
+  setCoins(run.coins);
+  saveRun(); saveMeta();
+  renderHud(); renderShop();
+  flashRelic(id);
+}
+function leaveShop() {
+  if (!run || run.phase !== 'shop') return;
+  SFX.click();
+  run.shop = null;
+  run.phase = 'idle';
+  closeOv('ov-shop');
+  saveRun();
+  readyToSpin();
+}
+
+/* ============================== INVENTORY ============================== */
+let removeMode = false;
+function openInventory(remove = false) {
+  if (!run) return;
+  removeMode = remove;
+  const groups = {};
+  for (const it of run.inventory) (groups[it.id] = groups[it.id] || []).push(it);
+  const ids = Object.keys(groups).sort((a, b) => RARITIES.indexOf(SYM[b].r) - RARITIES.indexOf(SYM[a].r) || SYM[a].n.localeCompare(SYM[b].n));
+  $('inv-title').textContent = remove ? 'Remove a symbol' : 'Your machine';
+  $('inv-sub').innerHTML = remove ? `Tap a symbol to remove one copy for <span class="hl">🪙${fmt(removalPrice(run))}</span>.` : `Every symbol here lands on the reels each spin${run.inventory.length > machineOf(run).cols * machineOf(run).rows ? ' — <span class="hl">you own more than fit, so some sit out each spin</span>' : ''}.`;
+  const slots = machineOf(run).cols * machineOf(run).rows;
+  $('inv-stats').innerHTML = remove ? '' : `<span class="chip">Symbols <b>${run.inventory.length}</b> / ${slots} slots</span><span class="chip">Relics <b>${run.relics.length}</b></span><span class="chip">Luck <b>${Math.round(luckOf(run) * 100)}%</b></span><span class="chip">Earned <b>${fmt(run.stats.earned)}</b></span>`;
+  $('inv-grid').innerHTML = ids.map(id => {
+    const g = groups[id], perm = g.reduce((a, it) => a + (id === 'piggy' ? 0 : it.perm), 0);
+    return `<div class="inv-item rar-${SYM[id].r} ${remove ? 'removable' : ''}" data-id="${id}" data-tip="sym:${id}" style="border-color:${remove ? '' : 'var(--rc)'}">
+      <span class="emoji">${SYM[id].e}</span>${g.length > 1 ? `<span class="cnt">×${g.length}</span>` : ''}${perm ? `<span class="pm">+${perm}</span>` : ''}</div>`;
+  }).join('');
+  if (remove) $('inv-grid').querySelectorAll('.inv-item').forEach(el => el.addEventListener('click', () => removeSymbol(el.dataset.id, el)));
+  $('btn-inv-close').textContent = remove ? 'Cancel' : 'Close';
+  openOv('ov-inv');
+}
+function removeSymbol(id, el) {
+  const price = removalPrice(run);
+  if (run.coins < price || run.inventory.length <= 1) { SFX.nope(); return; }
+  const list = run.inventory.filter(it => it.id === id).sort((a, b) => a.perm - b.perm);
+  run.inventory = run.inventory.filter(it => it.uid !== list[0].uid);
+  run.coins -= price;
+  run.removals++;
+  SFX.destroy();
+  const [x, y] = centerOf(el);
+  burst(x, y, ['#ff4466', '#ffffff'], 18, 260, { size: 5 });
+  setCoins(run.coins);
+  saveRun();
+  closeOv('ov-inv');
+  removeMode = false;
+  renderHud();
+  if (run.phase === 'shop') renderShop();
+}
+
+/* ============================== RUN END & RESULTS ============================== */
+function resultStats() {
+  return [
+    ['Rents paid', run.stats.rentsPaid], ['Coins earned', fmt(run.stats.earned)], ['Best spin', fmt(run.stats.best)],
+    ['Spins', run.totalSpins], ['Symbols', run.inventory.length], ['Relics', run.relics.length]
+  ].map(([k, v]) => `<div class="rs"><small>${k}</small><b>${v}</b></div>`).join('');
+}
+function finishRun(outcome) {
+  if (!run || run.phase === 'over') return;
+  const before = levelInfo();
+  const xp = xpForRun(run);
+  run.phase = 'over';
+  meta.xp += xp;
+  meta.stats.runs++;
+  meta.stats.totalEarned += run.stats.earned;
+  meta.stats.bestRun = Math.max(meta.stats.bestRun, run.stats.earned);
+  if (run.endless) meta.stats.endlessBest = Math.max(meta.stats.endlessBest, run.stats.rentsPaid);
+  let dailyNote = '';
+  if (run.daily) {
+    const prev = meta.daily[run.daily] || 0;
+    if (run.stats.earned > prev) { meta.daily[run.daily] = run.stats.earned; dailyNote = prev ? ' · New daily best!' : ''; }
+    const keys = Object.keys(meta.daily).sort();
+    while (keys.length > 30) delete meta.daily[keys.shift()];
+  }
+  const after = levelInfo();
+  saveMeta();
+  store.del(RUN_KEY);
+
+  const won = outcome === 'win' || run.won;
+  $('res-title').textContent = won ? '💰 Cashed out!' : outcome === 'abandon' ? 'Run abandoned' : '😱 Evicted!';
+  $('res-sub').innerHTML = (won ? `You beat the machine${run.asc ? ' on Ascension ' + run.asc : ''}!` : `The landlord took the keys at rent ${run.stats.rentsPaid + 1}.`) + (run.daily ? ' (Daily run)' : '') + dailyNote;
+  $('res-stats').innerHTML = resultStats();
+
+  const gained = after.lvl - before.lvl;
+  $('res-xp').innerHTML = `<div class="level-card" style="margin:0 auto;width:100%">
+    <div class="level-top"><b id="rx-lvl">LEVEL ${before.lvl}</b><span>+${fmt(xp)} XP</span></div>
+    <div class="xpbar"><i id="rx-bar" style="width:${(before.into / before.need) * 100}%"></i></div></div>`;
+  const unlocks = [];
+  for (let l = before.lvl + 1; l <= after.lvl; l++) unlocks.push(...unlocksAtLevel(l));
+  $('res-unlocks').innerHTML = '';
+  $('res-actions').innerHTML = '<button class="btn ghost" id="res-title-btn">Title</button><button class="btn" id="res-again">Play again</button>';
+  $('res-title-btn').onclick = () => { SFX.click(); closeOv('ov-result'); goTitle(); };
+  $('res-again').onclick = () => { SFX.click(); closeOv('ov-result'); openSetup(); };
+  openOv('ov-result');
+
+  // animate the XP bar through each level gained
+  (async () => {
+    await sleep(500);
+    const bar = $('rx-bar');
+    for (let l = before.lvl; l < after.lvl; l++) {
+      bar.style.width = '100%';
+      await sleep(650);
+      $('rx-lvl').textContent = 'LEVEL ' + (l + 1);
+      SFX.levelUp();
+      const [x, y] = centerOf(bar);
+      burst(x, y, ['#ffd166', '#ff3e9d', '#ffffff'], 30, 320, { kind: 'star', size: 6, g: 100 });
+      bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth; bar.style.transition = '';
+      await sleep(80);
+    }
+    bar.style.width = (after.into / after.need) * 100 + '%';
+    if (unlocks.length) {
+      await sleep(400);
+      $('res-unlocks').innerHTML = `<div style="width:100%;font-family:Bungee;color:var(--gold);margin-top:8px">🔓 Unlocked!</div>` +
+        unlocks.map((u, i) => `<div class="unlock-item" style="animation-delay:${i * 0.08}s"><span class="emoji">${u.e}</span>${esc(u.n)} <small style="color:var(--muted)">${u.kind}</small></div>`).join('');
+    }
+  })();
+  if (gained) setTimeout(() => confetti(80), 900);
+  run = null;
+}
+
+/* ============================== TITLE ============================== */
+let titleTimer = null;
+function goTitle() {
+  ['ov-pick', 'ov-rent', 'ov-shop', 'ov-inv', 'ov-menu', 'ov-result'].forEach(closeOv);
+  $('game').classList.add('hidden');
+  $('title').classList.remove('hidden');
+  run = null;
+  renderTitle();
+}
+function renderTitle() {
+  const saved = loadRun();
+  $('btn-continue').classList.toggle('hidden', !saved);
+  if (saved) $('continue-sub').textContent = `${MAC[saved.machine].n}${saved.daily ? ' · Daily' : ''} · Rent ${saved.period + 1}`;
+  const L = levelInfo();
+  $('lvl-label').textContent = 'LEVEL ' + L.lvl;
+  $('lvl-xp').textContent = `${fmt(L.into)} / ${fmt(L.need)} XP`;
+  $('lvl-bar').style.width = (L.into / L.need) * 100 + '%';
+  const next = unlocksAtLevel(L.lvl + 1);
+  $('lvl-next').innerHTML = next.length ? `Next level unlocks: ${next.map(u => `<span class="emoji">${u.e}</span> <b>${esc(u.n)}</b>`).join(', ')}` : `All content unlocked — chase Ascension ${meta.ascUnlocked}!`;
+  const db = meta.daily[todayKey()];
+  $('btn-daily').innerHTML = db ? `Daily <span class="sub">best ${fmt(db)}</span>` : 'Daily';
+  const pool = SYMBOLS.filter(s => isSymUnlocked(s.id));
+  const reels = $('title-reels');
+  if (!reels.children.length) reels.innerHTML = Array.from({ length: 5 }, () => `<div><span class="emoji">${pool[Math.floor(Math.random() * pool.length)].e}</span></div>`).join('');
+  clearInterval(titleTimer);
+  titleTimer = setInterval(() => {
+    if ($('title').classList.contains('hidden')) return;
+    const d = reels.children[Math.floor(Math.random() * reels.children.length)];
+    d.firstChild.textContent = pool[Math.floor(Math.random() * pool.length)].e;
+    d.animate([{ transform: 'scale(.5) rotate(-20deg)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+  }, 900);
+}
+
+/* ============================== ENTER GAME ============================== */
+function enterGame() {
+  $('title').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  ['ov-pick', 'ov-rent', 'ov-shop', 'ov-inv', 'ov-menu', 'ov-result', 'ov-setup'].forEach(closeOv);
+  lastResult = null;
+  buildBoard(run.board || previewBoard());
+  layoutBoard();
+  setCoins(run.coins, false);
+  renderHud();
+  busy = false; picking = false; paying = false;
+  $('spin-btn').disabled = true;
+  $('spin-btn').classList.remove('ready');
+  requestAnimationFrame(() => { layoutBoard(); routePhase(); });
+}
+// before the first spin, scatter the starting symbols on the reels so the machine never looks empty
+function previewBoard() {
+  const m = machineOf(run), slots = m.cols * m.rows;
+  const board = Array(slots).fill(null);
+  const pos = [...Array(slots).keys()].sort(() => Math.random() - 0.5);
+  run.inventory.slice(0, slots).forEach((it, k) => { board[pos[k]] = { id: it.id, perm: it.perm }; });
+  return board;
+}
+function routePhase() {
+  switch (run.phase) {
+    case 'pick': showPick(); break;
+    case 'rent': showRent(); break;
+    case 'shop': openShop(); break;
+    case 'victory': showVictory(); break;
+    default: run.phase = 'idle'; readyToSpin();
+  }
+  if (!meta.howtoSeen) { meta.howtoSeen = true; saveMeta(); openOv('ov-howto'); }
+}
+async function startRun(machineId, asc, daily) {
+  const saved = loadRun();
+  if (saved && !(daily && saved.daily === todayKey())) {
+    const ok = await confirmBox('Abandon current run?', `You have a ${MAC[saved.machine].n} run in progress (rent ${saved.period + 1}). Starting a new one will end it.`, 'Start new', 'Keep it');
+    if (!ok) return false;
+    run = saved;
+    finishRunSilently();
+  }
+  if (daily && saved && saved.daily === todayKey()) { run = saved; enterGame(); return true; }
+  run = newRun(machineId, asc, daily);
+  saveRun(); saveMeta();
+  enterGame();
+  return true;
+}
+function finishRunSilently() {
+  // credit XP for an abandoned run without showing the results screen
+  meta.xp += xpForRun(run);
+  meta.stats.runs++;
+  meta.stats.totalEarned += run.stats.earned;
+  saveMeta();
+  store.del(RUN_KEY);
+  run = null;
+}
+
+/* ============================== SETUP (machine + ascension) ============================== */
+let setupMachine = 'classic', setupAsc = 0;
+function openSetup() {
+  setupMachine = isMachineUnlocked(meta.lastMachine) ? meta.lastMachine : 'classic';
+  setupAsc = clamp(meta.lastAsc || 0, 0, meta.ascUnlocked);
+  renderSetup();
+  openOv('ov-setup');
+}
+function renderSetup() {
+  $('machine-list').innerHTML = MACHINES.map(m => {
+    const un = isMachineUnlocked(m.id);
+    return `<div class="machine ${un ? '' : 'locked'} ${setupMachine === m.id ? 'sel' : ''}" data-id="${m.id}">
+      ${un ? '' : `<span class="lock">🔒 Level ${m.lvl}</span>`}
+      <div class="mh"><span class="emoji">${m.e}</span><div><b>${m.n}</b><small>${m.cols}×${m.rows} reels</small></div></div>
+      <p>${m.d}</p>
+      <div class="start emoji">${un ? m.start.map(id => SYM[id].e).join('') : '❔❔❔'}</div></div>`;
+  }).join('');
+  $('machine-list').querySelectorAll('.machine').forEach(el => el.addEventListener('click', () => {
+    if (!isMachineUnlocked(el.dataset.id)) { SFX.nope(); return; }
+    SFX.click(); setupMachine = el.dataset.id; renderSetup();
+  }));
+  $('asc-row').classList.toggle('hidden', meta.ascUnlocked === 0);
+  $('asc-label').textContent = 'ASCENSION ' + setupAsc;
+  $('asc-desc').textContent = ascDesc(setupAsc);
+  $('asc-down').disabled = setupAsc <= 0;
+  $('asc-up').disabled = setupAsc >= meta.ascUnlocked;
+}
+
+/* ============================== COLLECTION ============================== */
+let collTab = 'sym';
+function openCollection() { renderCollection(); openOv('ov-collection'); }
+function renderCollection() {
+  const tabs = [['sym', 'Symbols'], ['rel', 'Relics'], ['mac', 'Machines']];
+  $('coll-tabs').innerHTML = tabs.map(([k, n]) => `<button class="tab ${collTab === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
+  $('coll-tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { SFX.click(); collTab = b.dataset.k; renderCollection(); });
+  let items, found;
+  if (collTab === 'mac') {
+    items = MACHINES.map(m => isMachineUnlocked(m.id) ? `<div class="coll rar-rare" data-tip="mac:${m.id}"><span class="emoji">${m.e}</span></div>` : `<div class="coll locked" data-tip="lock:${m.lvl}"><span class="emoji">${m.e}</span></div>`);
+    found = MACHINES.filter(m => isMachineUnlocked(m.id)).length;
+    $('coll-progress').textContent = `Unlocked ${found} / ${MACHINES.length}`;
+  } else {
+    const list = collTab === 'sym' ? SYMBOLS : RELICS, unl = collTab === 'sym' ? isSymUnlocked : isRelicUnlocked;
+    const sorted = [...list].sort((a, b) => RARITIES.indexOf(a.r) - RARITIES.indexOf(b.r) || a.lvl - b.lvl);
+    items = sorted.map(x => {
+      if (!unl(x.id)) return `<div class="coll locked" data-tip="lock:${x.lvl}"><span class="emoji">${x.e}</span></div>`;
+      if (!meta.seen[collTab][x.id]) return `<div class="coll unseen rar-${x.r}" data-tip="unseen:1"><span class="emoji">${x.e}</span></div>`;
+      return `<div class="coll rar-${x.r}" data-tip="${collTab}:${x.id}"><span class="emoji">${x.e}</span></div>`;
+    });
+    found = list.filter(x => meta.seen[collTab][x.id]).length;
+    $('coll-progress').textContent = `Discovered ${found} / ${list.length}`;
+  }
+  $('coll-grid').innerHTML = items.join('');
+}
+
+/* ============================== SETTINGS ============================== */
+function applySettings() {
+  SFX.on = !!meta.settings.sfx;
+  $('sfx-label').textContent = SFX.on ? '🔊' : '🔇';
+  $('speed-label').textContent = meta.settings.speed + '×';
+  const seg = (id, v) => $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+  seg('seg-sfx', meta.settings.sfx ? 1 : 0);
+  seg('seg-speed', meta.settings.speed);
+  seg('seg-shake', meta.settings.shake ? 1 : 0);
+}
+function openSettings() {
+  applySettings();
+  const s = meta.stats;
+  $('set-stats').innerHTML = [['Level', playerLevel()], ['Runs', s.runs], ['Wins', s.wins], ['Best spin', fmt(s.bestSpin)], ['Best run', fmt(s.bestRun)], ['Max ascension', meta.ascUnlocked]]
+    .map(([k, v]) => `<div class="rs"><small>${k}</small><b>${v}</b></div>`).join('');
+  openOv('ov-settings');
+}
+function bindSeg(id, fn) {
+  $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => { fn(b.dataset.v); saveMeta(); applySettings(); SFX.click(); }));
+}
+bindSeg('seg-sfx', v => { meta.settings.sfx = v === '1'; SFX.on = meta.settings.sfx; });
+bindSeg('seg-speed', v => { meta.settings.speed = +v; });
+bindSeg('seg-shake', v => { meta.settings.shake = v === '1'; });
+
+/* ============================== BUTTONS ============================== */
+const on = (id, fn) => $(id).addEventListener('click', e => { SFX.init(); fn(e); });
+on('btn-continue', () => { const r = loadRun(); if (!r) return renderTitle(); SFX.click(); run = r; enterGame(); });
+on('btn-new', () => { SFX.click(); openSetup(); });
+on('btn-daily', () => { SFX.click(); startRun('classic', 0, true); });
+on('btn-collection', () => { SFX.click(); openCollection(); });
+on('btn-settings-title', () => { SFX.click(); openSettings(); });
+on('btn-coll-close', () => { SFX.click(); closeOv('ov-collection'); });
+on('btn-settings-close', () => { SFX.click(); closeOv('ov-settings'); });
+on('btn-howto-close', () => { SFX.click(); closeOv('ov-howto'); });
+on('btn-setup-back', () => { SFX.click(); closeOv('ov-setup'); if (!run && $('title').classList.contains('hidden')) goTitle(); else if (!run) renderTitle(); });
+on('btn-setup-go', async () => {
+  SFX.click();
+  meta.lastMachine = setupMachine; meta.lastAsc = setupAsc; saveMeta();
+  closeOv('ov-setup');
+  const ok = await startRun(setupMachine, setupAsc, false);
+  if (!ok) openSetup();
+});
+on('asc-down', () => { if (setupAsc > 0) { setupAsc--; SFX.click(); renderSetup(); } });
+on('asc-up', () => { if (setupAsc < meta.ascUnlocked) { setupAsc++; SFX.click(); renderSetup(); } });
+on('spin-btn', () => doSpin());
+on('btn-skip', skipPick);
+on('btn-reroll', rerollPick);
+on('btn-pay', payRent);
+on('btn-shop-done', leaveShop);
+on('btn-inv', () => { if (busy) return; SFX.click(); openInventory(false); });
+on('btn-inv-close', () => { SFX.click(); closeOv('ov-inv'); removeMode = false; });
+on('btn-menu', () => { if (busy) return; SFX.click(); openOv('ov-menu'); });
+on('btn-resume', () => { SFX.click(); closeOv('ov-menu'); });
+on('btn-settings-game', () => { SFX.click(); openSettings(); });
+on('btn-howto-game', () => { SFX.click(); openOv('ov-howto'); });
+on('btn-save-quit', () => { SFX.click(); saveRun(); closeOv('ov-menu'); goTitle(); });
+on('btn-abandon', async () => {
+  const ok = await confirmBox('Abandon this run?', 'You keep the XP you have earned so far.', 'Abandon', 'Keep playing');
+  if (!ok || !run) return;
+  closeOv('ov-menu');
+  finishRun('abandon');
+});
+on('btn-speed', () => {
+  const order = [1, 2, 4];
+  meta.settings.speed = order[(order.indexOf(meta.settings.speed) + 1) % order.length];
+  saveMeta(); applySettings(); SFX.click();
+});
+on('btn-sfx', () => { meta.settings.sfx = !meta.settings.sfx; saveMeta(); applySettings(); SFX.click(); });
+on('btn-reset', async () => {
+  const ok = await confirmBox('Reset everything?', 'This wipes your level, unlocks, stats and any run in progress. It cannot be undone.', 'Reset', 'Cancel');
+  if (!ok) return;
+  store.del(META_KEY); store.del(RUN_KEY);
+  meta = defaultMeta(); saveMeta(); applySettings();
+  closeOv('ov-settings'); goTitle();
+});
+// tap the stage during an animation to fast-forward it
+$('stage').addEventListener('pointerdown', () => { if (busy) skipAnim = true; });
+
+/* ============================== KEYBOARD ============================== */
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') {
+    if (isOpen('ov-confirm')) { $('cf-no').click(); return; }
+    for (const id of ['ov-howto', 'ov-settings', 'ov-collection', 'ov-inv', 'ov-menu']) if (isOpen(id)) { closeOv(id); SFX.click(); return; }
+    if (isOpen('ov-setup')) { $('btn-setup-back').click(); return; }
+    if (run && !$('game').classList.contains('hidden') && !anyOverlayOpen() && !busy) { openOv('ov-menu'); SFX.click(); }
+    return;
+  }
+  if (isOpen('ov-confirm')) { if (k === 'enter') $('cf-yes').click(); return; }
+  if (!run || $('game').classList.contains('hidden')) return;
+  if (k === ' ' || k === 'enter') {
+    e.preventDefault();
+    if (busy) { skipAnim = true; return; }
+    if (isOpen('ov-rent')) return payRent();
+    if (isOpen('ov-shop') && !isOpen('ov-inv')) return leaveShop();
+    if (!anyOverlayOpen()) return doSpin();
+    return;
+  }
+  if (isOpen('ov-pick') && !isOpen('ov-inv')) {
+    if (/^[1-5]$/.test(k)) { const c = $('pick-cards').children[+k - 1]; if (c) c.click(); }
+    else if (k === 's') skipPick();
+    else if (k === 'r') rerollPick();
+  }
+  if (k === 'i' && !busy && !isOpen('ov-menu')) { if (isOpen('ov-inv')) { closeOv('ov-inv'); removeMode = false; } else openInventory(removeMode); }
+});
+
+/* ============================== BOOT ============================== */
+loadMeta();
+applySettings();
+resizeCanvases();
+window.addEventListener('resize', () => { resizeCanvases(); layoutBoard(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && run && !busy) saveRun(); });
+requestAnimationFrame(frame);
+renderTitle();
+
+</script>
+</body>
+</html>
