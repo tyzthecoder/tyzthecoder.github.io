@@ -411,10 +411,11 @@ window.openStats=async()=>{
 
 /* setup: save config into the repo */
 $("st-save").onclick=async()=>{
-  const raw=$("st-cfg").value, m=raw.match(/\{[\s\S]*\}/);
+  const raw=$("st-cfg").value;
+  const m=raw.match(/firebaseConfig\s*=\s*(\{[^{}]*\})/)||raw.match(/(\{[^{}]*apiKey[^{}]*\})/);
   try{
     if(!m) throw new Error("Paste the whole firebaseConfig block, including the { }");
-    const obj=Function("return ("+m[0]+")")();
+    const obj=Function("return ("+m[1]+")")();
     if(!obj.apiKey||!obj.projectId) throw new Error("That doesn't look like a firebaseConfig");
     if(!obj.databaseURL) obj.databaseURL=`https://${obj.projectId}-default-rtdb.europe-west1.firebasedatabase.app`;
     $("st-msg").textContent="Saving...";
@@ -471,6 +472,7 @@ function live(){
     const e=s.val(), el=document.createElement("div"); if(!first) el.className="new";
     const t=new Date(e.t||Date.now()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
     el.innerHTML=`<time>${t}</time>${esc(feedText(e))}`; $("c-feed").prepend(el);
+    if(!first){ clearTimeout(window.__rt); window.__rt=setTimeout(loadRange,3000); }
   }));
   setTimeout(()=>first=false,1500);
 }
