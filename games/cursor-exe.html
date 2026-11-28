@@ -1329,7 +1329,7 @@ function render(){
   drawBolts(); drawBooms(); drawShards(); drawNums();
   if(fb.bsod && scene==='run') drawBSOD();
   if(DEV.on) drawHitDebug();
-  if(scene==='run'){ ctx.setTransform(dpr,0,0,dpr,0,0); if(S.orbit) drawOrbit(); if(S.helpers) drawHelpers(); drawTrail(); drawCursor(); }
+  if(scene==='run'){ ctx.setTransform(dpr,0,0,dpr,0,0); if(run.on && !fb.bsod) drawCountdown(); if(S.orbit) drawOrbit(); if(S.helpers) drawHelpers(); drawTrail(); drawCursor(); }
   if(run.pulseA>0){ const a=run.pulseA; ctx.globalAlpha=0.28*a; ctx.fillStyle='#0a246a'; ctx.fillRect(0,TOP,W,H-TOP); ctx.globalAlpha=a;
     ctx.strokeStyle='#fff'; ctx.setLineDash(DASH2); ctx.lineWidth=2; ctx.strokeRect(6,TOP+6,W-12,H-TOP-12); ctx.setLineDash(NODASH);
     ctx.font='bold 34px Tahoma,Verdana,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#0a246a'; ctx.fillText(a>0.5?'Ctrl+A':'Delete',W/2+2,H/2+2); ctx.fillStyle='#fff'; ctx.fillText(a>0.5?'Ctrl+A':'Delete',W/2,H/2); ctx.globalAlpha=1; }
@@ -1340,6 +1340,16 @@ function render(){
   if(g>0 && Math.random()<g*0.3){ ctx.setTransform(1,0,0,1,0,0); const n=1+((g*3)|0);
     for(let i=0;i<n;i++){ const y=(Math.random()*cv.height)|0, h=((4+Math.random()*40)*dpr)|0, dx=((Math.random()-0.5)*60*g*dpr)|0; ctx.drawImage(cv,0,y,cv.width,h,dx,y,cv.width,h);
       if(Math.random()<0.5){ ctx.globalAlpha=0.18; ctx.fillStyle=Math.random()<0.5?'#ff00c8':'#00fff0'; ctx.fillRect(0,y,cv.width,h); ctx.globalAlpha=1; } } }
+}
+// big run timer in the centre: see-through so files stay visible, red + pulsing in the last 3 seconds
+function drawCountdown(){
+  const left=Math.max(0,run.time-run.t), low=left<3, sec=Math.ceil(left), f=left-Math.floor(left);
+  const size=Math.round(Math.min(W,H-TOP)*0.24*(low?1+0.12*f:1)), cx=W/2, cy=TOP+(H-TOP)/2;
+  ctx.font='bold '+size+'px Tahoma,Verdana,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+  ctx.globalAlpha=low?0.45+0.3*f:0.22; ctx.lineWidth=Math.max(3,size*0.06); ctx.strokeStyle=low?'#5a0000':'#0a246a'; ctx.strokeText(sec,cx,cy);
+  ctx.fillStyle=low?'#ff3030':'#ffffff'; ctx.fillText(sec,cx,cy);
+  ctx.globalAlpha=low?0.6:0.3; ctx.font='bold '+Math.round(size*0.13)+'px Tahoma,Verdana,sans-serif'; ctx.lineWidth=3; ctx.strokeText('SECONDS LEFT',cx,cy+size*0.55); ctx.fillText('SECONDS LEFT',cx,cy+size*0.55);
+  ctx.globalAlpha=1;
 }
 function drawHitDebug(){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.strokeStyle='#ff0000'; ctx.lineWidth=1;
   for(const e of act) if(e.alive) ctx.strokeRect(e.x+e.ox-e.hw,e.y+e.oy-e.hh,e.hw*2,e.hh*2);
