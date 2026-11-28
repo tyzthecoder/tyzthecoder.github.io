@@ -221,6 +221,8 @@
   .shot img{position:absolute;display:block}
   .shot .fill{inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) brightness(.45) saturate(1.3)}
   .shot .pic{inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a)}
+  .shot.fit .pic{object-fit:cover;filter:none}
+  .shot.fit .fill{display:none}
   .shot.left{transform:translateX(-40px) scale(1.04)}
   .arrow{
     position:absolute;top:50%;z-index:4;width:48px;height:48px;margin-top:-24px;border-radius:50%;
@@ -667,6 +669,14 @@ async function findShots(id){
   }
   return shotCache[id]=found;
 }
+/* fill the panel if the screenshot is roughly the same shape (crops a little off the edges);
+   only very tall or very wide screenshots get the blurred background instead */
+function fitShot(el){
+  const pic=el.querySelector(".pic"); if(!pic.naturalWidth) return;
+  const r=(pic.naturalWidth/pic.naturalHeight)/(art.clientWidth/art.clientHeight);
+  el.classList.toggle("fit", r>0.6 && r<1.7);
+}
+addEventListener("resize",()=>document.querySelectorAll(".shot").forEach(fitShot));
 function showSlide(n, dir){
   const imgs=[...$("shots").children];
   slide=(n+slides.length)%slides.length;
@@ -688,6 +698,7 @@ async function loadShots(g){
     const im=document.createElement("div"); im.className="shot";
     im.innerHTML=`<img class="fill" src="${src}" alt="" aria-hidden="true" decoding="async"><img class="pic" src="${src}" alt="${g.title} screenshot" decoding="async">`;
     $("shots").appendChild(im);
+    const pic=im.querySelector(".pic"); pic.onload=()=>fitShot(im);
   }
   slides.forEach((_,i)=>{
     const d=document.createElement("button"); d.type="button";
