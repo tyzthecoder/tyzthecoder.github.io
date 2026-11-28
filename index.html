@@ -573,7 +573,10 @@
 </dialog>
 
 <script src="games.js"></script>
+<script src="firebase-config.js"></script>
+<script src="tracker.js" defer></script>
 <script>
+window.track=window.track||function(){};window.trackPlayStart=window.trackPlayStart||function(){};window.trackPlayEnd=window.trackPlayEnd||function(){};
 /* ===== EDIT YOUR GAMES HERE (games are now in games.js, edit them with admin.html) =====
    file:  where the game lives in this site (put the .html in the games folder)
    drive: optional Google Drive download link (leave "" to hide the Download button)
@@ -651,7 +654,7 @@ function moveHighlight(){
   $("tags").innerHTML=order.map(t=>`<button class="tag" type="button" data-tag="${t}" aria-pressed="${t==="All"}">${t}<small>${t==="All"?GAMES.length:counts[t]}</small></button>`).join("");
   $("tags").addEventListener("click",e=>{
     const b=e.target.closest(".tag"); if(!b) return;
-    activeTag=b.dataset.tag;
+    activeTag=b.dataset.tag; if(activeTag!=="All") track("tag",{tag:activeTag});
     $("tags").querySelectorAll(".tag").forEach(x=>x.setAttribute("aria-pressed",x===b));
     renderList();
     const first=list.querySelector(".item");
@@ -698,7 +701,10 @@ list.addEventListener("keydown", e=>{
 });
 
 /* search */
+let searchT;
 $("search").addEventListener("input", e=>{
+  clearTimeout(searchT); const q=e.target.value.trim().toLowerCase();
+  if(q.length>=2) searchT=setTimeout(()=>track("search",{q:q.slice(0,40)}),1500);
   renderList(e.target.value);
   const first=list.querySelector(".item");
   if(first && !list.querySelector(`[data-id="${current}"]`)) select(first.dataset.id);
@@ -719,7 +725,7 @@ $("random").addEventListener("click", ()=>{
       select(GAMES[Math.floor(Math.random()*GAMES.length)].id,false,true);
       step++; setTimeout(tick, 40+step*step*2.2);
     }else{
-      select(target.id); rolling=false; $("random").classList.remove("rolling");
+      select(target.id); rolling=false; $("random").classList.remove("rolling"); track("dice",{g:target.id});
     }
   })();
 });
@@ -761,7 +767,9 @@ function fitShot(el){
   el.classList.toggle("fit", r>0.6 && r<1.7);
 }
 addEventListener("resize",()=>document.querySelectorAll(".shot").forEach(fitShot));
+const shotSeen=new Set();
 function showSlide(n, dir){
+  if(n>0 && !shotSeen.has(current)){ shotSeen.add(current); track("shot",{g:current}); }
   const imgs=[...$("shots").children];
   slide=(n+slides.length)%slides.length;
   imgs.forEach((im,i)=>{
@@ -838,7 +846,7 @@ let playing=null, lastFocus=null;
 function openPlayer(g, push){
   playing=g; lastFocus=document.activeElement;
   $("p-title").textContent=g.title; frame.title=g.title;
-  frame.src=g.file;
+  frame.src=g.file; trackPlayStart(g.id);
   player.hidden=false; player.classList.remove("opening"); void player.offsetWidth; player.classList.add("opening");
   document.body.classList.add("playing");
   if(push) history.pushState({play:g.id},"","#play/"+g.id);
@@ -852,7 +860,7 @@ function closePlayer(){
   if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
   frame.src="about:blank"; player.hidden=true; document.body.classList.remove("playing");
   document.title="Tyz's Games";
-  const id=playing.id; playing=null;
+  const id=playing.id; playing=null; trackPlayEnd();
   select(id,false,true); history.replaceState(null,"","#"+id);
   lastFocus&&lastFocus.focus&&lastFocus.focus();
 }
@@ -927,7 +935,7 @@ sgForm.addEventListener("submit",async e=>{
   const btn=$("sg-send"); btn.disabled=true; btn.textContent="Sending...";
   try{
     await fetch(FORM.url,{method:"POST",mode:"no-cors",body:data});
-    sgForm.reset(); $("sg-game-wrap").style.opacity=.5;
+    sgForm.reset(); $("sg-game-wrap").style.opacity=.5; track("suggest",{kind});
     $("sg-main").hidden=true; $("sg-done").classList.add("show");
   }catch{
     $("sg-err").textContent="Couldn't send. Check your internet connection and try again.";

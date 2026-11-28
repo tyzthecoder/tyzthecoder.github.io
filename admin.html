@@ -48,6 +48,41 @@
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
   .check{display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px}
   [hidden]{display:none!important}
+  /* stats */
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .sgrid .card{margin:0}
+  .big{font-size:2.6rem;font-weight:800;line-height:1;letter-spacing:-.02em}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:16px}
+  .kpis .card{margin:0}
+  .kpis small{display:block;color:var(--muted);margin-top:6px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:8px;animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .bars{display:flex;flex-direction:column;gap:8px}
+  .bar{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;font-size:.9rem}
+  .bar .track{height:12px;border-radius:6px;background:var(--deep);overflow:hidden}
+  .bar .fill{height:100%;border-radius:6px;background:var(--red)}
+  .bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar span:last-child{text-align:right;color:var(--muted)}
+  .cols{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:10px}
+  .cols div{flex:1;background:var(--red);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+  .cols div.u{background:#7b34ea}
+  .cols div:hover{outline:2px solid #fff}
+  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:6px}
+  .feed{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:.92rem}
+  .feed div{padding:6px 10px;border-radius:10px;background:var(--deep)}
+  .feed time{color:var(--muted);font-size:.8rem;margin-right:8px}
+  .feed .new{animation:flash 1.2s}
+  @keyframes flash{from{background:#e8222f55}}
+  .heat{display:grid;grid-template-columns:36px repeat(24,1fr);gap:2px;font-size:.7rem;color:var(--muted)}
+  .heat i{aspect-ratio:1;border-radius:3px;background:var(--deep)}
+  table.t{width:100%;border-collapse:collapse;font-size:.9rem}
+  table.t th,table.t td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+  table.t th{color:var(--muted);font-weight:600}
+  table.t td.n{text-align:right}
+  .legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted);margin-top:8px}
+  .legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  pre.rules{background:#000;border-radius:12px;padding:12px;font-size:.8rem;overflow:auto;max-height:280px}
+  .steps li{margin:6px 0 6px 18px}
 </style>
 </head>
 <body>
@@ -71,6 +106,7 @@
       <button role="tab" data-tab="add" aria-selected="true">Add new game</button>
       <button role="tab" data-tab="edit" aria-selected="false">Update or edit a game</button>
       <button role="tab" data-tab="news" aria-selected="false">Post an update</button>
+      <button role="tab" data-tab="stats" aria-selected="false">Stats</button>
     </div>
 
     <!-- ADD / EDIT share one form -->
@@ -120,6 +156,65 @@
       <h2 style="margin-top:24px">Current posts</h2>
       <div id="n-list"></div>
       <div class="log" id="nlog"></div>
+    </section>
+    <!-- STATS -->
+    <section id="statsCard" hidden>
+      <div class="card" id="st-setup" hidden>
+        <h2>Connect Firebase (one time)</h2>
+        <ol class="steps">
+          <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> and click <b>Create a project</b>. Name it <i>tyz-games</i> and turn Google Analytics off.</li>
+          <li>In the left menu open <b>Build → Realtime Database → Create database</b>. Pick <b>Belgium (europe-west1)</b> and <b>Start in locked mode</b>.</li>
+          <li>Open <b>Build → Authentication → Get started</b>. Under <b>Sign-in method</b>, enable <b>Anonymous</b> and <b>Google</b>.</li>
+          <li>In Authentication open <b>Settings → Authorized domains → Add domain</b> and add <code>tyzthecoder.github.io</code>.</li>
+          <li>Click the ⚙️ next to <b>Project Overview → Project settings</b>. Under <b>Your apps</b> click the <b>&lt;/&gt;</b> web icon, name it <i>site</i>, click Register, and copy the whole <code>firebaseConfig</code> block.</li>
+        </ol>
+        <label for="st-cfg">Paste the firebaseConfig here</label>
+        <textarea id="st-cfg" rows="8" placeholder="const firebaseConfig = { apiKey: ..., databaseURL: ..., ... };"></textarea>
+        <div class="actions"><button class="primary" id="st-save">Save and connect</button><span id="st-msg"></span></div>
+      </div>
+      <div class="card" id="st-signin" hidden>
+        <h2>Sign in to see your stats</h2>
+        <p class="muted">Only your Google account will be allowed to read the stats.</p>
+        <div class="actions"><button class="primary" id="st-google">Sign in with Google</button><span id="st-smsg"></span></div>
+      </div>
+      <div class="card" id="st-rules" hidden>
+        <h2>Last step: lock the database to you</h2>
+        <p>In Firebase open <b>Realtime Database → Rules</b>, replace everything with this, and click <b>Publish</b>. Then press <b>Check again</b>.</p>
+        <pre class="rules" id="st-rulestext"></pre>
+        <div class="actions"><button id="st-copy">Copy rules</button><button class="primary" id="st-recheck">Check again</button><span id="st-rmsg"></span></div>
+      </div>
+      <div id="st-dash" hidden>
+        <div class="actions" style="margin:0 0 16px">
+          <span class="muted">Range:</span>
+          <button data-range="1">Today</button><button data-range="7" class="primary">7 days</button><button data-range="30">30 days</button>
+          <span class="muted" id="st-upd"></span>
+          <button id="st-out" style="margin-left:auto">Sign out of stats</button>
+        </div>
+        <div class="kpis">
+          <div class="card"><div class="big"><span class="dot"></span><span id="k-online">0</span></div><small>Online now</small></div>
+          <div class="card"><div class="big" id="k-peak">0</div><small id="k-peakt">Today's peak</small></div>
+          <div class="card"><div class="big" id="k-visits">0</div><small>Visits in range</small></div>
+          <div class="card"><div class="big" id="k-plays">0</div><small>Plays in range</small></div>
+          <div class="card"><div class="big" id="k-time">0</div><small>Total time played</small></div>
+        </div>
+        <div class="sgrid">
+          <div class="card"><h2>Who's playing what</h2><div class="bars" id="c-live"></div></div>
+          <div class="card"><h2>Live activity</h2><div class="feed" id="c-feed"></div></div>
+          <div class="card"><h2>Plays per game</h2><div class="bars" id="c-plays"></div></div>
+          <div class="card"><h2>Time played per game</h2><table class="t" id="c-time"></table></div>
+          <div class="card"><h2>Plays per day</h2><div class="cols" id="c-pday"></div><div class="axis" id="c-pday-ax"></div></div>
+          <div class="card"><h2>Quit rate</h2><p class="muted" style="font-size:.85rem;margin-bottom:10px">Plays that ended within 30 seconds</p><div class="bars" id="c-quit"></div></div>
+          <div class="card"><h2>Visits per day</h2><div class="cols" id="c-vday"></div><div class="axis" id="c-vday-ax"></div><div class="legend"><span><b style="background:var(--red)"></b>Visits</span><span><b style="background:#7b34ea"></b>Unique visitors</span></div></div>
+          <div class="card"><h2>New vs returning</h2><div class="bars" id="c-new"></div></div>
+          <div class="card"><h2>Devices</h2><div class="bars" id="c-dev"></div><h2 style="margin-top:16px">Browsers</h2><div class="bars" id="c-br"></div></div>
+          <div class="card"><h2>Where visitors came from</h2><div class="bars" id="c-ref"></div><p class="muted" style="font-size:.8rem;margin-top:10px">Tip: share links like <code>tyzthecoder.github.io/?from=tiktok</code> so apps that hide where people came from still get counted.</p></div>
+          <div class="card"><h2>Top searches</h2><div class="bars" id="c-search"></div></div>
+          <div class="card"><h2>Filters & dice</h2><div class="bars" id="c-tags"></div></div>
+          <div class="card"><h2>Screenshot views</h2><div class="bars" id="c-shots"></div></div>
+          <div class="card" style="grid-column:1/-1"><h2>Busiest hours</h2><div class="heat" id="c-heat"></div></div>
+        </div>
+        <div class="actions"><button id="st-clean" class="danger">Delete stats older than 60 days</button><span id="st-cmsg" class="muted"></span></div>
+      </div>
     </section>
   </main>
 </div>
@@ -207,7 +302,8 @@ function fill(g){
   $("f-id").readOnly=!!g; updChip();
 }
 function render(){
-  $("newsCard").hidden=mode!=="news"; $("formCard").hidden=mode==="news";
+  $("newsCard").hidden=mode!=="news"; $("formCard").hidden=mode==="news"||mode==="stats"; $("statsCard").hidden=mode!=="stats";
+  if(mode==="stats") return window.openStats&&window.openStats();
   if(mode==="news") return renderNews();
   $("pickWrap").hidden=mode!=="edit"; $("del").hidden=true;
   if(mode==="add"){ editing=null; $("form").hidden=false; $("formTitle").textContent="New game"; $("fileLabel").textContent="Game file (.html)"; $("publish").textContent="Publish game"; fill(null); return; }
@@ -292,6 +388,162 @@ $("n-list").onclick=async e=>{
   const L=$("nlog"); L.innerHTML="";
   try{ await loadSite(); const u=site.updates.splice(+b.dataset.del,1)[0]; await saveSite("Delete post: "+u.title); renderNews(); log(L,"✓ Deleted","ok"); }
   catch(err){ log(L,"✗ "+err.message,"err"); }
+};
+</script>
+<script src="firebase-config.js"></script>
+<script type="module">
+const V="https://www.gstatic.com/firebasejs/10.12.2/";
+let F=null, fdb=null, fauth=null, unsub=[], range=7;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gname=id=>(site.games.find(g=>g.id===id)||{}).title||id||"Library";
+const show=id=>["st-setup","st-signin","st-rules","st-dash"].forEach(x=>$(x).hidden=x!==id);
+const dayKey=d=>d.toISOString().slice(0,10);
+
+window.openStats=async()=>{
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.databaseURL) return show("st-setup");
+  if(!F){
+    const [A,U,D]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-auth.js"),import(V+"firebase-database.js")]);
+    F={A,U,D}; const app=A.initializeApp(cfg,"admin"); fauth=U.getAuth(app); fdb=D.getDatabase(app);
+    U.onAuthStateChanged(fauth,u=>{ if(u && !u.isAnonymous) tryLoad(); else show("st-signin"); });
+  } else if(fauth.currentUser && !fauth.currentUser.isAnonymous) tryLoad(); else show("st-signin");
+};
+
+/* setup: save config into the repo */
+$("st-save").onclick=async()=>{
+  const raw=$("st-cfg").value, m=raw.match(/\{[\s\S]*\}/);
+  try{
+    if(!m) throw new Error("Paste the whole firebaseConfig block, including the { }");
+    const obj=Function("return ("+m[0]+")")();
+    if(!obj.apiKey||!obj.projectId) throw new Error("That doesn't look like a firebaseConfig");
+    if(!obj.databaseURL) obj.databaseURL=`https://${obj.projectId}-default-rtdb.europe-west1.firebasedatabase.app`;
+    $("st-msg").textContent="Saving...";
+    await putFile("firebase-config.js", b64utf8("/* Firebase settings for stats. This is safe to be public: the database rules decide who can read. */\nwindow.FIREBASE_CONFIG = "+JSON.stringify(obj,null,1)+";\n"), "Add Firebase config");
+    window.FIREBASE_CONFIG=obj; $("st-msg").innerHTML='<span class="ok">Saved</span>'; openStats();
+  }catch(e){ $("st-msg").innerHTML=`<span class="err">${esc(e.message)}</span>`; }
+};
+$("st-google").onclick=async()=>{
+  try{ await F.U.signInWithPopup(fauth,new F.U.GoogleAuthProvider()); }
+  catch(e){ $("st-smsg").innerHTML=`<span class="err">${esc(e.code==="auth/unauthorized-domain"?"Add tyzthecoder.github.io to Authentication → Settings → Authorized domains first.":e.message)}</span>`; }
+};
+$("st-out").onclick=()=>{ unsub.forEach(f=>f()); unsub=[]; F.U.signOut(fauth); };
+
+function rules(uid){
+  const A=`auth != null && auth.uid === '${uid}'`;
+  return JSON.stringify({rules:{
+    ".read":false,".write":false,
+    presence:{".read":A,"$uid":{".write":"auth != null && auth.uid === $uid",
+      ".validate":"newData.hasChildren(['t']) && (!newData.child('game').exists() || (newData.child('game').isString() && newData.child('game').val().length <= 40))"}},
+    events:{".read":A,"$day":{".write":A,"$id":{
+      ".write":"auth != null && (!data.exists() || data.child('u').val() === auth.uid)",
+      ".validate":"$day.matches(/^\\d{4}-\\d{2}-\\d{2}$/) && newData.child('u').val() === auth.uid && newData.child('type').isString() && newData.child('type').val().length <= 12 && (newData.child('t').val() === now || (data.exists() && newData.child('t').val() === data.child('t').val()))",
+      "$f":{".validate":"(newData.isString() && newData.val().length <= 60) || newData.isNumber() || newData.isBoolean()"}}}},
+    stats:{".read":"auth != null",
+      online:{".write":"auth != null",".validate":"newData.isNumber() && newData.val() >= -1000 && newData.val() <= 100000"},
+      peak:{"$day":{".write":"auth != null",".validate":"newData.child('n').isNumber() && newData.child('t').isNumber() && (!data.exists() || newData.child('n').val() >= data.child('n').val())"}}}
+  }},null,2);
+}
+$("st-copy").onclick=()=>{ navigator.clipboard.writeText($("st-rulestext").textContent); $("st-rmsg").textContent="Copied"; };
+$("st-recheck").onclick=()=>tryLoad();
+
+async function tryLoad(){
+  const {D}=F;
+  try{ await D.get(D.ref(fdb,"presence")); }
+  catch(e){ $("st-rulestext").textContent=rules(fauth.currentUser.uid); show("st-rules"); return; }
+  show("st-dash"); live(); loadRange();
+}
+
+/* ---------- live ---------- */
+function live(){
+  const {D}=F; unsub.forEach(f=>f()); unsub=[];
+  unsub.push(D.onValue(D.ref(fdb,"presence"),s=>{
+    const p=Object.values(s.val()||{}); $("k-online").textContent=p.length;
+    const by={}; p.forEach(x=>{ const k=x.game?gname(x.game):"Browsing the library"; by[k]=(by[k]||0)+1; });
+    bars("c-live",by,"Nobody online right now");
+  }));
+  unsub.push(D.onValue(D.ref(fdb,"stats/peak/"+dayKey(new Date())),s=>{
+    const v=s.val(); $("k-peak").textContent=v?v.n:0;
+    $("k-peakt").textContent=v?"Today's peak, at "+new Date(v.t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"Today's peak";
+  }));
+  $("c-feed").innerHTML=""; let first=true;
+  const q=D.query(D.ref(fdb,"events/"+dayKey(new Date())),D.limitToLast(40));
+  unsub.push(D.onChildAdded(q,s=>{
+    const e=s.val(), el=document.createElement("div"); if(!first) el.className="new";
+    const t=new Date(e.t||Date.now()).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+    el.innerHTML=`<time>${t}</time>${esc(feedText(e))}`; $("c-feed").prepend(el);
+  }));
+  setTimeout(()=>first=false,1500);
+}
+function feedText(e){
+  const who=e.dev?`Someone on a ${e.dev.toLowerCase()}`:"Someone";
+  switch(e.type){
+    case "visit": return `${who} arrived${e.ref&&e.ref!=="Direct"?" from "+e.ref:""}${e.new?" (first visit)":""}`;
+    case "play": return `Someone started ${gname(e.g)}`;
+    case "search": return `Someone searched "${e.q}"`;
+    case "tag": return `Someone filtered by ${e.tag}`;
+    case "dice": return `The dice picked ${gname(e.g)}`;
+    case "shot": return `Someone looked at ${gname(e.g)} screenshots`;
+    case "suggest": return `New suggestion sent (${e.kind||"idea"})`;
+    default: return e.type;
+  }
+}
+
+/* ---------- range stats ---------- */
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>{
+  range=+b.dataset.range; document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("primary",x===b)); loadRange();
+});
+async function loadRange(){
+  const {D}=F; $("st-upd").textContent="Loading...";
+  const days=[...Array(range)].map((_,i)=>{ const d=new Date(); d.setUTCDate(d.getUTCDate()-(range-1-i)); return dayKey(d); });
+  const snaps=await Promise.all(days.map(d=>D.get(D.ref(fdb,"events/"+d))));
+  const per=snaps.map(s=>Object.values(s.val()||{}));
+  const all=per.flat();
+  const by=t=>all.filter(e=>e.type===t);
+  const count=(arr,key)=>arr.reduce((o,e)=>{ const k=typeof key==="function"?key(e):e[key]; if(k!==undefined&&k!=="") o[k]=(o[k]||0)+1; return o; },{});
+  const visits=by("visit"), plays=by("play");
+  $("k-visits").textContent=visits.length; $("k-plays").textContent=plays.length;
+  $("k-time").textContent=dur(plays.reduce((a,e)=>a+(e.dur||0),0));
+  bars("c-plays",count(plays,e=>gname(e.g)),"No plays yet");
+  const tg={}; plays.forEach(e=>{ const k=gname(e.g); (tg[k]=tg[k]||[]).push(e.dur||0); });
+  $("c-time").innerHTML='<tr><th>Game</th><th class="n">Avg</th><th class="n">Total</th></tr>'+Object.entries(tg).sort((a,b)=>sum(b[1])-sum(a[1])).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${dur(sum(v)/v.length)}</td><td class="n">${dur(sum(v))}</td></tr>`).join("")||'<tr><td class="muted">No plays yet</td></tr>';
+  cols("c-pday",days,per.map(d=>[d.filter(e=>e.type==="play").length]));
+  const quit={}; Object.entries(tg).forEach(([k,v])=>quit[k]=Math.round(100*v.filter(x=>x<30).length/v.length));
+  bars("c-quit",quit,"No plays yet","%");
+  cols("c-vday",days,per.map(d=>{ const v=d.filter(e=>e.type==="visit"); return [v.length,new Set(v.map(e=>e.u)).size]; }));
+  bars("c-new",{"New visitors":visits.filter(e=>e.new).length,"Returning":visits.filter(e=>!e.new).length},"No visits yet");
+  bars("c-dev",count(visits,"dev"),"No visits yet"); bars("c-br",count(visits,"br"),"No visits yet");
+  bars("c-ref",count(visits,"ref"),"No visits yet");
+  bars("c-search",top(count(by("search"),"q"),15),"No searches yet");
+  const tags=count(by("tag"),"tag"); const dice=by("dice").length; if(dice) tags["🎲 Pick one for me"]=dice;
+  bars("c-tags",tags,"Nothing yet");
+  bars("c-shots",count(by("shot"),e=>gname(e.g)),"No screenshot views yet");
+  heat([...visits,...plays]);
+  $("st-upd").textContent="Updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const top=(o,n)=>Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n));
+function dur(s){ s=Math.round(s||0); if(s<60) return s+"s"; if(s<3600) return Math.round(s/60)+"m"; return (s/3600).toFixed(1)+"h"; }
+function bars(id,obj,empty,unit=""){
+  const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]); const max=Math.max(1,...e.map(x=>x[1]));
+  $(id).innerHTML=e.length?e.map(([k,v])=>`<div class="bar"><span title="${esc(k)}">${esc(k)}</span><span class="track"><span class="fill" style="display:block;width:${unit==="%"?v:v/max*100}%"></span></span><span>${v}${unit}</span></div>`).join(""):`<p class="muted">${empty}</p>`;
+}
+function cols(id,days,vals){
+  const max=Math.max(1,...vals.flat());
+  $(id).innerHTML=days.map((d,i)=>vals[i].map((v,j)=>`<div class="${j?"u":""}" style="height:${v/max*100}%" title="${d}: ${v}"></div>`).join("")).join("");
+  $(id+"-ax").innerHTML=`<span>${days[0].slice(5)}</span><span>${days[days.length-1].slice(5)}</span>`;
+}
+function heat(evs){
+  const g=[...Array(7)].map(()=>Array(24).fill(0));
+  evs.forEach(e=>{ if(!e.t) return; const d=new Date(e.t); g[(d.getDay()+6)%7][d.getHours()]++; });
+  const max=Math.max(1,...g.flat()), names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  $("c-heat").innerHTML='<span></span>'+[...Array(24)].map((_,h)=>`<span>${h%3?"":h}</span>`).join("")+
+    g.map((r,i)=>`<span>${names[i]}</span>`+r.map((v,h)=>`<i title="${names[i]} ${h}:00 · ${v}" style="background:${v?`rgba(232,34,47,${.15+.85*v/max})`:""}"></i>`).join("")).join("");
+}
+$("st-clean").onclick=async()=>{
+  if(!confirm("Delete all stats older than 60 days?")) return;
+  const {D}=F; const s=await D.get(D.query(D.ref(fdb,"events"),D.orderByKey(),D.endAt(dayKey(new Date(Date.now()-60*864e5)))));
+  const keys=Object.keys(s.val()||{}); for(const k of keys) await D.remove(D.ref(fdb,"events/"+k));
+  $("st-cmsg").textContent=`Deleted ${keys.length} old day(s).`;
 };
 </script>
 </body>
