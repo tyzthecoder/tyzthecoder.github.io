@@ -2,6 +2,20 @@
 window.SITE = {
  "games": [
   {
+   "id": "cursor-exe",
+   "tags": [
+    "Incremental"
+   ],
+   "title": "Cursor.exe",
+   "short": "EXE",
+   "a": "#06d286",
+   "b": "#54f3dc",
+   "badge": "New",
+   "desc": "Incremental game to reach BIG numbers!",
+   "file": "games/cursor-exe.html",
+   "drive": ""
+  },
+  {
    "id": "rewind",
    "tags": [
     "Story"
@@ -193,6 +207,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Cursor.exe is out",
+   "game": "cursor-exe",
+   "text": "Brand new game out NOW!! Cursor.exe is a new incremental roguelike game. Note that it may be slightly buggy as this is the first release, more updates in the future."
+  },
   {
    "title": "Rewind is out",
    "game": "rewind",
