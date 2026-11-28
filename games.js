@@ -10,7 +10,7 @@ window.SITE = {
    "short": "EXE",
    "a": "#06d286",
    "b": "#54f3dc",
-   "badge": "New",
+   "badge": "Updated",
    "desc": "Incremental game to reach BIG numbers!",
    "file": "games/cursor-exe.html",
    "drive": ""
@@ -207,6 +207,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Cursor.exe update",
+   "game": "cursor-exe",
+   "text": "Cursor.exe got some bugfixes"
+  },
   {
    "title": "Cursor.exe is out",
    "game": "cursor-exe",
