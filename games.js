@@ -4,8 +4,7 @@ window.SITE = {
   {
    "id": "rewind",
    "tags": [
-    "Story",
-    "Action"
+    "Story"
    ],
    "title": "Rewind",
    "short": "RW",
