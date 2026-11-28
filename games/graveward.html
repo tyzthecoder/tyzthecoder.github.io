@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0f">
+<link rel="icon" href="data:,">
+<title>GRAVEWARD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   STYLE — PS1-era menus: dark bevelled windows, pixel fonts
+   ============================================================ */
+:root{
+  --ink:#d9cdb4; --dim:#8b7f6c; --blood:#b3261e; --gold:#f0c040; --soul:#9fe0c8;
+  --win-a:#1e1628; --win-b:#0d0a12; --edge:#6d5a80; --edge2:#2b2138;
+  --u:clamp(12px,2.1vmin,18px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);
+  font-family:'VT323',ui-monospace,monospace;font-size:calc(var(--u)*1.45);line-height:1.1;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;image-rendering:pixelated;outline:none}
+.hidden{display:none!important}
+.px{font-family:'Press Start 2P',ui-monospace,monospace;letter-spacing:.04em}
+.win{background:linear-gradient(180deg,var(--win-a),var(--win-b));border:3px solid var(--edge);
+  box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px var(--edge2),0 0 0 2px #000,0 6px 24px #000c;padding:.7em .9em}
+button{font:inherit;color:var(--ink);background:linear-gradient(180deg,#33283f,#1a1322);border:2px solid #5d4c70;
+  box-shadow:inset 1px 1px 0 #8a76a0,inset -1px -1px 0 #000;padding:.25em .7em;cursor:pointer;touch-action:manipulation;min-height:2em}
+button:hover,button:focus-visible{border-color:var(--gold);color:#fff;outline:none}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;border-color:#3a3044}
+button.sel{border-color:var(--gold);background:linear-gradient(180deg,#4a3a22,#21180c)}
+.gold{color:var(--gold)} .soul{color:var(--soul)} .red{color:#ff5a4a} .dim{color:var(--dim)}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:30;
+  background:radial-gradient(ellipse at center,#0000 30%,#000a 100%);padding:16px;overflow:auto}
+.screen .win{max-width:min(94vw,640px);width:100%;max-height:92vh;overflow:auto}
+.menu{display:flex;flex-direction:column;gap:.45em;margin-top:.6em}
+.menu button{text-align:left;padding:.35em .8em}
+.menu button::before{content:'  ';white-space:pre}
+.menu button:hover::before,.menu button:focus-visible::before{content:'▶ '}
+h1,h2,h3{margin:.1em 0 .4em;font-weight:normal}
+h2.px{font-size:calc(var(--u)*1.1);color:#e8dcc0}
+/* title */
+#scrTitle{background:radial-gradient(ellipse at center,#0000 20%,#000c 100%)}
+#logo{font-size:clamp(26px,7.5vmin,72px);color:#c8b89a;text-shadow:0 0 2px #000,3px 3px 0 #3a0c0c,0 0 18px #6f1a1a;animation:flick 3.7s infinite;text-align:center;margin:0}
+#logo span{color:#b3261e}
+.tag{color:var(--dim);text-align:center;margin:.6em 0 1.2em}
+@keyframes flick{0%,19%,21%,62%,64%,100%{opacity:1}20%{opacity:.35}63%{opacity:.6}70%{text-shadow:0 0 2px #000,3px 3px 0 #3a0c0c,0 0 30px #a02020}}
+.diffs{display:flex;gap:.4em;flex-wrap:wrap;justify-content:center;margin:.3em 0}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud > *{pointer-events:auto}
+#topbar{position:absolute;left:0;right:0;top:0;display:flex;gap:.35em;align-items:center;flex-wrap:wrap;
+  padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:linear-gradient(#000c,#0000);pointer-events:none}
+#topbar > *{pointer-events:auto}
+.stat{font-size:calc(var(--u)*1.55);padding:.05em .45em;background:#0009;border:2px solid #3a2f48;white-space:nowrap}
+.spacer{flex:1}
+#topbar button{min-width:2.4em;padding:.1em .45em}
+#bossbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(3.4em + env(safe-area-inset-top));width:min(88vw,560px);text-align:center;pointer-events:none}
+#bossbar .bname{font-size:calc(var(--u)*.75);color:#e9d6ff;text-shadow:2px 2px 0 #000;margin-bottom:4px}
+#bossbar .bbar{height:14px;border:2px solid #000;outline:2px solid #6d5a80;background:#200;position:relative}
+#bossbar .bfill{position:absolute;inset:0;background:linear-gradient(#e33,#801010);transform-origin:left;transition:transform .15s}
+#bossbar .pip{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff8}
+#bottom{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:0 8px calc(8px + env(safe-area-inset-bottom));pointer-events:none}
+#bottom > *{pointer-events:auto}
+#nextInfo{font-size:calc(var(--u)*1.15);color:var(--dim);text-shadow:1px 1px 0 #000;background:#0008;padding:.1em .5em;pointer-events:none;text-align:center;max-width:94vw}
+#bStart{font-size:calc(var(--u)*.8);padding:.7em 1.2em;border-color:#8a2a22;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:inset 1px 1px 0 #8a76a0,inset -1px -1px 0 #000,0 0 14px #b3261e}}
+#panel{width:min(96vw,560px);font-size:calc(var(--u)*1.3)}
+#panel .row{display:grid;gap:.4em;grid-template-columns:repeat(auto-fill,minmax(4.3em,1fr))}
+#panel .tbtn{flex:1 1 0;min-width:4.6em;display:flex;flex-direction:column;align-items:center;padding:.2em;gap:2px}
+#panel .tbtn img{width:44px;height:44px;image-rendering:pixelated}
+#panel .tbtn small{font-size:.8em}
+#panel .info{margin:.4em 0 .2em;min-height:2.3em}
+#panel .ptitle{display:flex;justify-content:space-between;align-items:baseline;gap:.5em}
+#panel .paths{display:flex;gap:.4em}
+#panel .paths button{flex:1;text-align:left;font-size:.95em}
+/* banner + boss card */
+#banner{position:fixed;left:0;right:0;top:32%;text-align:center;z-index:20;pointer-events:none;opacity:0;transition:opacity .4s}
+#banner.show{opacity:1}
+#banner .w{font-size:clamp(14px,4vmin,34px);color:#e8d8b8;text-shadow:3px 3px 0 #000,0 0 16px #a01818}
+#banner .n{font-size:clamp(18px,4.8vmin,40px);color:var(--ink);margin-top:.4em;text-shadow:2px 2px 0 #000}
+#bosscard{position:fixed;left:0;right:0;top:38%;z-index:21;pointer-events:none;text-align:center;opacity:0;transition:opacity .5s}
+#bosscard.show{opacity:1}
+#bosscard .strip{background:linear-gradient(90deg,#0000,#000d 20%,#000d 80%,#0000);padding:1em 0;border-top:2px solid #6d1a1a;border-bottom:2px solid #6d1a1a}
+#bosscard .bn{font-size:clamp(16px,5vmin,44px);color:#ff4a3a;text-shadow:3px 3px 0 #000;animation:flick 2s infinite}
+#bosscard .bt{color:#c9b9a0;margin-top:.5em;font-size:calc(var(--u)*1.6)}
+/* floating fx */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden}
+.dn{position:absolute;left:0;top:0;font-family:'Press Start 2P',monospace;font-size:calc(var(--u)*.6);color:#fff;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;white-space:nowrap;will-change:transform}
+.coin{position:absolute;left:0;top:0;width:10px;height:10px;background:#f0c040;box-shadow:inset -2px -2px 0 #a07010,0 0 0 1px #000;will-change:transform}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:14;box-shadow:inset 0 0 80px #f00;opacity:0;transition:opacity .25s}
+/* cards */
+#cards{display:flex;gap:.7em;flex-wrap:wrap;justify-content:center;margin:.6em 0}
+.card{width:min(30vw,170px);min-width:120px;min-height:14em;display:flex;flex-direction:column;gap:.4em;text-align:left;padding:.6em;
+  background:linear-gradient(180deg,#2a2131,#100c15);border:3px solid #6d5a80;animation:dealt .35s backwards}
+.card .cn{font-family:'Press Start 2P',monospace;font-size:calc(var(--u)*.62);line-height:1.4;color:#efe2c4}
+.card .ct{font-size:1em;flex:1}
+.card .cr{font-size:.8em;color:var(--dim);text-transform:uppercase}
+.card.rare{border-color:var(--gold);box-shadow:0 0 16px #f0c04066,inset 0 0 0 2px #000}
+.card.rare .cr{color:var(--gold)}
+.card.cursed{border-color:#9b2a6a;background:linear-gradient(180deg,#311222,#12070d);box-shadow:0 0 16px #a0204a66}
+.card.cursed .cr{color:#ff5a9a}
+.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}
+@keyframes dealt{from{transform:translateY(30px) rotate(-4deg);opacity:0}}
+/* crypt + settings */
+.list{display:flex;flex-direction:column;gap:.4em}
+.item{display:flex;gap:.6em;align-items:center;justify-content:space-between;border:2px solid #2e2440;padding:.3em .5em;background:#0006}
+.item p{margin:0;font-size:.85em;color:var(--dim)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:1em;margin:.5em 0}
+input[type=range]{accent-color:#b3261e;width:50%}
+.stats{display:grid;grid-template-columns:1fr auto;gap:.15em 1.4em;margin:.6em 0}
+#fallback{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px;background:#0b0a0f}
+@media (max-width:520px){ .card{width:44vw;min-height:11em} #panel .tbtn img{width:34px;height:34px} }
+@media (max-height:460px) and (orientation:landscape){ #panel{font-size:calc(var(--u)*1.15)} #panel .tbtn img{width:30px;height:30px} .card{min-height:9em} }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Graveward game view"></canvas>
+<div id="fallback" class="hidden"><div class="win" style="max-width:520px"><h2 class="px">THE DEAD COULD NOT RISE</h2>
+  <p id="fallbackMsg">The 3D engine (Three.js) failed to load from the CDN. Check your internet connection, or ask whoever runs the network to allow <b>unpkg.com</b>, then reload.</p>
+  <button onclick="location.reload()">RELOAD</button></div></div>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div class="stat" title="Gate lives">♥ <span id="sLives" class="red">20</span></div>
+    <div class="stat" title="Gold">◆ <span id="sGold" class="gold">0</span></div>
+    <div class="stat">WAVE <span id="sWave">0</span>/20</div>
+    <div class="spacer"></div>
+    <button id="bSpeed" title="Game speed (F)">1x</button>
+    <button id="bPause" title="Pause (Esc)">II</button>
+    <button id="bMute" title="Mute (M)">♪</button>
+  </div>
+  <div id="bossbar" class="hidden"><div class="bname px"></div><div class="bbar"><div class="bfill"></div></div></div>
+  <div id="bottom">
+    <div id="nextInfo"></div>
+    <button id="bStart" class="px">RAISE WAVE 1</button>
+    <div id="panel" class="win hidden"></div>
+  </div>
+</div>
+<div id="fx"></div>
+<div id="flash"></div>
+<div id="banner"><div class="w px"></div><div class="n"></div></div>
+<div id="bosscard"><div class="strip"><div class="bn px"></div><div class="bt"></div></div></div>
+
+<div id="scrTitle" class="screen hidden">
+  <h1 id="logo" class="px">GRAVE<span>WARD</span></h1>
+  <div class="tag">hold the castle gate against the restless dead</div>
+  <div class="win" style="max-width:380px">
+    <div class="dim" style="text-align:center">DIFFICULTY</div>
+    <div class="diffs" id="diffs"></div>
+    <div class="menu">
+      <button id="mPlay">BEGIN THE VIGIL</button>
+      <button id="mCrypt">THE CRYPT <span class="soul" id="tSouls"></span></button>
+      <button id="mSettings">SETTINGS</button>
+    </div>
+  </div>
+  <div class="dim" style="margin-top:1em;font-size:.8em;text-align:center">drag to pan · pinch/wheel to zoom · Q/E or right-drag to turn</div>
+</div>
+<div id="scrPause" class="screen hidden"><div class="win" style="max-width:340px"><h2 class="px">PAUSED</h2>
+  <div class="menu"><button id="pResume">RESUME</button><button id="pSettings">SETTINGS</button><button id="pRestart">RESTART RUN</button><button id="pQuit">ABANDON RUN</button></div></div></div>
+<div id="scrCards" class="screen hidden"><div class="win" style="max-width:640px;text-align:center"><h2 class="px" id="cardsTitle">CHOOSE A BOON</h2>
+  <div id="cards"></div><button id="bReroll">REROLL</button></div></div>
+<div id="scrEnd" class="screen hidden"><div class="win" style="max-width:420px"><h2 class="px" id="endTitle"></h2><div id="endText" class="dim"></div>
+  <div class="stats" id="endStats"></div>
+  <div class="menu"><button id="eAgain">RISE AGAIN</button><button id="eCrypt">THE CRYPT</button><button id="eTitle">TITLE</button></div></div></div>
+<div id="scrCrypt" class="screen hidden"><div class="win"><h2 class="px">THE CRYPT</h2>
+  <div>Souls: <span class="soul" id="cSouls">0</span></div><p class="dim" style="margin:.3em 0 .7em">Souls are earned by every run. Spend them on dark bargains that last forever.</p>
+  <div class="list" id="cryptList"></div><div class="menu"><button id="cBack">BACK</button></div></div></div>
+<div id="scrSettings" class="screen hidden"><div class="win" style="max-width:440px"><h2 class="px">SETTINGS</h2>
+  <div class="set"><label for="sVol">Effects volume</label><input id="sVol" type="range" min="0" max="1" step="0.05"></div>
+  <div class="set"><label for="sMus">Music volume</label><input id="sMus" type="range" min="0" max="1" step="0.05"></div>
+  <div class="set"><label for="sPs1">PS1 effects</label><input id="sPs1" type="range" min="0" max="1" step="0.05"></div>
+  <div class="set"><span>Screen shake</span><button id="sShake">ON</button></div>
+  <div class="menu"><button id="sBack">BACK</button></div></div></div>
+
+<script>
+// Fallback if the module never boots (CDN blocked, very old browser)
+setTimeout(function(){ if(!window.GW_BOOTED){ document.getElementById('fallback').classList.remove('hidden'); } }, 12000);
+</script>
+<script type="module">
+// ============================================================
+// 0. BOOT — load Three.js via the importmap, fail gracefully
+// ============================================================
+function fail(msg){ window.GW_BOOTED = true; if (msg) document.getElementById('fallbackMsg').textContent = msg; document.getElementById('fallback').classList.remove('hidden'); }
+let THREE;
+try { THREE = await import('three'); } catch (e) { fail(); throw e; }
+
+// ============================================================
+// 1. CONFIG — every balance number lives here
+// ============================================================
+const CONFIG = {
+  startGold: 230,
+  startLives: 20,
+  sellRefund: 0.7,
+  baseRerolls: 1,                                     // card rerolls per run (crypt adds more)
+  waveBonus: w => 25 + w * 5,                         // gold for clearing wave w
+  hpScale: w => 1 + 0.08 * (w - 1) + 0.025 * (w - 1) ** 2, // non-boss enemy HP multiplier on wave w
+  corpseTime: 3.5,                                    // seconds a corpse lies on the ground
+  souls: { perWave: 2, perBoss: 8, win: 40 },
+  difficulties: {
+    normal:    { name: 'MORTAL',    hp: 1,    speed: 1,    gold: 1,    lives: 20, souls: 1 },
+    nightmare: { name: 'NIGHTMARE', hp: 1.35, speed: 1.08, gold: 0.92, lives: 15, souls: 1.6, needs: 'normal' },
+    damned:    { name: 'DAMNED',    hp: 1.75, speed: 1.15, gold: 0.85, lives: 10, souls: 2.4, needs: 'nightmare' },
+  },
+  // Path waypoints (x,z) from the crypt to the castle gate, and the build plots beside it
+  path: [[-10, -5], [-3, -5], [-3, 0], [-7, 0], [-7, 5], [1, 5], [1, -2], [6, -2], [6, 4], [10.5, 4]],
+  plots: [[-6, -2.5], [-1, -3.5], [-5, 2.5], [-1, 2.5], [-9, 2], [-4, 7], [3, 1], [3.5, -4], [8, 1], [3.5, 4.5], [8, 6.5], [-7, -7], [-9, -2.5], [8.2, -4], [-1, 7]],
+
+  // Towers: levels[0] is the built tower (cost = tower cost), levels[1] is upgrade 2, paths A/B are level 3.
+  // rate = attacks per second, range in tiles, dps = continuous damage per second.
+  towers: {
+    crossbow: { name: 'Crossbow Watchtower', short: 'CROSSBOW', blurb: 'Fast single-target bolts. Weak vs armour.', cost: 70,
+      levels: [{ dmg: 8, rate: 1.4, range: 3.8 }, { cost: 65, dmg: 13, rate: 1.6, range: 4.2 }],
+      paths: { A: { name: 'Repeater', blurb: 'Rapid-fire bolts.', cost: 150, dmg: 12, rate: 4, range: 4.4 },
+               B: { name: 'Ballista', blurb: 'Huge bolts pierce every enemy in a line.', cost: 170, dmg: 46, rate: 0.7, range: 5.6, pierce: true } } },
+    mortar: { name: 'Bone Mortar', short: 'MORTAR', blurb: 'Lobs splashing shells. Cannot hit flyers.', cost: 100,
+      levels: [{ dmg: 16, rate: 0.4, range: 4.6, splash: 1.3 }, { cost: 85, dmg: 28, rate: 0.45, range: 5, splash: 1.5 }],
+      paths: { A: { name: 'Plague Shell', blurb: 'Shells leave a lingering poison cloud.', cost: 170, dmg: 30, rate: 0.45, range: 5, splash: 1.5, cloudDps: 16, cloudDur: 3.5, cloudR: 1.6 },
+               B: { name: 'Holy Shrapnel', blurb: 'Blessed shrapnel: 2.5x damage to bosses.', cost: 180, dmg: 48, rate: 0.5, range: 5.3, splash: 1.8, bossMul: 2.5 } } },
+    hex: { name: 'Hex Obelisk', short: 'HEX', blurb: 'Pulses a curse that slows everything nearby.', cost: 90,
+      levels: [{ dmg: 3, rate: 1, range: 3, slow: 0.35, slowDur: 1.5 }, { cost: 70, dmg: 5, rate: 1, range: 3.4, slow: 0.45, slowDur: 1.6 }],
+      paths: { A: { name: 'Grave Frost', blurb: 'Every 4s the curse freezes enemies solid.', cost: 160, dmg: 8, rate: 1, range: 3.6, slow: 0.55, slowDur: 1.7, freezeEvery: 4, freezeDur: 1.3 },
+               B: { name: 'Soul Drain', blurb: 'Slowed enemies wither, taking damage over time.', cost: 160, dmg: 6, rate: 1, range: 3.6, slow: 0.5, slowDur: 1.7, drainDps: 18 } } },
+    pyre: { name: 'Pyre Brazier', short: 'PYRE', blurb: 'Short-range flame cone that sets the dead alight.', cost: 110,
+      levels: [{ dps: 20, range: 2.5, cone: 70, burnDps: 4, burnDur: 2 }, { cost: 85, dps: 32, range: 2.8, cone: 75, burnDps: 6, burnDur: 2.5 }],
+      paths: { A: { name: 'Hellfire', blurb: 'Scorches the ground, leaving burning patches.', cost: 180, dps: 42, range: 3, cone: 80, burnDps: 8, burnDur: 3, groundDps: 18, groundDur: 3 },
+               B: { name: 'Purging Light', blurb: 'Reveals ghosts nearby. +50% damage to ghosts.', cost: 150, dps: 42, range: 3, cone: 80, burnDps: 6, burnDur: 2.5, reveal: 4.5, ghostMul: 1.5 } } },
+    barracks: { name: 'Barracks', short: 'BARRACKS', blurb: 'Raises 3 skeletal knights that block the path.', cost: 90,
+      levels: [{ count: 3, hp: 60, dmg: 6, rate: 1.2, respawn: 9, rally: 2.6, armor: 0 }, { cost: 70, count: 3, hp: 100, dmg: 10, rate: 1.25, respawn: 8, rally: 2.8, armor: 0.1 }],
+      paths: { A: { name: 'Death Knights', blurb: 'Armoured knights that refuse to fall.', cost: 170, count: 3, hp: 260, dmg: 16, rate: 1.25, respawn: 8, rally: 3, armor: 0.4 },
+               B: { name: 'Ghoul Pack', blurb: 'Fast ghouls that heal by biting.', cost: 160, count: 3, hp: 130, dmg: 14, rate: 2, respawn: 6, rally: 3.2, armor: 0, lifesteal: 0.5, fast: true } } },
+    bell: { locked: true, name: 'Bell Tower', short: 'BELL', blurb: 'Tolls a deafening bell that stuns nearby enemies.', cost: 120,
+      levels: [{ dmg: 8, rate: 0.25, range: 3, stun: 0.9 }, { cost: 90, dmg: 14, rate: 0.28, range: 3.4, stun: 1.1 }],
+      paths: { A: { name: 'Death Knell', blurb: 'Crushing tolls with long stuns.', cost: 180, dmg: 45, rate: 0.28, range: 3.6, stun: 1.7 },
+               B: { name: 'Requiem', blurb: 'Rings twice as often and reveals ghosts.', cost: 170, dmg: 16, rate: 0.55, range: 3.6, stun: 1, reveal: true } } },
+    altar: { locked: true, name: 'Blood Altar', short: 'ALTAR', blurb: 'Sacrifices gold on every strike for huge damage.', cost: 100,
+      levels: [{ dmg: 110, rate: 0.45, range: 4, goldCost: 3 }, { cost: 90, dmg: 190, rate: 0.5, range: 4.3, goldCost: 3 }],
+      paths: { A: { name: 'Crimson Pact', blurb: 'Devastating strikes for 5 gold each.', cost: 190, dmg: 480, rate: 0.5, range: 4.6, goldCost: 5 },
+               B: { name: 'Blood Rite', blurb: 'Each strike chains to 3 extra victims.', cost: 180, dmg: 200, rate: 0.55, range: 4.6, goldCost: 4, chain: 3 } } },
+    gargoyle: { locked: true, name: 'Gargoyle Roost', short: 'ROOST', blurb: 'Stone gargoyles swoop on anything, even flyers.', cost: 130,
+      levels: [{ count: 2, dmg: 12, rate: 0.8, range: 5 }, { cost: 100, count: 3, dmg: 16, rate: 0.9, range: 5.5 }],
+      paths: { A: { name: 'Stone Swarm', blurb: 'Five gargoyles hunt at once.', cost: 200, count: 5, dmg: 18, rate: 1, range: 6 },
+               B: { name: 'Petrifiers', blurb: 'Strikes turn flesh to stone, slowing hard.', cost: 180, count: 3, dmg: 28, rate: 0.9, range: 6, slow: 0.5, slowDur: 1.5 } } },
+  },
+
+  // Enemies. resist: fraction of damage ignored per damage type (pierce, blast, magic, fire, melee).
+  enemies: {
+    zombie:   { name: 'Shambler', hp: 30, speed: 1.1, gold: 4, lives: 1, atk: 5, gore: 'flesh' },
+    ghoul:    { name: 'Ghoul', hp: 22, speed: 2.0, gold: 4, lives: 1, atk: 7, gore: 'flesh' },
+    skeleton: { name: 'Armoured Skeleton', hp: 46, speed: 1.0, gold: 6, lives: 1, atk: 7, gore: 'bone', resist: { pierce: 0.5 } },
+    ghost:    { name: 'Ghost', hp: 32, speed: 1.3, gold: 6, lives: 1, atk: 0, gore: 'ecto', ghost: true },
+    rat:      { name: 'Plague Rats', hp: 7, speed: 1.9, gold: 1, lives: 1, atk: 2, gore: 'flesh', swarm: 5 },
+    giant:    { name: 'Bone Giant', hp: 270, speed: 0.6, gold: 22, lives: 3, atk: 25, gore: 'bone', resist: { pierce: 0.25 } },
+    necro:    { name: 'Necromancer', hp: 75, speed: 0.9, gold: 14, lives: 2, atk: 6, gore: 'flesh', raise: { every: 6, radius: 3.5, count: 2 } },
+    bat:      { name: 'Bat Swarm', hp: 13, speed: 2.3, gold: 2, lives: 1, atk: 0, gore: 'flesh', flying: true, swarm: 3 },
+    // Bosses: HP is NOT scaled by wave (only by difficulty and cards)
+    gravedigger: { name: 'THE GRAVEDIGGER', title: 'He buries what he does not eat.', boss: true, hp: 800, speed: 0.75, gold: 120, lives: 6, atk: 30, gore: 'flesh',
+      burrow: { every: 6, dur: 2.2, speedMul: 3.5 } },
+    colossus: { name: 'BONE COLOSSUS', title: 'A cathedral of the unburied.', boss: true, hp: 4400, speed: 0.42, gold: 200, lives: 10, atk: 0, gore: 'bone', resist: { pierce: 0.3 },
+      stomp: { every: 7, radius: 3.6, dur: 2.5 } },
+    banshee: { name: 'THE BANSHEE QUEEN', title: 'Her grief is a weapon.', boss: true, hp: 7500, speed: 0.6, gold: 260, lives: 10, atk: 0, gore: 'ecto',
+      scream: { every: 9, radius: 4.5, dur: 3 }, summon: { every: 11, count: 3, type: 'ghost' } },
+    lich: { name: 'THE LICH KING', title: 'Sovereign of the Last Grave. Kneel.', boss: true, hp: 26000, speed: 0.5, gold: 500, lives: 99, atk: 0, gore: 'bone',
+      phases: [0.66, 0.33], raise: { every: 9, radius: 99, count: 8 }, teleport: [-9, 5], phaseSummon: [['skeleton', 6], ['giant', 2]], phaseSpeed: [1, 1.25, 1.5], corpseMul: 3 },
+  },
+
+  // Waves: groups are [enemy, count, seconds between spawns, start delay]. Swarm enemies spawn `swarm` per count.
+  waves: [
+    { name: 'THE FIRST NIGHT', groups: [['zombie', 8, 1.8, 0]] },
+    { name: 'HUNGRY MOUTHS', groups: [['zombie', 10, 1.5, 0], ['ghoul', 4, 1.2, 8]] },
+    { name: 'VERMIN TIDE', groups: [['zombie', 8, 1.4, 0], ['rat', 2, 6, 3], ['ghoul', 6, 1, 10]] },
+    { name: 'RATTLING BONES', groups: [['skeleton', 6, 2, 0], ['zombie', 8, 1.3, 2], ['bat', 2, 5, 6]] },
+    { name: 'THE GRAVEDIGGER', groups: [['zombie', 8, 1.5, 0], ['gravedigger', 1, 0, 5], ['ghoul', 6, 1, 12]] },
+    { name: 'WHISPERS IN THE FOG', groups: [['ghoul', 10, 0.9, 0], ['ghost', 4, 2, 4], ['skeleton', 6, 1.8, 8]] },
+    { name: 'THE DEAD RISE', groups: [['zombie', 16, 0.9, 0], ['necro', 2, 6, 4], ['rat', 3, 4, 8]] },
+    { name: 'GIANTS STIR', groups: [['skeleton', 8, 1.4, 0], ['giant', 2, 8, 4], ['bat', 3, 4, 6]] },
+    { name: 'PALE PROCESSION', groups: [['ghost', 8, 1.4, 0], ['ghoul', 12, 0.7, 4], ['necro', 2, 5, 8]] },
+    { name: 'BONE COLOSSUS', groups: [['skeleton', 10, 1.2, 0], ['colossus', 1, 0, 5], ['zombie', 12, 1, 10]] },
+    { name: 'CARRION MARCH', groups: [['zombie', 20, 0.6, 0], ['giant', 3, 5, 4], ['rat', 4, 3, 6]] },
+    { name: 'WINGS OVER THE CHAPEL', groups: [['bat', 5, 2.5, 0], ['ghost', 8, 1.2, 3], ['ghoul', 12, 0.7, 6]] },
+    { name: 'THE NECROMANCERS', groups: [['skeleton', 14, 0.9, 0], ['necro', 4, 4, 3], ['zombie', 14, 0.7, 6]] },
+    { name: 'STAMPEDE OF BONE', groups: [['giant', 5, 4, 0], ['ghoul', 16, 0.6, 2], ['rat', 5, 3, 5]] },
+    { name: 'THE BANSHEE QUEEN', groups: [['ghost', 8, 1, 0], ['banshee', 1, 0, 4], ['bat', 4, 3, 6], ['skeleton', 10, 1, 10]] },
+    { name: 'IRON AND MARROW', groups: [['skeleton', 20, 0.7, 0], ['giant', 4, 4, 4], ['necro', 3, 5, 6]] },
+    { name: 'THE HUNGER', groups: [['ghoul', 25, 0.45, 0], ['bat', 6, 2, 3], ['rat', 6, 2, 6]] },
+    { name: 'OSSUARY', groups: [['giant', 10, 2.2, 0], ['ghost', 12, 0.9, 2], ['necro', 4, 4, 6]] },
+    { name: 'THE LAST VIGIL', groups: [['zombie', 26, 0.45, 0], ['skeleton', 20, 0.5, 3], ['giant', 8, 2.5, 6], ['ghost', 12, 0.9, 8], ['bat', 8, 1.6, 10], ['necro', 3, 5, 12]] },
+    { name: 'THE LICH KING', groups: [['skeleton', 16, 0.7, 0], ['lich', 1, 0, 6], ['ghoul', 20, 0.5, 10], ['giant', 6, 4, 14], ['necro', 3, 6, 18]] },
+  ],
+
+  // Crypt unlocks bought with Souls between runs
+  unlocks: {
+    bell:      { name: 'Bell Tower', desc: 'Unlock the Bell Tower: stuns everything nearby.', cost: 40 },
+    altar:     { name: 'Blood Altar', desc: 'Unlock the Blood Altar: spend gold for huge hits.', cost: 60 },
+    gargoyle:  { name: 'Gargoyle Roost', desc: 'Unlock the Gargoyle Roost: flying attackers.', cost: 80 },
+    startGold: { name: 'Grave Goods', desc: '+40 starting gold per rank.', costs: [20, 40, 70, 100], per: 40 },
+    rerolls:   { name: 'Fortune Teller', desc: '+1 card reroll per run per rank.', costs: [25, 55, 90] },
+  },
+  cardWeights: { common: 64, rare: 26, cursed: 10 },
+};
+
+// Roguelike boon cards. apply(mods, run) mutates the run's modifiers. max = how many times it can be taken.
+const add = (t, k, v) => { t[k] = (t[k] || 0) + v; };
+const CARDS = [
+  { id: 'taut', name: 'Taut Strings', text: 'Crossbows fire 20% faster.', r: 'common', apply: m => add(m.rate, 'crossbow', 0.2) },
+  { id: 'heavy', name: 'Heavy Shells', text: 'Mortar splash radius +25%.', r: 'common', max: 2, apply: m => { m.splash += 0.25; } },
+  { id: 'deephex', name: 'Deeper Hexes', text: 'Slows are 10% stronger.', r: 'common', max: 3, apply: m => { m.slow += 0.1; } },
+  { id: 'oil', name: 'Lamp Oil', text: 'Pyres deal 25% more damage.', r: 'common', apply: m => add(m.dmg, 'pyre', 0.25) },
+  { id: 'whet', name: 'Whetstone', text: 'All towers deal 10% more damage.', r: 'common', apply: m => add(m.dmg, 'all', 0.1) },
+  { id: 'eye', name: "Watchman's Eye", text: 'All towers +10% range.', r: 'common', max: 3, apply: m => add(m.range, 'all', 0.1) },
+  { id: 'robber', name: 'Grave Robber', text: 'Kills drop +1 gold.', r: 'common', max: 3, apply: m => { m.killGold += 1; } },
+  { id: 'mason', name: "Mason's Guild", text: 'Towers and upgrades cost 15% less.', r: 'common', max: 2, apply: m => { m.cost -= 0.15; } },
+  { id: 'brick', name: 'Bricked Gate', text: '+3 gate lives.', r: 'common', apply: (m, g) => { g.lives += 3; } },
+  { id: 'tithe', name: 'Church Tithe', text: 'Gain 120 gold now.', r: 'common', apply: (m, g) => { g.gold += 120; } },
+  { id: 'iron', name: 'Iron Bolts', text: 'Bolts ignore skeleton armour.', r: 'common', max: 1, apply: m => { m.ironBolts = true; } },
+  { id: 'marrow', name: 'Marrow Broth', text: 'Barracks soldiers +40% health.', r: 'common', apply: m => add(m, 'soldierHp', 0.4) },
+  { id: 'sharp', name: 'Sharpened Bones', text: 'Barracks and Roosts deal 30% more damage.', r: 'common', apply: m => { add(m.dmg, 'barracks', 0.3); add(m.dmg, 'gargoyle', 0.3); } },
+  { id: 'rites', name: 'Quickened Rites', text: 'Hex, Bell and Altar towers act 20% faster.', r: 'common', apply: m => { add(m.rate, 'hex', 0.2); add(m.rate, 'bell', 0.2); add(m.rate, 'altar', 0.2); } },
+  { id: 'mfire', name: 'Mortars Leave Fire', text: 'Mortar shells leave burning ground.', r: 'rare', max: 1, apply: m => { m.mortarFire = true; } },
+  { id: 'tenth', name: 'The Tenth Soul', text: 'Every 10th kill causes an explosion.', r: 'rare', max: 1, apply: m => { m.every10 = true; } },
+  { id: 'storm', name: 'Storm Bolts', text: 'Crossbow hits have a 25% chance to arc to 2 more enemies.', r: 'rare', max: 2, apply: m => add(m, 'chain', 0.25) },
+  { id: 'candles', name: 'Blessed Candles', text: 'All towers can see ghosts.', r: 'rare', max: 1, apply: m => { m.seeGhosts = true; } },
+  { id: 'twin', name: 'Twin Quarrels', text: 'Crossbows and Repeaters fire 2 bolts.', r: 'rare', max: 1, apply: m => { m.doubleShot = true; } },
+  { id: 'bounty', name: "Gravekeeper's Bounty", text: 'Wave clear gold +50%.', r: 'rare', apply: m => { m.waveGold += 0.5; } },
+  { id: 'vamp', name: 'Vampiric Gate', text: 'Every 30 kills restores 1 gate life.', r: 'rare', max: 1, apply: m => { m.vampGate = true; } },
+  { id: 'exec', name: "Executioner's Mark", text: 'Non-boss enemies below 12% health die instantly.', r: 'rare', max: 1, apply: m => { m.execute = 0.12; } },
+  { id: 'wrath', name: 'Wrath of Saints', text: 'All towers attack 15% faster.', r: 'rare', apply: m => add(m.rate, 'all', 0.15) },
+  { id: 'pact', name: 'Blood Pact', text: 'All towers +35% damage. Lose 5 gate lives.', r: 'cursed', apply: (m, g) => { add(m.dmg, 'all', 0.35); g.lives = Math.max(1, g.lives - 5); } },
+  { id: 'greed', name: 'Greed', text: 'Kills drop +3 gold. Towers cost 25% more.', r: 'cursed', max: 1, apply: m => { m.killGold += 3; m.cost += 0.25; } },
+  { id: 'frenzy', name: 'Frenzy', text: 'Towers attack 30% faster. Enemies move 15% faster.', r: 'cursed', max: 1, apply: m => { add(m.rate, 'all', 0.3); m.enemySpeed += 0.15; } },
+  { id: 'massgrave', name: 'Mass Grave', text: 'Wave gold doubled. Enemies have 20% more health.', r: 'cursed', max: 1, apply: m => { m.waveGold += 1; m.enemyHp += 0.2; } },
+  { id: 'glass', name: 'Glass Cannon', text: 'All towers +50% damage but -20% range.', r: 'cursed', max: 1, apply: m => { add(m.dmg, 'all', 0.5); add(m.range, 'all', -0.2); } },
+  { id: 'hollow', name: 'Hollow Crown', text: 'Gain 300 gold now. Lose all card rerolls.', r: 'cursed', max: 1, apply: (m, g) => { g.gold += 300; g.rerolls = 0; } },
+];
+
+// ============================================================
+// 2. SAVE DATA + SETTINGS (localStorage, always try/catch)
+// ============================================================
+const SAVE_KEY = 'graveward_save_v1';
+function defaultSave() {
+  return { souls: 0, unlocked: {}, ranks: {}, wins: {}, best: 0, runs: 0,
+    settings: { vol: 0.7, music: 0.55, ps1: 1, shake: true, muted: false } };
+}
+function loadSave() {
+  const d = defaultSave();
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (s && typeof s === 'object') {
+      return { ...d, ...s, unlocked: { ...s.unlocked }, ranks: { ...s.ranks }, wins: { ...s.wins }, settings: { ...d.settings, ...s.settings } };
+    }
+  } catch (e) { /* corrupt or blocked storage: start fresh */ }
+  return d;
+}
+const save = loadSave();
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } }
+
+// ============================================================
+// 3. AUDIO — everything synthesised with Web Audio
+// ============================================================
+const Sound = (() => {
+  let ctx = null, sfxBus, musicBus, noiseBuf, nextToll = 0, bossOn = false, nextBeat = 0;
+  const last = {};
+  const GAP = { twang: 45, thump: 70, squelch: 55, crack: 45, fire: 110, hex: 150, coin: 40, wail: 350, hit: 35, bell: 200, click: 30 };
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { ctx = new AC(); } catch (e) { return; }
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.connect(comp);
+    musicBus = ctx.createGain(); musicBus.connect(comp);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    applyVolume(); startMusic();
+  }
+  function applyVolume() {
+    if (!ctx) return; const s = save.settings;
+    sfxBus.gain.value = s.muted ? 0 : s.vol * 0.8;
+    musicBus.gain.value = s.muted ? 0 : s.music * 0.6;
+  }
+  function env(g, t, a, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur); }
+  function noise(t, dur, type, f0, q, peak, f1, bus = sfxBus) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q;
+    const g = ctx.createGain(); env(g, t, 0.004, peak, dur);
+    s.connect(f).connect(g).connect(bus); s.start(t, Math.random()); s.stop(t + dur + 0.1);
+  }
+  function tone(t, type, f0, f1, dur, peak, bus = sfxBus, attack = 0.004) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); env(g, t, attack, peak, dur); o.connect(g).connect(bus); o.start(t); o.stop(t + attack + dur + 0.1); return o;
+  }
+  function bellTone(t, base, peak, dur, bus = sfxBus) { [1, 2.41, 2.98, 4.17, 5.43].forEach((m, i) => tone(t, 'sine', base * m, 0, dur / (1 + i * 0.6), peak / (1 + i), bus)); }
+  const S = {
+    twang: t => { tone(t, 'triangle', 820 + Math.random() * 120, 260, 0.12, 0.22); noise(t, 0.04, 'bandpass', 3200, 3, 0.18); },
+    ballista: t => { tone(t, 'sawtooth', 300, 70, 0.25, 0.25); noise(t, 0.12, 'lowpass', 2500, 1, 0.3, 300); },
+    thump: t => { tone(t, 'sine', 140, 38, 0.32, 0.6); noise(t, 0.18, 'lowpass', 900, 1, 0.35, 120); },
+    boom: t => { tone(t, 'sine', 110, 30, 0.5, 0.55); noise(t, 0.45, 'lowpass', 1600, 0.7, 0.5, 90); },
+    squelch: t => { noise(t, 0.16, 'lowpass', 1800 + Math.random() * 800, 9, 0.35, 180); tone(t, 'sawtooth', 160, 50, 0.1, 0.08); },
+    crack: t => { noise(t, 0.03, 'highpass', 2600, 1, 0.4); noise(t + 0.025, 0.05, 'bandpass', 1300, 5, 0.3); },
+    wail: t => { const o = tone(t, 'sine', 620, 300, 1.1, 0.16, sfxBus, 0.15); const l = ctx.createOscillator(); l.frequency.value = 7; const lg = ctx.createGain(); lg.gain.value = 25; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + 1.4); },
+    hex: t => { tone(t, 'sine', 220, 180, 0.4, 0.12); tone(t, 'sine', 331, 290, 0.35, 0.08); },
+    fire: t => noise(t, 0.25, 'bandpass', 700, 0.8, 0.14, 400),
+    bell: t => bellTone(t, 180, 0.3, 2.5),
+    zap: t => { tone(t, 'square', 90, 40, 0.3, 0.2); noise(t, 0.25, 'bandpass', 500, 2, 0.3, 120); },
+    coin: t => { tone(t, 'square', 1300, 0, 0.05, 0.06); tone(t + 0.05, 'square', 1750, 0, 0.08, 0.06); },
+    build: t => { tone(t, 'sine', 90, 45, 0.4, 0.5); noise(t, 0.4, 'lowpass', 600, 1, 0.4, 100); noise(t + 0.15, 0.05, 'highpass', 2000, 1, 0.2); },
+    upgrade: t => [330, 440, 554, 660].forEach((f, i) => tone(t + i * 0.06, 'square', f, 0, 0.12, 0.07)),
+    sell: t => [880, 660, 520].forEach((f, i) => tone(t + i * 0.05, 'square', f, 0, 0.08, 0.07)),
+    click: t => tone(t, 'square', 520, 0, 0.03, 0.05),
+    hit: t => { noise(t, 0.05, 'bandpass', 900 + Math.random() * 500, 3, 0.25); tone(t, 'square', 140, 60, 0.05, 0.08); },
+    card: t => { [392, 466, 587].forEach((f, i) => tone(t + i * 0.07, 'triangle', f, 0, 0.4, 0.1)); },
+    gate: t => { tone(t, 'sawtooth', 70, 40, 0.6, 0.35); noise(t, 0.5, 'lowpass', 500, 2, 0.35, 80); },
+    stomp: t => { tone(t, 'sine', 60, 22, 0.9, 0.9); noise(t, 0.8, 'lowpass', 400, 1, 0.7, 40); },
+    scream: t => { [880, 932, 1245].forEach(f => { const o = tone(t, 'sawtooth', f, f * 0.6, 1.4, 0.06, sfxBus, 0.05); }); noise(t, 1.2, 'bandpass', 2500, 4, 0.2, 900); },
+    dig: t => noise(t, 0.35, 'lowpass', 500, 2, 0.4, 150),
+    teleport: t => { tone(t, 'sine', 1200, 90, 0.6, 0.15); tone(t, 'square', 60, 30, 0.6, 0.1); },
+    raise: t => { tone(t, 'sawtooth', 55, 110, 0.9, 0.1, sfxBus, 0.2); noise(t, 0.8, 'bandpass', 300, 3, 0.15, 900); },
+    sting: t => { // boss music sting: dissonant low brass stab + timpani rolls
+      [55, 58.3, 82.4, 110].forEach(f => { tone(t, 'sawtooth', f, f * 0.98, 2.4, 0.13, musicBus, 0.02); });
+      for (let i = 0; i < 6; i++) tone(t + i * 0.11, 'sine', 90, 45, 0.25, 0.35 - i * 0.04, musicBus);
+      bellTone(t + 0.7, 98, 0.25, 4, musicBus);
+    },
+    victory: t => [262, 311, 392, 523, 466, 523].forEach((f, i) => tone(t + i * 0.22, 'triangle', f, 0, 0.6, 0.12, musicBus)),
+    defeat: t => [196, 185, 165, 131].forEach((f, i) => tone(t + i * 0.4, 'sawtooth', f, f * 0.97, 0.9, 0.08, musicBus)),
+  };
+  function play(name) {
+    if (!ctx || save.settings.muted) return;
+    const now = performance.now(), gap = GAP[name] || 30;
+    if (last[name] && now - last[name] < gap) return; last[name] = now;
+    try { S[name](ctx.currentTime + 0.005); } catch (e) { /* ignore audio glitches */ }
+  }
+  function startMusic() {
+    // Low droning ambient: detuned saws through a slowly breathing low-pass, plus wind
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 5; lp.connect(musicBus);
+    [[55, 'sawtooth', 0.11], [55.35, 'sawtooth', 0.11], [82.4, 'triangle', 0.07], [41.2, 'sine', 0.15]].forEach(([f, ty, g]) => {
+      const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f; const gn = ctx.createGain(); gn.gain.value = g; o.connect(gn).connect(lp); o.start();
+    });
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05; const lg = ctx.createGain(); lg.gain.value = 170; lfo.connect(lg).connect(lp.frequency); lfo.start();
+    const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 450; bp.Q.value = 1.2;
+    const ng = ctx.createGain(); ng.gain.value = 0.045; n.connect(bp).connect(ng).connect(musicBus); n.start();
+    const l2 = ctx.createOscillator(); l2.frequency.value = 0.09; const l2g = ctx.createGain(); l2g.gain.value = 260; l2.connect(l2g).connect(bp.frequency); l2.start();
+  }
+  function update() {
+    if (!ctx || save.settings.muted) return;
+    const t = ctx.currentTime;
+    if (t > nextToll) { nextToll = t + 6 + Math.random() * 7; const notes = [110, 98, 130.8, 87.3, 116.5]; bellTone(t, notes[Math.floor(Math.random() * notes.length)], 0.07, 4.5, musicBus); }
+    if (bossOn && t > nextBeat) { nextBeat = t + 0.75; tone(t, 'sine', 70, 35, 0.2, 0.3, musicBus); tone(t + 0.18, 'sine', 60, 30, 0.2, 0.2, musicBus); }
+  }
+  return { init, play, update, applyVolume, setBoss: on => { bossOn = on; } };
+})();
+
+// ============================================================
+// 4. RENDERER + PS1 SHADER HOOKS
+// ============================================================
+const canvas = document.getElementById('game');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+catch (e) { fail('Your browser could not start WebGL, which Graveward needs. Try another browser or enable hardware acceleration.'); throw e; }
+THREE.ColorManagement.enabled = false;                 // work in raw "gamma" colours like a 1998 renderer
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(1);
+const FOG_COLOR = 0x232a2c;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(FOG_COLOR);
+scene.fog = new THREE.Fog(FOG_COLOR, 20, 52);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 90);
+const rt = new THREE.WebGLRenderTarget(320, 240, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+
+// Shared PS1 uniforms: vertex snap grid, snap strength, affine texture strength
+const PSU = { uSnap: { value: new THREE.Vector2(160, 120) }, uJitter: { value: 1 }, uAffine: { value: 1 } };
+function ps1Hook(sh) {
+  sh.uniforms.uSnap = PSU.uSnap; sh.uniforms.uJitter = PSU.uJitter; sh.uniforms.uAffine = PSU.uAffine;
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform vec2 uSnap; uniform float uJitter; varying vec3 vAff;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 snp = gl_Position; snp.xyz /= snp.w; snp.xy = floor(snp.xy * uSnap + 0.5) / uSnap; snp.xyz *= snp.w;
+      gl_Position = mix(gl_Position, snp, uJitter);
+      #ifdef USE_MAP
+        vAff = vec3(vMapUv * gl_Position.w, gl_Position.w);
+      #endif`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uAffine; varying vec3 vAff;')
+    .replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D(map, mix(vMapUv, vAff.xy / vAff.z, uAffine));
+        diffuseColor *= sampledDiffuseColor;
+      #endif`);
+}
+function ps1(mat) { mat.onBeforeCompile = ps1Hook; return mat; }
+
+// Post pass: nearest upscale + ordered (Bayer) dither + colour banding + vignette
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2(320, 240) }, uDither: { value: 1 }, uLevels: { value: 22 }, uFlash: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uDither; uniform float uLevels; uniform float uFlash; varying vec2 vUv;
+    float b2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+    float bayer(vec2 a){ return b2(0.5 * a) * 0.25 + b2(a); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      c = mix(c, vec3(1.0), uFlash);
+      float b = bayer(floor(vUv * uRes)) - 0.5;
+      vec3 q = floor(c * uLevels + 0.5 + b * uDither) / uLevels;
+      c = mix(c, q, step(0.01, uDither));
+      vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * 0.9;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+function applyPs1Intensity() {
+  const k = save.settings.ps1;
+  PSU.uJitter.value = k; PSU.uAffine.value = k;
+  postMat.uniforms.uDither.value = k;
+  postMat.uniforms.uLevels.value = 22 + (1 - k) * 200;
+  resize();
+}
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  // keep ~320x240 worth of pixels whatever the aspect; more pixels when PS1 effects are turned down
+  const area = 76800 * (1 + (1 - save.settings.ps1) * 2.5) ** 2, aspect = w / h;
+  const rw = Math.max(120, Math.round(Math.sqrt(area * aspect))), rh = Math.max(120, Math.round(area / rw));
+  rt.setSize(rw, rh); postMat.uniforms.uRes.value.set(rw, rh);
+  PSU.uSnap.value.set(rw / 2, rh / 2);
+  camera.aspect = aspect; camera.updateProjectionMatrix();
+  if ((w < h) !== lastPortrait) { lastPortrait = w < h; fitCamera(); }
+}
+let lastPortrait = null;
+window.addEventListener('resize', resize);
+
+// ============================================================
+// 5. PROCEDURAL PIXEL TEXTURES (16x16 / 32x32 canvases)
+// ============================================================
+function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function makeTex(size, draw, seed = 7) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); draw(g, size, rng(seed));
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+function speckle(g, s, r, pal) { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { g.fillStyle = pal[Math.floor(r() * pal.length)]; g.fillRect(x, y, 1, 1); } }
+const TEX = {
+  grass: makeTex(32, (g, s, r) => { speckle(g, s, r, ['#2c3a22', '#33402a', '#27331d', '#3b4630', '#2f3524']); for (let i = 0; i < 40; i++) { g.fillStyle = r() > .5 ? '#46533a' : '#1f2817'; g.fillRect(r() * s | 0, r() * s | 0, 1, 2); } }, 3),
+  dirt: makeTex(32, (g, s, r) => { speckle(g, s, r, ['#6a5238', '#74583e', '#5e4830', '#806246']); for (let i = 0; i < 18; i++) { g.fillStyle = r() > .5 ? '#6e6152' : '#2c2219'; g.fillRect(r() * s | 0, r() * s | 0, 2, 1); } }, 5),
+  stone: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#6b6870', '#5e5b63', '#75727a', '#545159']); g.fillStyle = '#3a383f'; g.fillRect(0, 7, 16, 1); g.fillRect(7, 0, 1, 7); g.fillRect(3, 8, 1, 8); g.fillRect(12, 8, 1, 8); }, 11),
+  moss: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#5d5f5a', '#53564f', '#4a5a3c', '#666861']); for (let i = 0; i < 10; i++) { g.fillStyle = '#3e5a2e'; g.fillRect(r() * s | 0, (r() * 5 | 0) + 11, 2, 1); } }, 13),
+  brick: makeTex(32, (g, s, r) => { speckle(g, s, r, ['#58524f', '#4e4845', '#625b57']); g.fillStyle = '#2b2725'; for (let y = 0; y < s; y += 8) { g.fillRect(0, y, s, 1); for (let x = (y / 8 % 2) * 8; x < s; x += 16) g.fillRect(x, y, 1, 8); } }, 17),
+  wood: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#4a3220', '#553a25', '#3f2a1a']); g.fillStyle = '#2a1a0f'; for (let x = 0; x < s; x += 4) g.fillRect(x, 0, 1, s); }, 19),
+  roof: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#2d2a3a', '#353145', '#262330']); g.fillStyle = '#15131c'; for (let y = 0; y < s; y += 4) g.fillRect(0, y, s, 1); }, 23),
+  bone: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#d8d0b8', '#cfc6aa', '#e2dbc6', '#bfb497']); g.fillStyle = '#8a7f66'; for (let i = 0; i < 5; i++) g.fillRect(r() * s | 0, r() * s | 0, 1, 1); }, 29),
+  rot: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#6f7d4e', '#64714a', '#7a8656', '#5a6540']); for (let i = 0; i < 6; i++) { g.fillStyle = r() > .5 ? '#5a1a14' : '#3c4a2a'; g.fillRect(r() * s | 0, r() * s | 0, 2, 2); } }, 31),
+  pale: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#9a9a88', '#8d8c7a', '#a6a592', '#7f7e6c']); g.fillStyle = '#5a2020'; g.fillRect(r() * s | 0, r() * s | 0, 2, 1); }, 37),
+  cloth: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#3a3436', '#433b3d', '#2f2a2b', '#4a3a32']); g.fillStyle = '#1a1617'; g.fillRect(0, 12, 16, 1); }, 41),
+  robe: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#2a1838', '#311d42', '#23142f']); g.fillStyle = '#6a4a1a'; g.fillRect(0, 14, 16, 1); }, 43),
+  metal: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#6e7378', '#62676c', '#7b8085', '#575b60']); g.fillStyle = '#9aa0a6'; g.fillRect(2, 2, 1, 1); g.fillRect(13, 2, 1, 1); g.fillRect(2, 13, 1, 1); g.fillRect(13, 13, 1, 1); }, 47),
+  rust: makeTex(16, (g, s, r) => speckle(g, s, r, ['#3a3633', '#4a3a2c', '#2c2a28', '#5a3a22']), 53),
+  fur: makeTex(16, (g, s, r) => speckle(g, s, r, ['#3a2e28', '#2e2420', '#463830', '#241c18']), 59),
+  ghost: makeTex(16, (g, s, r) => { speckle(g, s, r, ['#b8e8e0', '#a0d8d0', '#c8f0ea', '#90c8c0']); }, 61),
+  gold: makeTex(16, (g, s, r) => speckle(g, s, r, ['#c89a30', '#d8aa40', '#b08020', '#e8c050']), 67),
+  rune: makeTex(32, (g, s, r) => {
+    speckle(g, s, r, ['#4a474e', '#524f56', '#424046']);
+    g.strokeStyle = '#7a3ab8'; g.lineWidth = 1; g.beginPath(); g.arc(16, 16, 11, 0, 7); g.stroke();
+    g.fillStyle = '#9a5ad8'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.fillRect(16 + Math.cos(a) * 11 - 1 | 0, 16 + Math.sin(a) * 11 - 1 | 0, 2, 2); }
+  }, 71),
+  splat: makeTex(32, (g, s, r) => {
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 14; i++) { const a = r() * 7, d = r() * 10, rr = 2 + r() * 5; g.beginPath(); g.arc(16 + Math.cos(a) * d, 16 + Math.sin(a) * d, rr, 0, 7); g.fill(); }
+    for (let i = 0; i < 10; i++) g.fillRect(r() * s | 0, r() * s | 0, 1, 1);
+  }, 73),
+  blob: makeTex(32, (g, s) => { const gr = g.createRadialGradient(16, 16, 2, 16, 16, 15); gr.addColorStop(0, '#000000c0'); gr.addColorStop(1, '#00000000'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }),
+  mist: makeTex(32, (g, s, r) => { for (let i = 0; i < 30; i++) { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 6); const x = 4 + r() * 24, y = 4 + r() * 24; g.save(); g.translate(x, y); gr.addColorStop(0, '#ffffff22'); gr.addColorStop(1, '#ffffff00'); g.fillStyle = gr; g.fillRect(-6, -6, 12, 12); g.restore(); } }, 79),
+};
+
+// ============================================================
+// 6. MATERIALS, GEOMETRY + MODEL HELPERS
+// ============================================================
+const matCache = new Map();
+function M(tex, color = 0xffffff, opts = {}) {
+  const key = tex + '|' + color + '|' + JSON.stringify(opts);
+  if (matCache.has(key)) return matCache.get(key);
+  const m = ps1(new THREE.MeshLambertMaterial({ map: tex ? TEX[tex] : null, color, ...opts }));
+  matCache.set(key, m); return m;
+}
+function glowMat(color) { return M(null, color, { emissive: color, emissiveIntensity: 1 }); }
+const GEO = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 6),
+  cyl8: new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+  taper: new THREE.CylinderGeometry(0.32, 0.5, 1, 6),
+  cone: new THREE.ConeGeometry(0.5, 1, 6),
+  pyr: new THREE.ConeGeometry(0.5, 1, 4),
+  oct: new THREE.OctahedronGeometry(0.5),
+  plane: new THREE.PlaneGeometry(1, 1),
+  ring: new THREE.RingGeometry(0.93, 1, 40),
+  disc: new THREE.CircleGeometry(1, 24),
+};
+GEO.flat = GEO.plane.clone().rotateX(-Math.PI / 2);
+GEO.ringFlat = GEO.ring.clone().rotateX(-Math.PI / 2);
+GEO.discFlat = GEO.disc.clone().rotateX(-Math.PI / 2);
+// mesh helper: geometry key, material, scale xyz, position xyz, rotation xyz
+function P(parent, geo, mat, sx, sy, sz, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(GEO[geo], mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
+}
+// limb helper: a pivot at (x,y,z) with a box hanging below it
+function L(parent, mat, w, h, d, x, y, z) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  P(g, 'box', mat, w, h, d, 0, -h / 2, 0); g.userData.dims = [w, h, d]; g.userData.mat = mat; return g;
+}
+// static batching: merge decor meshes per material to keep draw calls low
+const staticBuckets = new Map();
+function addStatic(obj) {
+  obj.updateMatrixWorld(true);
+  obj.traverse(o => { if (o.isMesh) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); (staticBuckets.get(o.material) || staticBuckets.set(o.material, []).get(o.material)).push(g); } });
+}
+function mergeGeos(geos) {
+  let n = 0; for (const g of geos) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+  for (const g of geos) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; g.dispose(); }
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  bg.computeBoundingSphere(); return bg;
+}
+function flushStatic() {
+  for (const [mat, geos] of staticBuckets) scene.add(new THREE.Mesh(mergeGeos(geos), mat));
+  staticBuckets.clear();
+}
+// bake: merge every mesh under `node` (not crossing into `stops`) into one mesh per material, in node-local space
+const _m4b = new THREE.Matrix4();
+function bake(node, stops = new Set()) {
+  node.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(node.matrixWorld).invert(), buckets = new Map(), victims = [];
+  (function walk(o) {
+    for (const c of o.children) {
+      if (stops.has(c)) continue;
+      if (c.isMesh) { const g = (c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone()).applyMatrix4(_m4b.multiplyMatrices(inv, c.matrixWorld)); (buckets.get(c.material) || buckets.set(c.material, []).get(c.material)).push(g); victims.push(c); }
+      walk(c);
+    }
+  })(node);
+  for (const v of victims) v.parent.remove(v);
+  for (const [mat, geos] of buckets) { const m = new THREE.Mesh(mergeGeos(geos), mat); m.userData.baked = true; node.add(m); }
+}
+function disposeBaked(root) { root.traverse(o => { if (o.userData.baked) o.geometry.dispose(); }); }
+
+// ============================================================
+// 7. THE MAP — path, plots, crypt, castle, graveyard decor, lights
+// ============================================================
+const PATH = CONFIG.path.map(([x, z]) => ({ x, z }));
+const SEG = []; let PATH_LEN = 0;
+for (let i = 0; i < PATH.length - 1; i++) {
+  const a = PATH[i], b = PATH[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z);
+  SEG.push({ a, b, len, start: PATH_LEN, dx: (b.x - a.x) / len, dz: (b.z - a.z) / len }); PATH_LEN += len;
+}
+const _pp = { x: 0, z: 0, dx: 1, dz: 0 };
+function pathAt(d, out = _pp) {
+  d = Math.max(0, Math.min(PATH_LEN, d));
+  let s = SEG[SEG.length - 1];
+  for (const sg of SEG) if (d <= sg.start + sg.len) { s = sg; break; }
+  const t = d - s.start; out.x = s.a.x + s.dx * t; out.z = s.a.z + s.dz * t; out.dx = s.dx; out.dz = s.dz; return out;
+}
+function distToPath(x, z) {
+  let best = 1e9, bd = 0;
+  for (const s of SEG) {
+    const t = Math.max(0, Math.min(s.len, (x - s.a.x) * s.dx + (z - s.a.z) * s.dz));
+    const px = s.a.x + s.dx * t, pz = s.a.z + s.dz * t, dd = Math.hypot(x - px, z - pz);
+    if (dd < best) { best = dd; bd = s.start + t; }
+  }
+  return { dist: best, d: bd };
+}
+const torchLights = [];
+function torch(x, y, z, parent) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  P(g, 'cyl', M('wood'), 0.08, y, 0.08, 0, y / 2, 0);
+  P(g, 'cyl', M('rust'), 0.18, 0.12, 0.18, 0, y, 0);
+  addStatic(g);
+  const flame = P(scene, 'oct', glowMat(0xffa040), 0.16, 0.28, 0.16, x, y + 0.16, z);
+  torchLights.push({ x, y: y + 0.3, z, flame, seed: Math.random() * 10 });
+}
+function buildMap() {
+  // ground (subdivided so affine warping + vertex snapping look right), gentle hills outside the play area
+  const gg = new THREE.PlaneGeometry(70, 70, 46, 46); gg.rotateX(-Math.PI / 2);
+  const gp = gg.attributes.position, guv = gg.attributes.uv;
+  for (let i = 0; i < gp.count; i++) {
+    const x = gp.getX(i), z = gp.getZ(i), edge = Math.max(0, Math.max(Math.abs(x) - 12, Math.abs(z) - 9));
+    gp.setY(i, edge > 0 ? Math.sin(x * 0.4) * Math.cos(z * 0.5) * 0.6 + edge * 0.25 : 0);
+    guv.setXY(i, x / 2, z / 2);
+  }
+  gg.computeVertexNormals();
+  scene.add(new THREE.Mesh(gg, M('grass')));
+  // dirt path: one subdivided strip per segment
+  for (const s of SEG) {
+    const pg = new THREE.PlaneGeometry(1.7, s.len + 1.7, 2, Math.ceil(s.len)); pg.rotateX(-Math.PI / 2);
+    const uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.7 / 2, uv.getY(i) * (s.len + 1.7) / 2);
+    const m = new THREE.Mesh(pg, M('dirt'));
+    m.position.set((s.a.x + s.b.x) / 2, 0.015 + SEG.indexOf(s) * 0.001, (s.a.z + s.b.z) / 2); m.rotation.y = Math.atan2(s.dx, s.dz);
+    addStatic(m);
+  }
+  // crypt (spawn)
+  const c = new THREE.Group(); c.position.set(-11.6, 0, -5);
+  P(c, 'box', M('brick'), 2.4, 2, 2.8, 0, 1, 0);
+  P(c, 'pyr', M('roof'), 3.6, 1.4, 3.9, 0, 2.7, 0, 0, Math.PI / 4);
+  P(c, 'box', M(null, 0x050405), 0.1, 1.4, 1.3, 1.22, 0.7, 0);
+  for (const zz of [-1.2, 1.2]) P(c, 'box', M('stone'), 0.4, 2.2, 0.4, 1.3, 1.1, zz);
+  P(c, 'box', M('stone'), 0.5, 0.3, 2.9, 1.3, 2.25, 0);
+  P(c, 'box', M('stone'), 0.15, 0.9, 0.15, 0, 3.6, 0); P(c, 'box', M('stone'), 0.15, 0.15, 0.6, 0, 3.8, 0);
+  addStatic(c); torch(-10.2, 1.1, -6.2); torch(-10.2, 1.1, -3.8);
+  // castle gate (goal)
+  const k = new THREE.Group(); k.position.set(12.2, 0, 4);
+  for (const zz of [-2.1, 2.1]) { P(k, 'cyl8', M('brick'), 2, 4.2, 2, 0, 2.1, zz); P(k, 'cone', M('roof'), 2.5, 1.8, 2.5, 0, 5.1, zz); }
+  P(k, 'box', M('brick'), 1.6, 3, 2.4, 0, 1.5, 0); P(k, 'box', M(null, 0x080605), 0.1, 2, 1.5, -0.81, 1, 0);
+  for (let i = -3; i <= 3; i++) P(k, 'box', M('rust'), 0.12, 2, 0.08, -0.85, 1, i * 0.2);
+  for (let i = -2; i <= 2; i++) P(k, 'box', M('brick'), 1.6, 0.4, 0.35, 0, 3.2, i * 0.55);
+  P(k, 'box', M('brick'), 1.2, 3, 12, 0.4, 1.5, 0 + 8.2); P(k, 'box', M('brick'), 1.2, 3, 12, 0.4, 1.5, -8.2);
+  P(k, 'box', M('cloth', 0x8a1a1a), 0.05, 1.4, 0.6, -1.0, 3.3, -2.1); P(k, 'box', M('cloth', 0x8a1a1a), 0.05, 1.4, 0.6, -1.0, 3.3, 2.1);
+  addStatic(k); torch(10.9, 1.3, 2.7); torch(10.9, 1.3, 5.3);
+  // graveyard decor: rejection-sample positions away from the path and plots
+  const r = rng(99), d = new THREE.Group();
+  const free = (x, z, pad) => distToPath(x, z).dist > 1.3 + pad && CONFIG.plots.every(([px, pz]) => Math.hypot(px - x, pz - z) > 1.25 + pad) && !(x < -9.5 && Math.abs(z + 5) < 2.5) && !(x > 10 && Math.abs(z - 4) < 3.5);
+  for (let i = 0; i < 260; i++) {
+    const x = -14 + r() * 28, z = -10 + r() * 20; if (!free(x, z, 0)) continue;
+    const t = r(), ry = (r() - 0.5) * 0.6, tilt = (r() - 0.5) * 0.25;
+    if (t < 0.45) { const h = 0.5 + r() * 0.4; const g = P(d, 'box', M('moss'), 0.5, h, 0.12, x, h / 2 - 0.05, z, tilt, ry, tilt); if (r() < 0.4) P(d, 'cyl', M('moss'), 0.5, 0.12, 0.25, x, h - 0.05, z, Math.PI / 2, ry, 0); }
+    else if (t < 0.6) { P(d, 'box', M('stone'), 0.1, 0.8, 0.1, x, 0.4, z, tilt, ry); P(d, 'box', M('stone'), 0.45, 0.1, 0.1, x, 0.6, z, 0, ry); }
+    else if (t < 0.68) { P(d, 'box', M('dirt'), 0.7, 0.12, 1.3, x, 0.03, z, 0, ry); }
+    else if (t < 0.76 && free(x, z, 0.6)) { // dead tree
+      const h = 1.6 + r() * 1.4; P(d, 'taper', M('wood', 0x8a7a6a), 0.25, h, 0.25, x, h / 2, z);
+      for (let b = 0; b < 3; b++) P(d, 'taper', M('wood', 0x8a7a6a), 0.1, 0.9, 0.1, x, h * (0.5 + b * 0.15), z, (r() - 0.5) * 2, r() * 6, 0.9 + r() * 0.5);
+    } else if (t < 0.8 && free(x, z, 0.8)) { // mausoleum
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r() * 6; d.add(g);
+      P(g, 'box', M('brick'), 1.2, 1.1, 1.2, 0, 0.55, 0); P(g, 'pyr', M('roof'), 1.8, 0.7, 1.8, 0, 1.45, 0, 0, Math.PI / 4); P(g, 'box', M(null, 0x080608), 0.05, 0.7, 0.5, 0.61, 0.35, 0);
+    } else if (t < 0.86) { P(d, 'box', M('bone'), 0.14, 0.12, 0.14, x, 0.06, z, 0, ry); }
+    else if (t < 0.9) { P(d, 'box', M('stone'), 0.6, 0.3, 0.6, x, 0.15, z, 0, ry); }
+  }
+  // iron fence around the yard
+  for (let x = -13; x <= 13; x += 0.5) for (const z of [-9, 9]) if (!(z === 9 && Math.abs(x) < 1)) P(d, 'box', M('rust'), 0.05, 0.8, 0.05, x, 0.4, z);
+  for (const z of [-9, 9]) P(d, 'box', M('rust'), 26, 0.05, 0.05, 0, 0.7, z);
+  addStatic(d);
+  // candles near some plots for flickering light
+  torch(-4.2, 0.7, -2.2); torch(-2.4, 0.7, 6.6); torch(4.8, 0.7, 0.4); torch(0.2, 0.7, -5.6);
+  flushStatic();
+  // drifting low mist sheets
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(GEO.flat, new THREE.MeshBasicMaterial({ map: TEX.mist, transparent: true, opacity: 0.35, depthWrite: false, color: 0x9ab0a8, fog: true }));
+    m.scale.set(14, 1, 14); m.position.set(-12 + i * 5, 0.5 + (i % 3) * 0.25, -4 + (i % 2) * 7); m.userData.v = 0.15 + i * 0.03; mist.push(m); scene.add(m);
+  }
+}
+const mist = [];
+
+// lights: moonlight + fixed pool of point lights (fixed count = no shader recompiles)
+scene.add(new THREE.HemisphereLight(0x8a80a8, 0x2a3a2a, 2.4));
+const moon = new THREE.DirectionalLight(0xa0b8e0, 1.8); moon.position.set(-6, 14, 8); scene.add(moon);
+const LIGHTS = [];
+for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xff9040, 0, 7, 1.4); l.position.set(0, -50, 0); scene.add(l); LIGHTS.push(l); }
+
+// ============================================================
+// 8. POOLED EFFECTS — gore particles, glow particles, decals, bars, rings
+// ============================================================
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+class Particles {
+  constructor(mat, cap) {
+    this.cap = cap; this.list = [];
+    this.mesh = new THREE.InstancedMesh(GEO.box, mat, cap); this.mesh.frustumCulled = false; this.mesh.count = 0;
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.setColorAt(0, _c.set(0xffffff)); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    scene.add(this.mesh);
+  }
+  spawn(x, y, z, vx, vy, vz, size, color, life, grav = 14, sy = size, sz = size) {
+    if (this.list.length >= this.cap) this.list.shift();
+    this.list.push({ x, y, z, vx, vy, vz, sx: size, sy, sz, color, life, max: life, grav, rx: Math.random() * 6, ry: Math.random() * 6, vr: (Math.random() - 0.5) * 16, ground: false });
+  }
+  update(dt) {
+    const L = this.list; let w = 0;
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i]; p.life -= dt; if (p.life <= 0) continue;
+      if (!p.ground) {
+        p.vy -= p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.vr * dt; p.ry += p.vr * 0.7 * dt;
+        if (p.grav > 0 && p.y < p.sy * 0.5) { p.y = p.sy * 0.5; if (Math.abs(p.vy) > 2) { p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; } else { p.ground = true; p.rx = Math.round(p.rx / 1.57) * 1.57; } }
+        if (p.grav < 0) { p.vx *= 0.97; p.vz *= 0.97; }
+      }
+      const f = Math.min(1, p.life / Math.min(0.4, p.max));
+      _q.setFromEuler(_e.set(p.rx, p.ry, 0)); _s.set(p.sx * f, p.sy * f, p.sz * f);
+      this.mesh.setMatrixAt(w, _m4.compose(_v.set(p.x, p.y, p.z), _q, _s));
+      this.mesh.setColorAt(w, _c.setHex(p.color));
+      L[w++] = p;
+    }
+    L.length = w; this.mesh.count = w;
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
+  }
+  clear() { this.list.length = 0; this.mesh.count = 0; }
+}
+const gore = new Particles(ps1(new THREE.MeshLambertMaterial({ color: 0xffffff })), 360);
+const glow = new Particles(ps1(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 320);
+
+const decals = {
+  cap: 70, list: [], mesh: null,
+  init() { this.mesh = new THREE.InstancedMesh(GEO.flat, ps1(new THREE.MeshLambertMaterial({ map: TEX.splat, alphaTest: 0.5, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2 })), this.cap); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.setColorAt(0, _c.set(0)); scene.add(this.mesh); },
+  add(x, z, size, color) { if (this.list.length >= this.cap) this.list.shift(); this.list.push({ x, z, size, color, t: 0, life: 14, rot: Math.random() * 6, y: 0.03 + Math.random() * 0.01 }); },
+  update(dt) {
+    let w = 0; const L = this.list;
+    for (const d of L) {
+      d.t += dt; if (d.t > d.life) continue;
+      const grow = Math.min(1, d.t * 8), fade = 1 - Math.max(0, (d.t - d.life + 4) / 4);
+      _q.setFromEuler(_e.set(0, d.rot, 0)); _s.set(d.size * grow * (0.6 + 0.4 * fade), 1, d.size * grow * (0.6 + 0.4 * fade));
+      this.mesh.setMatrixAt(w, _m4.compose(_v.set(d.x, d.y, d.z), _q, _s));
+      this.mesh.setColorAt(w, _c.setHex(d.color).lerp(_c2.setHex(0x2a2418), 1 - fade));
+      L[w++] = d;
+    }
+    L.length = w; this.mesh.count = w; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  },
+  clear() { this.list.length = 0; this.mesh.count = 0; },
+};
+const _c2 = new THREE.Color();
+
+// health bars: two instanced billboards
+const bars = {
+  cap: 120,
+  init() {
+    const mk = (c, o) => { const m = new THREE.InstancedMesh(GEO.plane, new THREE.MeshBasicMaterial({ color: c, depthTest: false, fog: false }), this.cap); m.renderOrder = 10 + o; m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+    this.bg = mk(0x000000, 0); this.fg = mk(0xffffff, 1); this.fg.setColorAt(0, _c.set(0xffffff));
+  },
+  update(list) {
+    let n = 0; const right = _v2.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    for (const e of list) {
+      if (n >= this.cap) break;
+      if (e.state !== 'walk' || e.hp >= e.maxHp || e.under || e.isBoss || !e.root.visible || (e.cfg.ghost && !e.seen)) continue;
+      const w = e.cfg.swarm ? 0.4 : 0.7, f = Math.max(0, e.hp / e.maxHp), y = e.root.position.y + e.height + 0.25;
+      this.bg.setMatrixAt(n, _m4.compose(_v.set(e.x, y, e.z), camera.quaternion, _s.set(w + 0.06, 0.12, 1)));
+      _v.addScaledVector(right, -(1 - f) * w / 2);
+      this.fg.setMatrixAt(n, _m4.compose(_v, camera.quaternion, _s.set(w * f + 0.001, 0.08, 1)));
+      this.fg.setColorAt(n, _c.setHex(f > 0.5 ? 0x60c040 : f > 0.25 ? 0xd0a020 : 0xd03020));
+      n++;
+    }
+    for (const t of G.towers) if (t.soldiers) for (const s of t.soldiers) {
+      if (!s.alive || s.hp >= s.maxHp || n >= this.cap) continue;
+      const f = Math.max(0, s.hp / s.maxHp);
+      this.bg.setMatrixAt(n, _m4.compose(_v.set(s.x, 1.5, s.z), camera.quaternion, _s.set(0.5, 0.1, 1)));
+      _v.addScaledVector(right, -(1 - f) * 0.22);
+      this.fg.setMatrixAt(n, _m4.compose(_v, camera.quaternion, _s.set(0.44 * f + 0.001, 0.06, 1)));
+      this.fg.setColorAt(n, _c.setHex(0x40a0ff)); n++;
+    }
+    this.bg.count = this.fg.count = n; this.bg.instanceMatrix.needsUpdate = this.fg.instanceMatrix.needsUpdate = true; this.fg.instanceColor.needsUpdate = true;
+  },
+};
+const _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+
+// expanding rings (hex pulses, stomps, screams) + ground zones (poison, fire)
+const ringPool = [];
+function ringFx(x, z, radius, color, dur = 0.5, y = 0.08) {
+  let r = ringPool.find(o => !o.active);
+  if (!r) { if (ringPool.length > 24) return; r = { mesh: new THREE.Mesh(GEO.ringFlat, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })) }; scene.add(r.mesh); ringPool.push(r); }
+  r.active = true; r.t = 0; r.dur = dur; r.radius = radius; r.mesh.visible = true; r.mesh.material.color.setHex(color); r.mesh.position.set(x, y, z);
+}
+function updateRings(dt) {
+  for (const r of ringPool) if (r.active) {
+    r.t += dt; const k = r.t / r.dur; if (k >= 1) { r.active = false; r.mesh.visible = false; continue; }
+    const s = r.radius * (0.2 + 0.8 * Math.sqrt(k)); r.mesh.scale.set(s, 1, s); r.mesh.material.opacity = 1 - k;
+  }
+}
+const zones = []; // {x,z,r,dps,type,t,dur,mesh,color}
+function addZone(x, z, r, dps, dur, type, color) {
+  if (zones.length > 18) { const old = zones.shift(); scene.remove(old.mesh); }
+  const mesh = new THREE.Mesh(GEO.discFlat, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  mesh.position.set(x, 0.06, z); mesh.scale.set(r, 1, r); scene.add(mesh);
+  zones.push({ x, z, r, dps, dur, t: 0, type, color, mesh, tick: 0 });
+}
+function updateZones(dt) {
+  for (let i = zones.length - 1; i >= 0; i--) {
+    const zn = zones[i]; zn.t += dt; zn.tick += dt;
+    if (zn.t > zn.dur) { scene.remove(zn.mesh); zn.mesh.material.dispose(); zones.splice(i, 1); continue; }
+    zn.mesh.material.opacity = 0.35 * Math.min(1, (zn.dur - zn.t) * 2) * (0.8 + Math.random() * 0.2);
+    if (Math.random() < dt * 14) glow.spawn(zn.x + (Math.random() - 0.5) * zn.r * 1.6, 0.1, zn.z + (Math.random() - 0.5) * zn.r * 1.6, 0, 0.8 + Math.random(), 0, 0.12, zn.color, 0.8, -0.5);
+    if (zn.tick >= 0.25) {
+      zn.tick -= 0.25;
+      for (const e of G.enemies) if (e.state === 'walk' && !e.under && !e.cfg.flying && Math.hypot(e.x - zn.x, e.z - zn.z) < zn.r) { hurt(e, zn.dps * 0.25, zn.type, { num: false }); if (zn.type === 'fire') burn(e, 4, 1.5); }
+    }
+  }
+}
+
+// ============================================================
+// 9. ENEMY MODELS (low-poly silhouettes built from primitives)
+// ============================================================
+const ENEMY_MODELS = {
+  zombie() {
+    const r = new THREE.Group(), p = {}, sk = M('rot'), cl = M('cloth', 0x6a7a8a);
+    p.legL = L(r, cl, 0.15, 0.45, 0.16, -0.1, 0.45, 0); p.legR = L(r, cl, 0.15, 0.45, 0.16, 0.1, 0.45, 0);
+    p.body = P(r, 'box', M('cloth', 0x8a7a5a), 0.38, 0.42, 0.22, 0, 0.66, 0, 0.15);
+    p.head = P(r, 'box', sk, 0.24, 0.25, 0.24, 0.02, 1.0, 0.05, 0.2, 0, 0.25);
+    P(p.head, 'box', M(null, 0x200808), 0.6, 0.15, 0.1, 0, -0.25, 0.5);
+    p.armL = L(r, sk, 0.11, 0.44, 0.11, -0.26, 0.84, 0); p.armR = L(r, sk, 0.11, 0.44, 0.11, 0.26, 0.84, 0);
+    p.armL.rotation.x = -1.35; p.armR.rotation.x = -1.2;
+    return { root: r, parts: p, height: 1.15, skin: 0x6f7d4e, pose: 'zombie' };
+  },
+  ghoul() {
+    const r = new THREE.Group(), p = {}, sk = M('pale');
+    p.legL = L(r, sk, 0.12, 0.4, 0.12, -0.12, 0.4, 0); p.legR = L(r, sk, 0.12, 0.4, 0.12, 0.12, 0.4, 0);
+    p.body = P(r, 'box', sk, 0.34, 0.36, 0.26, 0, 0.58, 0.1, 0.8);
+    p.head = P(r, 'box', sk, 0.24, 0.2, 0.3, 0, 0.72, 0.36, 0.2);
+    P(p.head, 'box', M(null, 0xd02010, { emissive: 0xa01010 }), 0.8, 0.15, 0.1, 0, 0.15, 0.5);
+    P(p.head, 'box', M('bone'), 0.7, 0.15, 0.2, 0, -0.45, 0.45);
+    p.armL = L(r, sk, 0.09, 0.55, 0.09, -0.22, 0.7, 0.2); p.armR = L(r, sk, 0.09, 0.55, 0.09, 0.22, 0.7, 0.2);
+    return { root: r, parts: p, height: 0.9, skin: 0x9a9a88, pose: 'run' };
+  },
+  skeleton() {
+    const r = new THREE.Group(), p = {}, b = M('bone'), mt = M('metal');
+    p.legL = L(r, b, 0.07, 0.46, 0.07, -0.1, 0.46, 0); p.legR = L(r, b, 0.07, 0.46, 0.07, 0.1, 0.46, 0);
+    P(r, 'box', b, 0.3, 0.08, 0.14, 0, 0.48, 0);
+    p.body = P(r, 'box', mt, 0.36, 0.38, 0.22, 0, 0.72, 0);
+    p.head = P(r, 'box', b, 0.22, 0.24, 0.22, 0, 1.05, 0);
+    P(p.head, 'box', mt, 1.15, 0.5, 1.15, 0, 0.35, 0); P(p.head, 'box', M(null, 0x000000), 0.7, 0.2, 0.1, 0, 0, 0.5);
+    p.armL = L(r, b, 0.07, 0.42, 0.07, -0.24, 0.88, 0); p.armR = L(r, b, 0.07, 0.42, 0.07, 0.24, 0.88, 0);
+    P(p.armL, 'box', M('rust'), 0.06, 0.4, 0.4, -0.03, -0.38, 0.05);
+    P(p.armR, 'box', mt, 0.04, 0.05, 0.6, 0, -0.4, 0.25);
+    return { root: r, parts: p, height: 1.2, skin: 0xd8d0b8, pose: 'march' };
+  },
+  ghost() {
+    const r = new THREE.Group(), p = {};
+    const gm = ps1(new THREE.MeshLambertMaterial({ map: TEX.ghost, color: 0xc8fff0, emissive: 0x2a6a60, transparent: true, opacity: 0.55, depthWrite: false }));
+    p.body = P(r, 'cone', gm, 0.55, 1.0, 0.55, 0, 0.75, 0, Math.PI);
+    p.head = P(r, 'box', gm, 0.3, 0.32, 0.3, 0, 1.35, 0);
+    P(p.head, 'box', M(null, 0x000000), 0.25, 0.25, 0.1, -0.2, 0, 0.5); P(p.head, 'box', M(null, 0x000000), 0.25, 0.25, 0.1, 0.2, 0, 0.5);
+    p.armL = L(r, gm, 0.1, 0.5, 0.1, -0.3, 1.15, 0); p.armR = L(r, gm, 0.1, 0.5, 0.1, 0.3, 1.15, 0);
+    p.armL.rotation.x = p.armR.rotation.x = -1;
+    return { root: r, parts: p, height: 1.5, skin: 0xa0d8d0, pose: 'float', ghostMat: gm };
+  },
+  rat() {
+    const r = new THREE.Group(), p = {}, f = M('fur');
+    p.body = P(r, 'box', f, 0.18, 0.14, 0.34, 0, 0.1, 0);
+    p.head = P(r, 'pyr', f, 0.14, 0.2, 0.14, 0, 0.12, 0.24, Math.PI / 2);
+    P(r, 'box', M(null, 0xff3020, { emissive: 0xff2010 }), 0.12, 0.03, 0.03, 0, 0.16, 0.22);
+    P(r, 'box', M(null, 0xb08070), 0.03, 0.03, 0.32, 0, 0.08, -0.32);
+    return { root: r, parts: p, height: 0.25, skin: 0x3a2e28, pose: 'scurry' };
+  },
+  giant() {
+    const r = new THREE.Group(), p = {}, b = M('bone');
+    p.legL = L(r, b, 0.26, 1.0, 0.26, -0.3, 1.0, 0); p.legR = L(r, b, 0.26, 1.0, 0.26, 0.3, 1.0, 0);
+    P(r, 'box', b, 0.8, 0.25, 0.4, 0, 1.05, 0);
+    p.body = P(r, 'box', b, 1.0, 0.9, 0.55, 0, 1.6, 0, 0.2);
+    for (let i = 0; i < 3; i++) P(p.body, 'box', M('bone', 0xaaa088), 1.08, 0.08, 1.05, 0, -0.25 + i * 0.25, 0);
+    p.head = P(r, 'box', b, 0.5, 0.5, 0.5, 0, 2.3, 0.2);
+    P(p.head, 'box', M(null, 0xff6020, { emissive: 0xff4010 }), 0.2, 0.15, 0.1, -0.2, 0.1, 0.5); P(p.head, 'box', M(null, 0xff6020, { emissive: 0xff4010 }), 0.2, 0.15, 0.1, 0.2, 0.1, 0.5);
+    P(p.head, 'cone', b, 0.2, 0.5, 0.2, -0.45, 0.5, 0, 0, 0, 0.5); P(p.head, 'cone', b, 0.2, 0.5, 0.2, 0.45, 0.5, 0, 0, 0, -0.5);
+    p.armL = L(r, b, 0.22, 1.1, 0.22, -0.65, 2.0, 0); p.armR = L(r, b, 0.22, 1.1, 0.22, 0.65, 2.0, 0);
+    P(p.armR, 'cyl', M('wood'), 0.3, 1.4, 0.3, 0, -1.3, 0.3, 1.2); P(p.armR, 'box', M('bone'), 0.4, 0.4, 0.4, 0, -1.4, 0.9);
+    return { root: r, parts: p, height: 2.6, skin: 0xd8d0b8, pose: 'march' };
+  },
+  necro() {
+    const r = new THREE.Group(), p = {}, rb = M('robe');
+    p.body = P(r, 'cone', rb, 0.6, 1.1, 0.6, 0, 0.55, 0);
+    p.head = P(r, 'pyr', rb, 0.34, 0.45, 0.34, 0, 1.2, 0, 0, Math.PI / 4);
+    P(p.head, 'box', M(null, 0x40ff80, { emissive: 0x20ff60 }), 0.6, 0.12, 0.1, 0, -0.15, 0.4);
+    p.armL = L(r, rb, 0.12, 0.45, 0.12, -0.28, 0.95, 0); p.armR = L(r, rb, 0.12, 0.45, 0.12, 0.28, 0.95, 0);
+    P(p.armR, 'cyl', M('wood'), 0.05, 1.5, 0.05, 0, -0.3, 0.1); P(p.armR, 'oct', glowMat(0x40ff80), 0.18, 0.18, 0.18, 0, 0.5, 0.1);
+    return { root: r, parts: p, height: 1.35, skin: 0x6f7d4e, pose: 'float' };
+  },
+  bat() {
+    const r = new THREE.Group(), p = {}, f = M('fur');
+    p.body = P(r, 'box', f, 0.16, 0.16, 0.24, 0, 0, 0);
+    P(r, 'box', M(null, 0xff2020, { emissive: 0xff1010 }), 0.1, 0.03, 0.03, 0, 0.04, 0.12);
+    p.wingL = new THREE.Group(); p.wingL.position.x = -0.08; r.add(p.wingL); P(p.wingL, 'box', M('cloth', 0x3a2a30), 0.4, 0.02, 0.22, -0.2, 0, 0);
+    p.wingR = new THREE.Group(); p.wingR.position.x = 0.08; r.add(p.wingR); P(p.wingR, 'box', M('cloth', 0x3a2a30), 0.4, 0.02, 0.22, 0.2, 0, 0);
+    return { root: r, parts: p, height: 0.2, skin: 0x3a2e28, pose: 'fly' };
+  },
+  // ---- bosses ----
+  gravedigger() {
+    const r = new THREE.Group(), p = {}, coat = M('cloth', 0x6a5a40), sk = M('pale', 0xa09080);
+    p.legL = L(r, M('cloth', 0x3a3030), 0.22, 0.6, 0.22, -0.16, 0.6, 0); p.legR = L(r, M('cloth', 0x3a3030), 0.22, 0.6, 0.22, 0.16, 0.6, 0);
+    p.body = P(r, 'box', coat, 0.7, 0.75, 0.45, 0, 1.0, 0.05, 0.35);
+    P(p.body, 'box', coat, 1.05, 0.5, 1.1, 0, 0.6, -0.1);
+    p.head = P(r, 'box', sk, 0.36, 0.36, 0.36, 0, 1.45, 0.3);
+    P(p.head, 'cyl8', M('cloth', 0x202020), 2.2, 0.12, 2.2, 0, 0.6, 0); P(p.head, 'cyl8', M('cloth', 0x202020), 1.2, 1.1, 1.2, 0, 1.1, 0);
+    P(p.head, 'box', M(null, 0xffd040, { emissive: 0xffa020 }), 0.25, 0.12, 0.1, -0.2, 0.05, 0.5); P(p.head, 'box', M(null, 0xffd040, { emissive: 0xffa020 }), 0.25, 0.12, 0.1, 0.2, 0.05, 0.5);
+    p.armL = L(r, coat, 0.18, 0.7, 0.18, -0.45, 1.3, 0.1); p.armR = L(r, coat, 0.18, 0.7, 0.18, 0.45, 1.3, 0.1);
+    P(p.armR, 'cyl', M('wood'), 0.07, 1.8, 0.07, 0, -0.6, 0.3, 1.0); P(p.armR, 'box', M('metal'), 0.35, 0.05, 0.45, 0, -1.0, 1.0, 1.0);
+    P(p.armL, 'box', M('rust'), 0.2, 0.25, 0.2, 0, -0.75, 0); P(p.armL, 'oct', glowMat(0xffb040), 0.12, 0.12, 0.12, 0, -0.75, 0);
+    return { root: r, parts: p, height: 2.0, skin: 0xa09080, pose: 'zombie' };
+  },
+  colossus() {
+    const inner = ENEMY_MODELS.giant(), r = new THREE.Group(), b = M('bone', 0xc8c0a8);
+    inner.root.scale.setScalar(1.9); r.add(inner.root);
+    const body = inner.parts.body;
+    for (let i = 0; i < 5; i++) P(body, 'cone', b, 0.15, 0.5, 0.15, -0.4 + i * 0.2, 0.5, -0.35, -0.5);
+    for (let i = 0; i < 5; i++) P(inner.parts.head, 'cone', M('bone', 0x8a8070), 0.15, 0.4, 0.15, -0.4 + i * 0.2, 0.55, -0.1);
+    P(body, 'box', M(null, 0xff3010, { emissive: 0xff2000 }), 0.3, 0.3, 0.3, 0, 0.05, 0.2);
+    return { root: r, parts: inner.parts, height: 5.0, skin: 0xd8d0b8, pose: 'march' };
+  },
+  banshee() {
+    const r = new THREE.Group(), p = {};
+    const gm = ps1(new THREE.MeshLambertMaterial({ map: TEX.ghost, color: 0xd0a0ff, emissive: 0x5a2a7a, transparent: true, opacity: 0.75, depthWrite: false }));
+    p.body = P(r, 'cone', gm, 1.3, 2.4, 1.3, 0, 1.5, 0, Math.PI);
+    P(r, 'box', gm, 0.6, 0.7, 0.4, 0, 2.9, 0);
+    p.head = P(r, 'box', gm, 0.45, 0.5, 0.45, 0, 3.5, 0);
+    P(p.head, 'box', M(null, 0x000000), 0.25, 0.3, 0.1, -0.22, 0, 0.5); P(p.head, 'box', M(null, 0x000000), 0.25, 0.3, 0.1, 0.22, 0, 0.5); P(p.head, 'box', M(null, 0x000000), 0.35, 0.45, 0.1, 0, -0.35, 0.5);
+    for (let i = 0; i < 5; i++) P(p.head, 'box', M('cloth', 0xd8d8e8), 0.25, 2.2, 0.25, -0.5 + i * 0.25, -0.8, -0.45, 0.2);
+    for (let i = 0; i < 5; i++) P(p.head, 'cone', M('gold'), 0.15, 0.4, 0.15, -0.4 + i * 0.2, 0.7, 0);
+    p.armL = L(r, gm, 0.15, 1.2, 0.15, -0.45, 3.1, 0); p.armR = L(r, gm, 0.15, 1.2, 0.15, 0.45, 3.1, 0);
+    p.armL.rotation.z = -0.8; p.armR.rotation.z = 0.8;
+    return { root: r, parts: p, height: 4.0, skin: 0xd0a0ff, pose: 'float' };
+  },
+  lich() {
+    const r = new THREE.Group(), p = {}, robe = M('robe', 0x9a80b0), b = M('bone');
+    p.body = P(r, 'cone', robe, 1.4, 2.4, 1.4, 0, 1.2, 0);
+    P(r, 'box', robe, 0.9, 0.7, 0.55, 0, 2.5, 0);
+    for (const s of [-1, 1]) { P(r, 'box', M('metal', 0x403848), 0.5, 0.25, 0.6, s * 0.55, 2.85, 0); P(r, 'cone', M('metal', 0x403848), 0.15, 0.6, 0.15, s * 0.7, 3.2, 0, 0, 0, -s * 0.3); }
+    p.head = P(r, 'box', b, 0.45, 0.5, 0.45, 0, 3.2, 0.05);
+    P(p.head, 'box', M(null, 0x40c0ff, { emissive: 0x30a0ff }), 0.25, 0.15, 0.1, -0.22, 0.1, 0.5); P(p.head, 'box', M(null, 0x40c0ff, { emissive: 0x30a0ff }), 0.25, 0.15, 0.1, 0.22, 0.1, 0.5);
+    P(p.head, 'cyl8', M('gold'), 1.2, 0.25, 1.2, 0, 0.55, 0);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; P(p.head, 'cone', M('gold'), 0.18, 0.6, 0.18, Math.cos(a) * 0.48, 0.9, Math.sin(a) * 0.48); }
+    p.armL = L(r, robe, 0.2, 1.0, 0.2, -0.6, 2.75, 0); p.armR = L(r, robe, 0.2, 1.0, 0.2, 0.6, 2.75, 0);
+    P(p.armR, 'cyl', M('wood', 0x504040), 0.1, 3.2, 0.1, 0, -0.4, 0.3); P(p.armR, 'box', b, 0.35, 0.35, 0.35, 0, 1.3, 0.3); P(p.armR, 'oct', glowMat(0x40c0ff), 0.45, 0.45, 0.45, 0, 1.75, 0.3);
+    P(p.armL, 'oct', glowMat(0x80ff80), 0.2, 0.2, 0.2, 0, -1.05, 0);
+    return { root: r, parts: p, height: 4.0, skin: 0xd8d0b8, pose: 'float' };
+  },
+};
+function blobShadow(root, s) { const m = new THREE.Mesh(GEO.flat, SHADOW_MAT); m.scale.set(s, 1, s); m.position.y = 0.025; m.renderOrder = 1; root.add(m); return m; }
+const SHADOW_MAT = new THREE.MeshBasicMaterial({ map: TEX.blob, transparent: true, depthWrite: false, color: 0xffffff, fog: false });
+function enemyModel(type) {
+  const mdl = ENEMY_MODELS[type]();
+  if (!CONFIG.enemies[type].flying) blobShadow(mdl.root, mdl.height * 0.6 + 0.2);
+  return mdl;
+}
+// GPU instancing for regular enemies: every enemy keeps an invisible transform hierarchy,
+// and each mesh "slot" of a type is drawn for all enemies of that type in ONE draw call.
+const INST = {}, INST_CAP = 160;
+const GHOST_INST_MAT = ps1(new THREE.MeshBasicMaterial({ map: TEX.ghost, color: 0xc8fff0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+function instAttach(e) {
+  if (!INST[e.type]) {
+    const tpl = enemyModel(e.type), slots = [];
+    tpl.root.traverse(o => {
+      if (!o.isMesh) return;
+      const ghost = o.material === tpl.ghostMat, shadow = o.material === SHADOW_MAT;
+      const im = new THREE.InstancedMesh(o.geometry, ghost ? GHOST_INST_MAT : o.material, INST_CAP);
+      im.count = 0; im.frustumCulled = false; im.renderOrder = o.renderOrder; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (ghost) im.setColorAt(0, _c.set(0xffffff));
+      scene.add(im); slots.push({ im, ghost, shadow, n: 0 });
+    });
+    INST[e.type] = slots;
+  }
+  e.meshes = []; e.root.traverse(o => { if (o.isMesh) { e.meshes.push(o); o.visible = false; } });
+}
+function partOff(e, part, off) { part.userData.off = off; if (!e.meshes) part.visible = !off; }
+function isOff(o, root) { for (; o && o !== root; o = o.parent) if (o.userData.off) return true; return false; }
+function instUpdate() {
+  for (const k in INST) for (const s of INST[k]) s.n = 0;
+  if (G) {
+    scene.updateMatrixWorld();
+    for (const e of G.enemies) {
+      const slots = INST[e.type]; if (!slots || !e.root.visible || !e.meshes) continue;
+      const ga = e.cfg.ghost ? e.ghostA : 1;
+      for (let k = 0; k < slots.length; k++) {
+        const s = slots[k], m = e.meshes[k];
+        if (s.n >= INST_CAP || isOff(m, e.root)) continue;
+        if (e.cfg.ghost && (s.shadow || (!s.ghost && ga < 0.5))) continue;
+        s.im.setMatrixAt(s.n, m.matrixWorld);
+        if (s.ghost) s.im.setColorAt(s.n, _c.setRGB(0.55 * ga, 0.75 * ga, 0.7 * ga));
+        s.n++;
+      }
+    }
+  }
+  for (const k in INST) for (const s of INST[k]) { s.im.count = s.n; s.im.instanceMatrix.needsUpdate = true; if (s.im.instanceColor) s.im.instanceColor.needsUpdate = true; }
+}
+
+// ============================================================
+// 10. GAME STATE
+// ============================================================
+let G = null;                       // the current run (or attract-mode demo)
+const enemyPool = {};
+let uid = 0;
+function newRun(diffKey, demo = false) {
+  const diff = CONFIG.difficulties[diffKey];
+  return {
+    demo, diffKey, diff, gold: CONFIG.startGold + (save.ranks.startGold || 0) * CONFIG.unlocks.startGold.per, lives: demo ? 99 : diff.lives, maxLives: diff.lives,
+    wave: 0, state: 'build', time: 0, speed: 1, paused: false, hitStop: 0, slowmo: 1, slowmoT: 0,
+    enemies: [], towers: [], projectiles: [], queue: [], spawnT: 0,
+    kills: 0, bossKills: 0, goldEarned: 0, leaked: 0, mods: freshMods(), cards: [], rerolls: CONFIG.baseRerolls + (save.ranks.rerolls || 0),
+    killCount10: 0, vampN: 0, fallen: [], corpseMul: 1, demoT: 0, boss: null,
+  };
+}
+function freshMods() { return { dmg: {}, rate: {}, range: {}, cost: 0, killGold: 0, waveGold: 0, splash: 0, slow: 0, enemySpeed: 0, enemyHp: 0 }; }
+function modOf(table, key) { return (table.all || 0) + (table[key] || 0); }
+
+// ---------- enemies ----------
+function spawnEnemy(type, d = 0, off = null, hpMul = 1) {
+  const cfg = CONFIG.enemies[type];
+  const pool = enemyPool[type] || (enemyPool[type] = []);
+  let e = pool.pop();
+  if (!e) {
+    const mdl = enemyModel(type);
+    e = { type, cfg, root: mdl.root, parts: mdl.parts, height: mdl.height, skin: mdl.skin, pose: mdl.pose, id: 0 };
+    if (!cfg.boss) instAttach(e);
+  }
+  scene.add(e.root); e.root.visible = true; e.ghostA = 0;
+  for (const k in e.parts) partOff(e, e.parts[k], false);
+  const wscale = cfg.boss ? 1 : CONFIG.hpScale(Math.max(1, G.wave));
+  e.maxHp = e.hp = Math.round(cfg.hp * wscale * G.diff.hp * (1 + G.mods.enemyHp) * hpMul);
+  Object.assign(e, { id: ++uid, d, off: off ?? (Math.random() - 0.5) * 0.7, state: 'walk', slowF: 0, slowT: 0, freezeT: 0, stunT: 0, burnDps: 0, burnT: 0, poisonDps: 0, poisonT: 0,
+    drainDps: 0, drainT: 0, revealT: 0, blocker: null, atkCd: 1, anim: Math.random() * 6, riseT: 0.6, deathT: 0, noGold: false, under: false, abilityT: 3, isBoss: !!cfg.boss, phase: 0, invulnT: 0, speedMul: 1, stompT: 0, summonT: undefined, under: false, seen: !cfg.ghost, flashT: 0, scl: cfg.boss ? 1 : 0.92 + Math.random() * 0.16 });
+  e.root.scale.setScalar(e.scl); e.root.rotation.set(0, 0, 0);
+  placeEnemy(e);
+  G.enemies.push(e);
+  if (cfg.boss && !G.demo) bossIntro(e);
+  return e;
+}
+function releaseEnemy(e) {
+  scene.remove(e.root);
+  const i = G.enemies.indexOf(e); if (i >= 0) G.enemies.splice(i, 1);
+  if (e.blocker) { e.blocker.target = null; e.blocker = null; }
+  enemyPool[e.type].push(e);
+}
+function placeEnemy(e) {
+  const p = pathAt(e.d);
+  e.x = p.x - p.dz * e.off; e.z = p.z + p.dx * e.off;
+  e.root.position.set(e.x, 0, e.z);
+  e.root.rotation.y = Math.atan2(p.dx, p.dz);
+}
+function enemySpeed(e) {
+  let s = e.cfg.speed * G.diff.speed * (1 + G.mods.enemySpeed) * (e.speedMul || 1);
+  if (e.slowT > 0) s *= 1 - e.slowF;
+  return s;
+}
+function targetable(e) { return e.state === 'walk' && !e.under && e.riseT <= 0 && (!e.cfg.ghost || e.seen); }
+
+function updateEnemy(e, dt) {
+  const cfg = e.cfg, P_ = e.parts;
+  if (e.state === 'dying') {
+    e.deathT += dt;
+    const k = Math.min(1, e.deathT / 0.35);
+    if (cfg.flying) { e.root.position.y = Math.max(0.05, e.root.position.y - dt * 6); e.root.rotation.z += dt * 10; }
+    else { e.root.rotation.x = -k * Math.PI / 2 * e.fallDir; e.root.position.y = k * 0.12; }
+    const ct = CONFIG.corpseTime * (G.corpseMul || 1);
+    if (e.deathT > ct) e.root.position.y = -(e.deathT - ct) * 0.8;
+    if (e.deathT > ct + 1 || cfg.ghost || cfg.flying && e.deathT > 0.8) releaseEnemy(e);
+    return;
+  }
+  // status timers + damage over time
+  e.slowT -= dt; e.freezeT -= dt; e.stunT -= dt; e.revealT -= dt; e.invulnT -= dt; e.flashT -= dt;
+  if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burnDps * dt, 'fire', { num: false }); if (Math.random() < dt * 10) glow.spawn(e.x, e.root.position.y + e.height * 0.6, e.z, 0, 1.5, 0, 0.1, 0xff7020, 0.4, -1); }
+  if (e.poisonT > 0) { e.poisonT -= dt; hurt(e, e.poisonDps * dt, 'magic', { num: false }); }
+  if (e.drainT > 0) { e.drainT -= dt; if (e.slowT > 0) hurt(e, e.drainDps * dt, 'magic', { num: false }); }
+  if (e.state !== 'walk') return;
+  if (cfg.ghost) {
+    const phase = ((G.time * 0.28 + e.id * 0.37) % 1) < 0.3;  // ghosts flicker into sight now and then
+    e.seen = phase || e.revealT > 0 || !!G.mods.seeGhosts;
+    e.ghostA += ((e.seen ? 1 : 0.12) - e.ghostA) * Math.min(1, dt * 8);
+  }
+  if (e.riseT > 0) { e.riseT -= dt; e.root.position.y = -Math.max(0, e.riseT) * 1.5 * (cfg.flying ? 0 : 1); if (cfg.flying) e.root.position.y = 1.6; return; }
+  if (BOSS_AI[e.type]) BOSS_AI[e.type](e, dt);
+  if (cfg.raise) necroRaise(e, dt);
+  if (e.state !== 'walk') return;
+  const frozen = e.freezeT > 0 || e.stunT > 0;
+  let moving = false;
+  if (!frozen) {
+    if (e.blocker && e.blocker.alive) {
+      e.atkCd -= dt;
+      if (e.atkCd <= 0) { e.atkCd = 1; soldierHit(e.blocker, cfg.atk || 4, e); }
+    } else {
+      e.blocker = null;
+      e.d += enemySpeed(e) * dt * (e.under ? e.burrowMul || 1 : 1); moving = true;
+      if (e.d >= PATH_LEN) { reachGate(e); return; }
+    }
+  }
+  placeEnemy(e);
+  if (e.blocker && e.blocker.alive) e.root.rotation.y = Math.atan2(e.blocker.x - e.x, e.blocker.z - e.z);
+  // animation
+  if (!frozen) e.anim += dt * (moving ? enemySpeed(e) * 6 : 8);
+  const a = e.anim, s = Math.sin(a);
+  switch (e.pose) {
+    case 'zombie': P_.legL.rotation.x = s * 0.4; P_.legR.rotation.x = -s * 0.4; P_.armL.rotation.x = -1.35 + Math.sin(a * 0.5) * 0.15; P_.armR.rotation.x = -1.2 - Math.sin(a * 0.5) * 0.15; e.root.rotation.z = s * 0.06; break;
+    case 'run': P_.legL.rotation.x = s * 0.9; P_.legR.rotation.x = -s * 0.9; P_.armL.rotation.x = -s * 0.9 - 0.4; P_.armR.rotation.x = s * 0.9 - 0.4; e.root.position.y = Math.abs(s) * 0.08; break;
+    case 'march': P_.legL.rotation.x = s * 0.5; P_.legR.rotation.x = -s * 0.5; P_.armL.rotation.x = -s * 0.4; P_.armR.rotation.x = s * 0.4 - (e.blocker ? 0.8 + Math.sin(a * 2) * 0.6 : 0); break;
+    case 'float': e.root.position.y = 0.2 + Math.sin(a * 0.4) * 0.12; if (P_.armL) { P_.armL.rotation.x = -1 + Math.sin(a * 0.5) * 0.2; P_.armR.rotation.x = -1 - Math.sin(a * 0.5) * 0.2; } break;
+    case 'scurry': e.root.position.y = Math.abs(Math.sin(a * 2)) * 0.05; P_.body.rotation.y = Math.sin(a * 2) * 0.2; break;
+    case 'fly': e.root.position.y = 1.5 + Math.sin(a * 0.7) * 0.25; P_.wingL.rotation.z = Math.sin(a * 3) * 0.9; P_.wingR.rotation.z = -Math.sin(a * 3) * 0.9; break;
+  }
+  if (e.under) e.root.position.y = -2;
+  if (e.flashT > 0) e.root.scale.setScalar(e.scl * (1 + e.flashT * 0.6)); else e.root.scale.setScalar(e.scl);
+  if (frozen && e.freezeT > 0 && Math.random() < dt * 6) glow.spawn(e.x, e.height * 0.5, e.z, 0, 0.5, 0, 0.08, 0x80c0ff, 0.5, -0.5);
+}
+function necroRaise(e, dt) {
+  e.abilityT -= dt; if (e.abilityT > 0) return;
+  e.abilityT = e.cfg.raise.every;
+  let n = 0;
+  for (const c of G.enemies) if (c.state === 'dying' && !c.isBoss && !c.cfg.flying && !c.cfg.ghost && c.deathT > 0.4 && Math.hypot(c.x - e.x, c.z - e.z) < e.cfg.raise.radius) { resurrect(c); if (++n >= e.cfg.raise.count) break; }
+  if (n) { Sound.play('raise'); ringFx(e.x, e.z, e.cfg.raise.radius, 0x40ff80, 0.8); }
+}
+function resurrect(c) {
+  c.state = 'walk'; c.hp = c.maxHp = Math.round(c.maxHp * 0.5); c.noGold = true; c.riseT = 0.6; c.deathT = 0; c.root.rotation.set(0, 0, 0); c.root.position.y = -0.8;
+  c.slowT = c.freezeT = c.stunT = c.burnT = c.poisonT = 0;
+  for (const k in c.parts) partOff(c, c.parts[k], false);
+  for (let i = 0; i < 6; i++) glow.spawn(c.x + (Math.random() - 0.5) * 0.5, 0.1, c.z + (Math.random() - 0.5) * 0.5, 0, 1 + Math.random() * 1.5, 0, 0.1, 0x40ff80, 0.8, -1);
+}
+function reachGate(e) {
+  if (!G.demo) {
+    G.lives -= e.cfg.lives; G.leaked++;
+    shake(e.isBoss ? 1 : 0.35); Sound.play('gate'); flashScreen();
+    if (e.isBoss) bossGone(e);
+  }
+  releaseEnemy(e);
+  if (!G.demo && G.lives <= 0) { G.lives = 0; endRun(false); }
+}
+
+// ---------- damage ----------
+function hurt(e, amt, type, o = {}) {
+  if (e.state !== 'walk' || e.under || e.invulnT > 0 || e.riseT > 0.3) return 0;
+  let m = amt * (1 - ((e.cfg.resist && e.cfg.resist[type]) || 0) * (type === 'pierce' && G.mods.ironBolts ? 0 : 1));
+  if (o.bossMul && e.isBoss) m *= o.bossMul;
+  if (o.ghostMul && e.cfg.ghost) m *= o.ghostMul;
+  if (e.cfg.ghost && type === 'fire') m *= 1.25;
+  e.hp -= m;
+  if (o.num !== false && m >= 1) { damageNumber(e.x, e.root.position.y + e.height + 0.1, e.z, Math.round(m), o.crit ? '#ffd040' : (type === 'fire' ? '#ff9a40' : type === 'magic' ? '#c890ff' : '#ffffff')); e.flashT = 0.12; }
+  if (e.isBoss) { onBossHurt(e); }
+  if (G.mods.execute && !e.isBoss && e.hp > 0 && e.hp < e.maxHp * G.mods.execute) e.hp = 0;
+  if (e.hp <= 0) kill(e, o.src);
+  return m;
+}
+function slow(e, f, t) { if (e.isBoss) f *= 0.6; if (f >= e.slowF || e.slowT <= 0) e.slowF = f; e.slowT = Math.max(e.slowT, t); }
+function burn(e, dps, t) { e.burnDps = Math.max(dps, e.burnT > 0 ? e.burnDps : 0); e.burnT = Math.max(e.burnT, t); }
+function splash(x, z, r, dmg, type, o = {}) {
+  let hit = 0;
+  for (const e of G.enemies) {
+    if (e.state !== 'walk' || (e.cfg.flying && !o.air)) continue;
+    const d = Math.hypot(e.x - x, e.z - z); if (d > r) continue;
+    hurt(e, dmg * (d < r * 0.4 ? 1 : 0.7), type, o); hit++;
+  }
+  return hit;
+}
+function kill(e, src) {
+  e.state = 'dying'; e.deathT = 0; e.fallDir = Math.random() < 0.5 ? 1 : -1;
+  if (e.blocker) { e.blocker.target = null; e.blocker = null; }
+  if (G.demo) { spawnGore(e); return; }
+  G.kills++;
+  const g = e.noGold ? 1 : Math.round(e.cfg.gold * G.diff.gold) + (G.mods.killGold || 0);
+  addGold(g, e);
+  if (src) src.kills = (src.kills || 0) + 1;
+  spawnGore(e);
+  onKillMods(e);
+  if (e.isBoss) bossKilled(e);
+}
+function addGold(g, e) {
+  G.gold += g; G.goldEarned += g;
+  if (e) coinFly(e.x, e.root.position.y + 0.5, e.z);
+}
+
+// ---------- gore ----------
+function spawnGore(e) {
+  const x = e.x, y = Math.max(0.3, e.root.position.y + e.height * 0.5), z = e.z, big = e.isBoss ? 3 : e.type === 'giant' ? 2 : e.cfg.swarm ? 0.4 : 1;
+  const r = () => (Math.random() - 0.5);
+  if (e.cfg.gore === 'ecto') {
+    for (let i = 0; i < 14 * big; i++) glow.spawn(x + r() * 0.4, y + r() * 0.6, z + r() * 0.4, r() * 3, 1 + Math.random() * 2, r() * 3, 0.12, 0x80ffd8, 0.9, -0.5);
+    Sound.play('wail'); return;
+  }
+  if (e.cfg.gore === 'flesh') {
+    const n = Math.round(12 * big);
+    for (let i = 0; i < n; i++) gore.spawn(x, y, z, r() * 6, 2 + Math.random() * 5, r() * 6, 0.05 + Math.random() * 0.08, Math.random() < 0.7 ? 0x8a0a0a : 0x5a0505, 1.2 + Math.random());
+    if (!e.cfg.flying) decals.add(x + r() * 0.3, z + r() * 0.3, 0.8 * Math.sqrt(big) + Math.random() * 0.5, Math.random() < 0.5 ? 0x6a0808 : 0x4a0606);
+    Sound.play('squelch');
+  } else {
+    for (let i = 0; i < 6 * big; i++) gore.spawn(x, y, z, r() * 3, 1 + Math.random() * 2, r() * 3, 0.06, 0x6a6458, 0.6, 6);
+    Sound.play('crack');
+  }
+  // bones always fly
+  for (let i = 0; i < 3 * big; i++) gore.spawn(x, y, z, r() * 5, 3 + Math.random() * 4, r() * 5, 0.06, 0xd8d0b8, 2.5 + Math.random(), 14, 0.22, 0.06);
+  // a limb tears off
+  if (!e.cfg.swarm && !e.cfg.flying) {
+    const lk = Math.random() < 0.5 ? 'armL' : 'armR', limb = e.parts[lk];
+    if (limb && !limb.userData.off) {
+      const [w, h, dd] = limb.userData.dims || [0.12, 0.4, 0.12]; partOff(e, limb, true);
+      gore.spawn(x, y + 0.3, z, r() * 5, 4 + Math.random() * 3, r() * 5, w * e.scl, e.skin, 2.8, 14, h * e.scl, dd * e.scl);
+    }
+    if (Math.random() < 0.3 * big && e.parts.head && !e.parts.head.userData.off) {
+      partOff(e, e.parts.head, true); gore.spawn(x, y + 0.5, z, r() * 3, 6, r() * 3, 0.24 * e.scl * big, e.skin, 2.8);
+    }
+  }
+}
+
+// ============================================================
+// 11. TOWERS
+// ============================================================
+const TOWER_KEYS = Object.keys(CONFIG.towers);
+function towerUnlocked(key) { return !CONFIG.towers[key].locked || !!save.unlocked[key]; }
+function towerCost(c) { return Math.max(1, Math.round(c * (1 + G.mods.cost))); }
+function computeStats(t) {
+  const c = CONFIG.towers[t.key];
+  const base = t.level === 3 ? c.paths[t.path] : c.levels[t.level - 1];
+  const s = { ...base }, m = G.mods;
+  const dm = 1 + modOf(m.dmg, t.key);
+  if (s.dmg) s.dmg *= dm; if (s.dps) s.dps *= dm; if (s.cloudDps) s.cloudDps *= dm; if (s.groundDps) s.groundDps *= dm; if (s.drainDps) s.drainDps *= dm;
+  if (s.rate) s.rate *= 1 + modOf(m.rate, t.key);
+  if (s.range) s.range *= Math.max(0.4, 1 + modOf(m.range, t.key));
+  if (s.splash) s.splash *= 1 + m.splash;
+  if (s.slow) s.slow = Math.min(0.85, s.slow + m.slow);
+  if (s.hp) s.hp *= 1 + (m.soldierHp || 0);
+  t.s = s;
+}
+function towerModel(t) {
+  const fn = TOWER_MODELS[t.key];
+  const root = new THREE.Group(), out = fn(root, t.level, t.path);
+  blobShadow(root, 1.6);
+  const stops = new Set([out.head, out.bell].filter(Boolean));
+  bake(root, stops); for (const s of stops) bake(s);
+  return { root, ...out };
+}
+function buildTower(key, plot) {
+  const c = CONFIG.towers[key], cost = towerCost(c.cost);
+  if (G.gold < cost || plot.tower) return null;
+  G.gold -= cost;
+  const t = { key, plot, level: 1, path: null, spent: cost, cd: 0.5, stunT: 0, buildT: 0, kills: 0, aim: 0, id: ++uid };
+  computeStats(t); rebuildTowerModel(t);
+  plot.tower = t; G.towers.push(t);
+  Sound.play('build'); dust(plot.x, plot.z, 14);
+  if (t.key === 'barracks') initBarracks(t);
+  assignLights();
+  return t;
+}
+function rebuildTowerModel(t) {
+  if (t.root) { scene.remove(t.root); disposeBaked(t.root); }
+  const m = towerModel(t); t.root = m.root; t.head = m.head; t.muzzle = m.muzzle || m.head; t.lightY = m.lightY || 1.5; t.glowColor = m.glow || 0xff9040; t.extra = m;
+  t.root.position.set(t.plot.x, 0, t.plot.z); scene.add(t.root);
+}
+function upgradeTower(t, path) {
+  const c = CONFIG.towers[t.key];
+  const cost = towerCost(t.level === 1 ? c.levels[1].cost : c.paths[path].cost);
+  if (G.gold < cost || t.level >= 3) return;
+  G.gold -= cost; t.spent += cost;
+  t.level++; if (t.level === 3) t.path = path;
+  computeStats(t); rebuildTowerModel(t);
+  t.buildT = 0.45; t.pop = 0.4;
+  if (t.key === 'barracks') refreshBarracks(t);
+  Sound.play('upgrade'); sparkle(t.plot.x, t.plot.z, 0xffd060);
+  assignLights();
+}
+function sellTower(t) {
+  const refund = Math.round(t.spent * CONFIG.sellRefund);
+  addGold(refund); coinFly(t.plot.x, 1, t.plot.z); coinFly(t.plot.x, 1.4, t.plot.z);
+  scene.remove(t.root); disposeBaked(t.root); t.plot.tower = null;
+  if (t.soldiers) for (const s of t.soldiers) { scene.remove(s.root); if (s.target) s.target.blocker = null; }
+  if (t.gargs) for (const g of t.gargs) scene.remove(g.mesh);
+  G.towers.splice(G.towers.indexOf(t), 1);
+  Sound.play('sell'); dust(t.plot.x, t.plot.z, 10);
+  assignLights();
+}
+function dust(x, z, n) { for (let i = 0; i < n; i++) gore.spawn(x + (Math.random() - 0.5) * 1.4, 0.1, z + (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.1, 0x5a4a3a, 0.7, 6); }
+function sparkle(x, z, color) { for (let i = 0; i < 18; i++) glow.spawn(x + (Math.random() - 0.5), 0.3 + Math.random() * 2, z + (Math.random() - 0.5), 0, 1.5 + Math.random() * 2, 0, 0.1, color, 0.9, -1); }
+
+// target selection: furthest along the path within range
+function findTarget(t, range, o = {}) {
+  let best = null, bd = -1;
+  const x = t.plot.x, z = t.plot.z;
+  for (const e of G.enemies) {
+    if (!targetable(e) || (e.cfg.flying && o.noAir)) continue;
+    if (o.exclude && o.exclude.includes(e)) continue;
+    const dd = (e.x - x) ** 2 + (e.z - z) ** 2; if (dd > range * range) continue;
+    const score = o.strongest ? e.hp : e.d;
+    if (score > bd) { bd = score; best = e; }
+  }
+  return best;
+}
+function aimAt(t, e, dt, rate = 10) {
+  if (!t.head) return;
+  const want = Math.atan2(e.x - t.plot.x, e.z - t.plot.z);
+  let d = want - t.head.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+  t.head.rotation.y += d * Math.min(1, dt * rate);
+}
+function updateTower(t, dt) {
+  if (t.pop > 0) { t.pop -= dt; t.root.scale.setScalar(1 + Math.sin(t.pop * 20) * t.pop * 0.3); } else t.root.scale.setScalar(1);
+  if (t.buildT < 0.7) {
+    t.buildT += dt; const k = Math.min(1, t.buildT / 0.7);
+    t.root.position.y = -2.4 * (1 - k) ** 3; t.root.rotation.z = Math.sin(k * 30) * (1 - k) * 0.05;
+    if (Math.random() < 0.5) dust(t.plot.x, t.plot.z, 1);
+    if (k < 1) return;
+  }
+  if (t.stunT > 0) { t.stunT -= dt; t.root.rotation.z = Math.sin(G.time * 40) * 0.03; if (Math.random() < dt * 8) glow.spawn(t.plot.x + (Math.random() - 0.5), 2 + Math.random(), t.plot.z + (Math.random() - 0.5), 0, 0.5, 0, 0.1, 0xa060ff, 0.6, -0.5); return; }
+  t.root.rotation.z = 0;
+  t.cd -= dt;
+  TOWER_AI[t.key](t, t.s, dt);
+}
+
+// ---------- projectiles ----------
+const projPool = [];
+function getProj(kind) {
+  let p = projPool.find(o => !o.active && o.kind === kind);
+  if (!p) { p = { kind, mesh: PROJ_MESH[kind]() }; projPool.push(p); }
+  p.active = true; p.mesh.visible = true; scene.add(p.mesh); G.projectiles.push(p); return p;
+}
+const PROJ_MESH = {
+  bolt: () => { const g = new THREE.Group(); P(g, 'box', M('wood'), 0.05, 0.05, 0.5); P(g, 'box', M('metal'), 0.08, 0.08, 0.1, 0, 0, 0.27); return g; },
+  ballista: () => { const g = new THREE.Group(); P(g, 'box', M('wood'), 0.1, 0.1, 1.2); P(g, 'pyr', M('metal'), 0.2, 0.3, 0.2, 0, 0, 0.7, Math.PI / 2); return g; },
+  shell: () => { const g = new THREE.Group(); P(g, 'box', M('bone'), 0.28, 0.28, 0.28); P(g, 'box', M('bone', 0xa09880), 0.18, 0.18, 0.36); return g; },
+};
+function fireBolt(t, e, dmg) {
+  const p = getProj('bolt'), y = t.lightY;
+  Object.assign(p, { x: t.plot.x, y, z: t.plot.z, target: e, dmg, speed: 16, src: t, life: 1.5 });
+  p.mesh.position.set(p.x, y, p.z);
+}
+function fireShell(t, e, s) {
+  const p = getProj('shell');
+  const lead = e.blocker || e.freezeT > 0 || e.stunT > 0 ? 0 : enemySpeed(e) * 0.95;
+  const pa = pathAt(e.d + lead, {}), off = e.off;
+  Object.assign(p, { x0: t.plot.x, y0: t.lightY, z0: t.plot.z, tx: pa.x - pa.dz * off, tz: pa.z + pa.dx * off, t: 0, dur: 0.95, s, src: t });
+}
+function fireBallista(t, e, s) {
+  const p = getProj('ballista'), dx = e.x - t.plot.x, dz = e.z - t.plot.z, l = Math.hypot(dx, dz) || 1;
+  Object.assign(p, { x: t.plot.x, y: t.lightY, z: t.plot.z, dx: dx / l, dz: dz / l, dist: 0, max: s.range + 1.5, dmg: s.dmg, hit: new Set(), src: t });
+  p.mesh.rotation.set(0, Math.atan2(dx, dz), 0);
+}
+function updateProjectiles(dt) {
+  const L = G.projectiles;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const p = L[i]; let done = false;
+    if (p.kind === 'bolt') {
+      const e = p.target, tx = e.x, ty = e.root.position.y + e.height * 0.55, tz = e.z;
+      const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, d = Math.hypot(dx, dy, dz), step = p.speed * dt;
+      p.life -= dt;
+      if (e.state !== 'walk' || p.life <= 0) done = true;
+      else if (d <= step) { hurt(e, p.dmg, 'pierce', { src: p.src }); gore.spawn(tx, ty, tz, 0, 1, 0, 0.05, 0x8a0a0a, 0.4); done = true; afterHit(p.src, e, p.dmg); }
+      else { p.x += dx / d * step; p.y += dy / d * step; p.z += dz / d * step; p.mesh.position.set(p.x, p.y, p.z); p.mesh.lookAt(tx, ty, tz); }
+    } else if (p.kind === 'shell') {
+      p.t += dt; const k = Math.min(1, p.t / p.dur);
+      p.mesh.position.set(p.x0 + (p.tx - p.x0) * k, p.y0 + (0 - p.y0) * k + Math.sin(k * Math.PI) * 3.2, p.z0 + (p.tz - p.z0) * k);
+      p.mesh.rotation.x += dt * 8; p.mesh.rotation.z += dt * 5;
+      if (k >= 1) { shellImpact(p); done = true; }
+    } else if (p.kind === 'ballista') {
+      const step = 22 * dt; p.x += p.dx * step; p.z += p.dz * step; p.dist += step; p.mesh.position.set(p.x, p.y, p.z);
+      for (const e of G.enemies) if (!p.hit.has(e) && targetable(e) && Math.hypot(e.x - p.x, e.z - p.z) < 0.55) { p.hit.add(e); hurt(e, p.dmg, 'pierce', { src: p.src }); gore.spawn(e.x, 0.6, e.z, p.dx * 4, 2, p.dz * 4, 0.07, 0x8a0a0a, 0.8); }
+      if (p.dist > p.max) done = true;
+    }
+    if (done) { p.active = false; p.mesh.visible = false; scene.remove(p.mesh); L.splice(i, 1); }
+  }
+}
+function shellImpact(p) {
+  const s = p.s;
+  splash(p.tx, p.tz, s.splash, s.dmg, 'blast', { src: p.src, bossMul: s.bossMul });
+  Sound.play('boom'); shake(0.12);
+  for (let i = 0; i < 10; i++) glow.spawn(p.tx, 0.2, p.tz, (Math.random() - 0.5) * 5, 2 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.12, s.bossMul ? 0xfff0a0 : 0xff8030, 0.4, 6);
+  dust(p.tx, p.tz, 6); flashLight(p.tx, 0.6, p.tz, s.bossMul ? 0xffe0a0 : 0xff8030);
+  if (s.cloudDps) addZone(p.tx, p.tz, s.cloudR, s.cloudDps, s.cloudDur, 'magic', 0x60c030);
+  if (G.mods.mortarFire) addZone(p.tx, p.tz, s.splash * 0.8, 14, 2.5, 'fire', 0xff5010);
+}
+
+// ============================================================
+// 12. TOWER MODELS + AI (per tower type)
+// ============================================================
+function stoneBase(root, h = 0.5, r = 1.2) { P(root, 'cyl8', M('stone'), r, h, r, 0, h / 2, 0); }
+const TOWER_MODELS = {
+  crossbow(root, lvl, path) {
+    stoneBase(root, 0.4, 1.3);
+    const h = lvl === 1 ? 1.6 : 2.1;
+    for (const [x, z] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) P(root, 'box', M('wood'), 0.14, h, 0.14, x, 0.4 + h / 2, z);
+    P(root, 'box', M('wood'), 1.1, 0.12, 1.1, 0, 0.4 + h, 0);
+    P(root, 'box', M('wood'), 0.9, 0.06, 0.06, 0, 0.4 + h * 0.5, 0.42, 0, 0, 0.6);
+    if (lvl >= 2) { P(root, 'pyr', M('roof'), 1.6, 0.8, 1.6, 0, 0.4 + h + 1.25, 0, 0, Math.PI / 4); for (const [x, z] of [[-0.45, -0.45], [0.45, 0.45], [-0.45, 0.45], [0.45, -0.45]]) P(root, 'box', M('wood'), 0.08, 0.85, 0.08, x, 0.4 + h + 0.45, z); }
+    const head = new THREE.Group(); head.position.y = 0.4 + h + 0.3; root.add(head);
+    if (path === 'B') { P(head, 'box', M('wood'), 0.25, 0.25, 1.3); P(head, 'box', M('metal'), 1.6, 0.1, 0.12, 0, 0, 0.45); P(head, 'box', M('rust'), 0.3, 0.3, 0.3, 0, -0.2, -0.4); }
+    else {
+      const n = path === 'A' ? 3 : 1;
+      for (let i = 0; i < n; i++) { const y = (i - (n - 1) / 2) * 0.18; P(head, 'box', M('wood'), 0.12, 0.1, 0.8, 0, y, 0); P(head, 'box', M('wood', 0xccaa88), 0.9, 0.06, 0.06, 0, y, 0.25); }
+    }
+    return { head, lightY: 0.4 + h + 0.3, glow: 0xffa050 };
+  },
+  mortar(root, lvl, path) {
+    stoneBase(root, 0.5, 1.5);
+    P(root, 'cyl8', M('brick'), 1.2, 0.5, 1.2, 0, 0.75, 0);
+    const head = new THREE.Group(); head.position.y = 1.0; root.add(head);
+    const col = path === 'A' ? 0x90c070 : path === 'B' ? 0xf0e0a0 : 0xffffff, s = lvl === 1 ? 1 : 1.2;
+    const barrel = P(head, 'cyl8', M('bone', col), 0.55 * s, 0.9 * s, 0.55 * s, 0, 0.35, 0.1, 0.5);
+    P(head, 'cyl8', M(null, 0x0a0505), 0.4 * s, 0.05, 0.4 * s, 0, 0.75 * s, 0.32 * s, 0.5);
+    P(head, 'box', M('bone'), 0.25, 0.25, 0.25, -0.4, 0.05, -0.2); P(head, 'box', M('bone'), 0.2, 0.2, 0.2, 0.45, 0.05, -0.1);
+    if (path === 'A') P(head, 'oct', glowMat(0x60ff40), 0.2, 0.2, 0.2, 0, 1.1, 0.4);
+    if (path === 'B') { P(root, 'box', M('gold'), 0.1, 0.8, 0.1, 0.7, 1.2, 0.7); P(root, 'box', M('gold'), 0.4, 0.1, 0.1, 0.7, 1.4, 0.7); }
+    return { head, lightY: 1.6, glow: path === 'A' ? 0x80ff40 : 0xff9040 };
+  },
+  hex(root, lvl, path) {
+    stoneBase(root, 0.3, 1.3);
+    const col = path === 'A' ? 0x70c8ff : path === 'B' ? 0xff3050 : 0xa050ff, h = lvl === 1 ? 2.2 : 2.7;
+    P(root, 'taper', M('stone', 0x8a8494), 0.75, h, 0.75, 0, 0.3 + h / 2, 0, 0, Math.PI / 6);
+    for (let i = 0; i < 3; i++) P(root, 'cyl', glowMat(col), 0.6 - i * 0.07, 0.06, 0.6 - i * 0.07, 0, 0.8 + i * h * 0.25, 0);
+    P(root, 'pyr', M('stone', 0x8a8494), 0.55, 0.5, 0.55, 0, 0.3 + h + 0.25, 0);
+    const head = new THREE.Group(); head.position.y = 0.3 + h + 0.9; root.add(head);
+    P(head, 'oct', glowMat(col), 0.45, 0.7, 0.45);
+    if (lvl >= 2) for (let i = 0; i < 3; i++) P(head, 'box', M('stone'), 0.12, 0.12, 0.12, Math.cos(i * 2.1) * 0.5, 0, Math.sin(i * 2.1) * 0.5);
+    return { head, lightY: 0.3 + h + 0.9, glow: col, spin: true };
+  },
+  pyre(root, lvl, path) {
+    stoneBase(root, 0.4, 1.3);
+    P(root, 'taper', M('brick'), 0.6, 1.0, 0.6, 0, 0.9, 0);
+    const head = new THREE.Group(); head.position.y = 1.45; root.add(head);
+    P(head, 'cone', M('rust'), 0.9, 0.45, 0.9, 0, 0, 0, Math.PI);
+    for (let i = 0; i < 6; i++) P(head, 'box', M('rust'), 0.06, 0.4, 0.06, Math.cos(i) * 0.45, 0.2, Math.sin(i) * 0.45, Math.sin(i) * 0.4, 0, -Math.cos(i) * 0.4);
+    P(head, 'box', M('rust'), 0.15, 0.15, 0.6, 0, 0.05, 0.45);
+    if (lvl >= 2) for (const s of [-1, 1]) P(root, 'box', M('bone'), 0.14, 0.14, 0.14, s * 0.5, 1.2, 0.4);
+    if (path === 'B') { P(root, 'box', M('gold'), 0.08, 1.2, 0.08, 0, 2.4, -0.3); P(root, 'box', M('gold'), 0.5, 0.08, 0.08, 0, 2.7, -0.3); }
+    const col = path === 'A' ? 0xff4010 : path === 'B' ? 0xfff0b0 : 0xff8020;
+    return { head, lightY: 1.6, glow: col, fire: col };
+  },
+  barracks(root, lvl, path) {
+    stoneBase(root, 0.25, 1.5);
+    P(root, 'box', M('brick'), 1.2, 1.0, 1.0, 0, 0.75, 0);
+    P(root, 'pyr', M('roof'), 1.9, 0.9, 1.6, 0, 1.7, 0, 0, Math.PI / 4);
+    P(root, 'box', M(null, 0x060406), 0.4, 0.6, 0.05, 0, 0.55, 0.51);
+    P(root, 'box', M('bone'), 0.25, 0.22, 0.05, 0, 1.05, 0.52);
+    const bc = path === 'A' ? 0x202028 : path === 'B' ? 0x405a20 : 0x6a1a1a;
+    P(root, 'cyl', M('wood'), 0.06, 1.8, 0.06, 0.55, 1.4, 0.4); P(root, 'box', M('cloth', bc), 0.04, 0.6, 0.45, 0.55, 2.0, 0.62);
+    if (lvl >= 2) for (const s of [-1, 1]) P(root, 'box', M('stone'), 0.3, 1.3, 0.3, s * 0.65, 0.9, 0.45);
+    return { head: null, lightY: 1.2, glow: 0xff9040 };
+  },
+  bell(root, lvl, path) {
+    stoneBase(root, 0.3, 1.3);
+    const h = lvl === 1 ? 2 : 2.5;
+    for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) P(root, 'box', M('stone'), 0.2, h, 0.2, x, 0.3 + h / 2, z);
+    P(root, 'pyr', M('roof'), 1.6, 0.9, 1.6, 0, 0.3 + h + 0.45, 0, 0, Math.PI / 4);
+    const pivot = new THREE.Group(); pivot.position.y = 0.3 + h - 0.05; root.add(pivot);
+    const bc = path === 'A' ? 0x6a6a70 : path === 'B' ? 0xe8e0c0 : 0xb08a40;
+    P(pivot, 'cone', M('gold', bc), 0.75, 0.7, 0.75, 0, -0.4, 0); P(pivot, 'box', M('rust'), 0.1, 0.25, 0.1, 0, -0.8, 0);
+    return { head: null, bell: pivot, lightY: 0.3 + h, glow: 0xffd080 };
+  },
+  altar(root, lvl, path) {
+    stoneBase(root, 0.3, 1.4);
+    P(root, 'box', M('stone', 0x7a7070), 1.3, 0.7, 0.8, 0, 0.65, 0);
+    P(root, 'box', M('stone', 0x5a4a4a), 1.45, 0.12, 0.95, 0, 1.06, 0);
+    P(root, 'box', M(null, 0x6a0808), 1.0, 0.03, 0.6, 0, 1.13, 0);
+    for (let i = 0; i < (lvl >= 2 ? 6 : 4); i++) { const a = i / (lvl >= 2 ? 6 : 4) * Math.PI * 2; P(root, 'cone', M('bone'), 0.14, 0.8, 0.14, Math.cos(a) * 0.85, 0.7, Math.sin(a) * 0.85); }
+    const head = new THREE.Group(); head.position.y = 1.9; root.add(head);
+    P(head, 'oct', glowMat(path === 'B' ? 0xff3080 : 0xff1010), path === 'A' ? 0.55 : 0.4, path === 'A' ? 0.55 : 0.4, path === 'A' ? 0.55 : 0.4);
+    return { head, lightY: 1.9, glow: 0xff2020, spin: true };
+  },
+  gargoyle(root, lvl, path) {
+    stoneBase(root, 0.3, 1.3);
+    P(root, 'box', M('stone'), 0.6, 2.4, 0.6, 0, 1.5, 0);
+    P(root, 'box', M('stone'), 1.2, 0.2, 1.2, 0, 2.75, 0);
+    for (const [x, z] of [[-0.5, -0.5], [0.5, 0.5], [0.5, -0.5], [-0.5, 0.5]]) P(root, 'pyr', M('stone'), 0.2, 0.4, 0.2, x, 3.05, z);
+    if (path === 'B') P(root, 'oct', glowMat(0x80ff90), 0.3, 0.3, 0.3, 0, 3.2, 0);
+    return { head: null, lightY: 2.8, glow: 0x9080ff };
+  },
+};
+function gargoyleMesh() {
+  const g = new THREE.Group(), st = M('stone', 0x9a96a0);
+  P(g, 'box', st, 0.22, 0.2, 0.32); P(g, 'box', st, 0.16, 0.16, 0.14, 0, 0.1, 0.2); P(g, 'pyr', st, 0.05, 0.12, 0.05, -0.05, 0.22, 0.2); P(g, 'pyr', st, 0.05, 0.12, 0.05, 0.05, 0.22, 0.2);
+  P(g, 'box', M(null, 0xff3020, { emissive: 0xff2010 }), 0.12, 0.03, 0.02, 0, 0.12, 0.27);
+  const wl = new THREE.Group(); wl.position.x = -0.1; g.add(wl); P(wl, 'box', st, 0.4, 0.03, 0.22, -0.2, 0, 0);
+  const wr = new THREE.Group(); wr.position.x = 0.1; g.add(wr); P(wr, 'box', st, 0.4, 0.03, 0.22, 0.2, 0, 0);
+  bake(g, new Set([wl, wr])); g.userData.w = [wl, wr]; return g;
+}
+const beamPool = [];
+function beamFx(x1, y1, z1, x2, y2, z2, color, w = 0.12) {
+  let b = beamPool.find(o => o.t <= 0);
+  if (!b) { if (beamPool.length > 14) return; b = { mesh: new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), t: 0 }; scene.add(b.mesh); beamPool.push(b); }
+  const l = Math.hypot(x2 - x1, y2 - y1, z2 - z1);
+  b.t = 0.22; b.mesh.visible = true; b.mesh.material.color.setHex(color);
+  b.mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); b.mesh.scale.set(w, w, l); b.mesh.lookAt(x2, y2, z2);
+}
+function updateBeams(dt) { for (const b of beamPool) if (b.t > 0) { b.t -= dt; b.mesh.material.opacity = Math.max(0, b.t / 0.22); b.mesh.scale.x = b.mesh.scale.y = 0.05 + b.t * 0.6; if (b.t <= 0) b.mesh.visible = false; } }
+function inRange(t, r, fn) { const x = t.plot.x, z = t.plot.z; let n = 0; for (const e of G.enemies) if (e.state === 'walk' && !e.under && e.riseT <= 0 && (e.x - x) ** 2 + (e.z - z) ** 2 <= r * r) { n++; if (fn) fn(e); } return n; }
+const TOWER_AI = {
+  crossbow(t, s, dt) {
+    const e = findTarget(t, s.range); if (!e) return;
+    aimAt(t, e, dt, 14);
+    if (t.cd > 0) return;
+    t.cd = 1 / s.rate;
+    if (s.pierce) { fireBallista(t, e, s); Sound.play('ballista'); }
+    else {
+      fireBolt(t, e, s.dmg); Sound.play('twang');
+      if (G.mods.doubleShot) { const e2 = findTarget(t, s.range, { exclude: [e] }); fireBolt(t, e2 || e, s.dmg); }
+    }
+  },
+  mortar(t, s, dt) {
+    const e = findTarget(t, s.range, { noAir: true }); if (!e) return;
+    aimAt(t, e, dt, 5);
+    if (t.cd > 0) return;
+    t.cd = 1 / s.rate; fireShell(t, e, s); Sound.play('thump'); t.pop = 0.15;
+    for (let i = 0; i < 5; i++) gore.spawn(t.plot.x, 1.8, t.plot.z, (Math.random() - 0.5) * 2, 2, (Math.random() - 0.5) * 2, 0.1, 0x8a8478, 0.6, 3);
+  },
+  hex(t, s, dt) {
+    if (t.head) { t.head.rotation.y += dt * 1.5; t.head.position.y = t.lightY + Math.sin(G.time * 2 + t.id) * 0.12; }
+    if (t.cd > 0 || !inRange(t, s.range)) return;
+    t.cd = 1 / s.rate;
+    t.freezeAcc = (t.freezeAcc || 0) + 1 / s.rate;
+    const freeze = s.freezeEvery && t.freezeAcc >= s.freezeEvery; if (freeze) t.freezeAcc = 0;
+    inRange(t, s.range, e => {
+      hurt(e, s.dmg, 'magic', { src: t, num: false }); slow(e, s.slow, s.slowDur);
+      if (s.drainDps) { e.drainDps = Math.max(e.drainT > 0 ? e.drainDps : 0, s.drainDps); e.drainT = s.slowDur; }
+      if (freeze) { e.freezeT = e.isBoss ? 0.35 : s.freezeDur; for (let i = 0; i < 4; i++) glow.spawn(e.x, 0.3 + Math.random() * e.height, e.z, (Math.random() - 0.5) * 2, 1, (Math.random() - 0.5) * 2, 0.1, 0xa0e0ff, 0.6, 2); }
+    });
+    ringFx(t.plot.x, t.plot.z, s.range, freeze ? 0x80d0ff : t.glowColor, 0.6); Sound.play('hex');
+  },
+  pyre(t, s, dt) {
+    if (s.reveal) inRange(t, s.reveal, e => { if (e.cfg.ghost) e.revealT = 0.4; });
+    if (s.reveal && Math.random() < dt * 3) ringFx(t.plot.x, t.plot.z, s.reveal, 0x605020, 1.2);
+    const fc = t.extra.fire;
+    if (Math.random() < dt * 12) glow.spawn(t.plot.x + (Math.random() - 0.5) * 0.4, 1.7, t.plot.z + (Math.random() - 0.5) * 0.4, 0, 1.2, 0, 0.12, fc, 0.5, -1);
+    const e = findTarget(t, s.range); if (!e) return;
+    aimAt(t, e, dt, 8);
+    const a = t.head.rotation.y, fx = Math.sin(a), fz = Math.cos(a);
+    for (let i = 0; i < 3; i++) { const sp = (Math.random() - 0.5) * 0.6, v = 4 + Math.random() * 3; glow.spawn(t.plot.x + fx * 0.6, 1.55, t.plot.z + fz * 0.6, (fx + fz * sp) * v, -0.6 + Math.random() * 0.8, (fz - fx * sp) * v, 0.14, Math.random() < 0.5 ? fc : 0xffd040, 0.45, 0); }
+    Sound.play('fire');
+    t.tick = (t.tick || 0) + dt; if (t.tick < 0.2) return; t.tick -= 0.2;
+    t.numTick = ((t.numTick || 0) + 1) % 3;
+    const cosHalf = Math.cos(s.cone / 2 * Math.PI / 180), r = s.range + 0.4;
+    inRange(t, r, en => {
+      const dx = en.x - t.plot.x, dz = en.z - t.plot.z, l = Math.hypot(dx, dz) || 1;
+      if ((dx * fx + dz * fz) / l < cosHalf && l > 0.8) return;
+      hurt(en, s.dps * 0.2, 'fire', { src: t, ghostMul: s.ghostMul, num: t.numTick === 0 }); burn(en, s.burnDps, s.burnDur);
+    });
+    if (s.groundDps) { t.groundT = (t.groundT || 0) - 0.2; if (t.groundT <= 0) { t.groundT = 0.9; addZone(e.x, e.z, 0.9, s.groundDps, s.groundDur, 'fire', 0xff4010); } }
+  },
+  barracks(t, s, dt) { /* soldiers act in updateSoldiers */ },
+  bell(t, s, dt) {
+    if (t.swing > 0) { t.swing -= dt; t.extra.bell.rotation.z = Math.sin(t.swing * 14) * t.swing * 0.5; }
+    if (t.cd > 0 || !inRange(t, s.range)) return;
+    t.cd = 1 / s.rate; t.swing = 1.2;
+    inRange(t, s.range, e => {
+      hurt(e, s.dmg, 'magic', { src: t }); e.stunT = Math.max(e.stunT, e.isBoss ? s.stun * 0.3 : s.stun);
+      if (s.reveal && e.cfg.ghost) e.revealT = 2.5;
+    });
+    ringFx(t.plot.x, t.plot.z, s.range, 0xffd080, 0.7, 0.3); ringFx(t.plot.x, t.plot.z, s.range * 0.6, 0xffd080, 0.5, 0.3);
+    Sound.play('bell'); shake(0.08);
+  },
+  altar(t, s, dt) {
+    if (t.head) { t.head.rotation.y += dt * 3; t.head.position.y = 1.9 + Math.sin(G.time * 3) * 0.1; }
+    if (t.cd > 0 || G.gold < s.goldCost) return;
+    const e = findTarget(t, s.range, { strongest: true }); if (!e) return;
+    t.cd = 1 / s.rate; G.gold -= s.goldCost;
+    damageNumber(t.plot.x, 2.4, t.plot.z, '-' + s.goldCost + 'g', '#f0c040');
+    const hitList = [e];
+    beamFx(t.plot.x, 1.9, t.plot.z, e.x, e.root.position.y + e.height * 0.5, e.z, 0xff1020, 0.2);
+    hurt(e, s.dmg, 'magic', { src: t, crit: true });
+    let prev = e;
+    for (let i = 0; i < (s.chain || 0); i++) {
+      let nx = null, nd = 2.8;
+      for (const o of G.enemies) if (targetable(o) && !hitList.includes(o)) { const d = Math.hypot(o.x - prev.x, o.z - prev.z); if (d < nd) { nd = d; nx = o; } }
+      if (!nx) break; hitList.push(nx);
+      beamFx(prev.x, prev.root.position.y + 0.5, prev.z, nx.x, nx.root.position.y + 0.5, nx.z, 0xff3080, 0.12);
+      hurt(nx, s.dmg * 0.6, 'magic', { src: t }); prev = nx;
+    }
+    for (let i = 0; i < 8; i++) gore.spawn(e.x, e.root.position.y + e.height * 0.6, e.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.07, 0x9a0a0a, 0.9);
+    Sound.play('zap'); shake(0.1); flashLight(e.x, 1, e.z, 0xff2020);
+  },
+  gargoyle(t, s, dt) {
+    t.gargs = t.gargs || [];
+    while (t.gargs.length < s.count) { const m = gargoyleMesh(); scene.add(m); t.gargs.push({ mesh: m, state: 'perch', cd: Math.random(), k: 0, target: null }); }
+    const n = t.gargs.length;
+    t.gargs.forEach((g, i) => {
+      const a = G.time * 1.2 + i / n * Math.PI * 2, px = t.plot.x + Math.cos(a) * 0.9, pz = t.plot.z + Math.sin(a) * 0.9, py = 3.2 + Math.sin(G.time * 3 + i) * 0.15;
+      const [wl, wr] = g.mesh.userData.w; wl.rotation.z = Math.sin(G.time * 18 + i) * 0.8; wr.rotation.z = -wl.rotation.z;
+      g.cd -= dt;
+      if (g.state === 'perch') {
+        g.mesh.position.set(px, py, pz); g.mesh.rotation.y = a + Math.PI;
+        if (g.cd <= 0) { const taken = t.gargs.filter(o => o !== g && o.target).map(o => o.target); const e = findTarget(t, s.range, { exclude: taken }) || findTarget(t, s.range); if (e) { g.state = 'dive'; g.target = e; g.k = 0; g.fx = px; g.fy = py; g.fz = pz; } }
+      } else if (g.state === 'dive') {
+        const e = g.target; g.k += dt / 0.35;
+        if (e.state !== 'walk') { g.state = 'back'; g.k = 0; g.fx = g.mesh.position.x; g.fy = g.mesh.position.y; g.fz = g.mesh.position.z; g.target = null; return; }
+        const k = Math.min(1, g.k), ty = e.root.position.y + e.height * 0.6;
+        g.mesh.position.set(g.fx + (e.x - g.fx) * k, g.fy + (ty - g.fy) * k + Math.sin(k * Math.PI) * 0.6, g.fz + (e.z - g.fz) * k); g.mesh.lookAt(e.x, ty, e.z);
+        if (k >= 1) {
+          hurt(e, s.dmg, 'melee', { src: t }); if (s.slow) slow(e, s.slow, s.slowDur);
+          gore.spawn(e.x, ty, e.z, (Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3, 0.07, s.slow ? 0x8a8a8a : 0x8a0a0a, 0.6);
+          Sound.play('hit'); g.state = 'back'; g.k = 0; g.fx = e.x; g.fy = ty; g.fz = e.z; g.target = null; g.cd = 1 / s.rate;
+        }
+      } else {
+        g.k += dt / 0.45; const k = Math.min(1, g.k);
+        g.mesh.position.set(g.fx + (px - g.fx) * k, g.fy + (py - g.fy) * k, g.fz + (pz - g.fz) * k);
+        if (k >= 1) g.state = 'perch';
+      }
+    });
+    while (t.gargs.length > s.count) scene.remove(t.gargs.pop().mesh);
+  },
+};
+
+// ---------- barracks soldiers ----------
+function soldierModel(t) {
+  const r = new THREE.Group(), p = {}, ghoul = t.path === 'B', dk = t.path === 'A';
+  const b = ghoul ? M('pale', 0x9ab080) : M('bone'), arm = dk ? M('metal', 0x50505a) : M('rust');
+  p.legL = L(r, b, 0.08, 0.42, 0.08, -0.1, 0.42, 0); p.legR = L(r, b, 0.08, 0.42, 0.08, 0.1, 0.42, 0);
+  p.body = P(r, 'box', ghoul ? b : arm, 0.36, 0.38, 0.22, 0, 0.66, 0, ghoul ? 0.5 : 0);
+  p.head = P(r, 'box', b, 0.22, 0.22, 0.22, 0, ghoul ? 0.85 : 1.0, ghoul ? 0.15 : 0);
+  if (!ghoul) { P(p.head, 'box', arm, 1.15, 0.6, 1.15, 0, 0.3, 0); P(p.head, 'box', M('cloth', dk ? 0x101018 : 0x8a1a1a), 0.2, 0.8, 0.6, 0, 0.7, 0); }
+  p.armL = L(r, b, 0.08, 0.4, 0.08, -0.24, 0.84, 0); p.armR = L(r, b, 0.08, 0.4, 0.08, 0.24, 0.84, 0);
+  if (!ghoul) { P(p.armR, 'box', M('metal'), 0.04, 0.06, 0.7, 0, -0.38, 0.3); P(p.armL, 'box', dk ? M('metal', 0x303038) : M('wood'), 0.08, 0.45, 0.4, -0.04, -0.3, 0.05); }
+  blobShadow(r, 0.6);
+  if (dk) r.scale.setScalar(1.15);
+  return { root: r, parts: p };
+}
+function rallyPoint(t) { const { d } = distToPath(t.plot.x, t.plot.z); const p = pathAt(d, {}); return { x: p.x, z: p.z, d }; }
+function initBarracks(t) {
+  t.rally = rallyPoint(t); t.soldiers = [];
+  for (let i = 0; i < 3; i++) {
+    const m = soldierModel(t), a = i / 3 * Math.PI * 2;
+    const s = { tower: t, i, root: m.root, parts: m.parts, alive: true, hp: t.s.hp, maxHp: t.s.hp, x: t.plot.x, z: t.plot.z, hx: t.rally.x + Math.cos(a) * 0.5, hz: t.rally.z + Math.sin(a) * 0.5, target: null, cd: 0, respawnT: 0, anim: 0 };
+    s.root.position.set(s.x, 0, s.z); scene.add(s.root); t.soldiers.push(s);
+  }
+}
+function refreshBarracks(t) {
+  for (const s of t.soldiers) {
+    const m = soldierModel(t); scene.remove(s.root); s.root = m.root; s.parts = m.parts; s.root.position.set(s.x, 0, s.z); s.root.visible = s.alive; scene.add(s.root);
+    s.maxHp = t.s.hp; if (s.alive) s.hp = s.maxHp;
+  }
+}
+function blockable(e) { return e.state === 'walk' && !e.under && !e.cfg.flying && !e.cfg.ghost && (!e.isBoss || e.type === 'gravedigger') && e.riseT <= 0; }
+function updateSoldiers(dt) {
+  for (const t of G.towers) {
+    if (!t.soldiers || t.buildT < 0.7) continue;
+    const st = t.s, spd = st.fast ? 4 : 2.4;
+    for (const s of t.soldiers) {
+      if (!s.alive) {
+        s.respawnT -= dt;
+        if (s.respawnT <= 0) { s.alive = true; s.hp = s.maxHp; s.x = t.plot.x; s.z = t.plot.z; s.root.visible = true; for (const k in s.parts) s.parts[k].visible = true; s.root.rotation.set(0, 0, 0); }
+        continue;
+      }
+      if (s.target && (!blockable(s.target) || Math.hypot(s.target.x - t.rally.x, s.target.z - t.rally.z) > st.rally + 0.8)) { if (s.target.blocker === s) s.target.blocker = null; s.target = null; }
+      if (!s.target) {
+        let best = null, bd = st.rally, free = false;
+        for (const e of G.enemies) {
+          if (!blockable(e)) continue;
+          const d = Math.hypot(e.x - t.rally.x, e.z - t.rally.z); if (d > st.rally) continue;
+          const isFree = !e.blocker;
+          if ((isFree && !free) || (isFree === free && d < bd)) { best = e; bd = d; free = isFree; }
+        }
+        s.target = best;
+      }
+      let tx = s.hx, tz = s.hz, fighting = false;
+      if (s.target) { tx = s.target.x; tz = s.target.z; }
+      const dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz), stop = s.target ? 0.45 : 0.05;
+      if (d > stop) { const m = Math.min(d - stop, spd * dt); s.x += dx / d * m; s.z += dz / d * m; s.anim += dt * 10; }
+      else if (s.target) {
+        fighting = true;
+        if (!s.target.blocker || !s.target.blocker.alive) s.target.blocker = s;
+        s.cd -= dt;
+        if (s.cd <= 0) {
+          s.cd = 1 / st.rate; const dealt = hurt(s.target, st.dmg, 'melee', { src: t });
+          if (st.lifesteal) s.hp = Math.min(s.maxHp, s.hp + dealt * st.lifesteal);
+          Sound.play('hit'); s.swing = 0.25;
+          if (s.target && s.target.state === 'walk' && Math.random() < 0.5) gore.spawn(s.target.x, 0.6, s.target.z, (Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3, 0.06, 0x8a0a0a, 0.7);
+        }
+      }
+      s.root.position.set(s.x, 0, s.z);
+      if (d > 0.05) s.root.rotation.y = Math.atan2(dx, dz);
+      const sw = Math.sin(s.anim); s.parts.legL.rotation.x = d > stop ? sw * 0.6 : 0; s.parts.legR.rotation.x = d > stop ? -sw * 0.6 : 0;
+      s.swing = Math.max(0, (s.swing || 0) - dt); s.parts.armR.rotation.x = fighting ? -1.2 - s.swing * 6 : -0.2;
+    }
+  }
+}
+function soldierHit(s, dmg, e) {
+  if (!s.alive) return;
+  s.hp -= dmg * (1 - (s.tower.s.armor || 0));
+  gore.spawn(s.x, 0.8, s.z, (Math.random() - 0.5) * 2, 2, (Math.random() - 0.5) * 2, 0.06, 0xd8d0b8, 0.6);
+  if (s.hp <= 0) {
+    s.alive = false; s.respawnT = s.tower.s.respawn; s.root.visible = false;
+    if (s.target && s.target.blocker === s) s.target.blocker = null; s.target = null;
+    for (let i = 0; i < 6; i++) gore.spawn(s.x, 0.6, s.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 0.06, 0xd8d0b8, 1.5, 14, 0.18, 0.06);
+    Sound.play('crack');
+  }
+}
+// ============================================================
+// 12b. BOSSES
+// ============================================================
+function towersNear(x, z, r, fn) { for (const t of G.towers) if (Math.hypot(t.plot.x - x, t.plot.z - z) < r) fn(t); }
+const BOSS_AI = {
+  gravedigger(e, dt) {
+    const b = e.cfg.burrow;
+    if (!e.under) {
+      e.abilityT -= dt;
+      if (e.abilityT <= 0 && e.d < PATH_LEN - 8) {
+        e.under = true; e.burrowMul = b.speedMul; e.underT = b.dur;
+        if (e.blocker) { e.blocker.target = null; e.blocker = null; }
+        dust(e.x, e.z, 18); Sound.play('dig'); shake(0.25);
+      }
+    } else {
+      e.underT -= dt;
+      if (Math.random() < dt * 25) gore.spawn(e.x + (Math.random() - 0.5) * 0.6, 0.05, e.z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.12, 0x4a3a2a, 0.6, 10);
+      if (e.underT <= 0) {
+        e.under = false; e.abilityT = b.every; dust(e.x, e.z, 28); shake(0.45); Sound.play('dig'); Sound.play('boom');
+        decals.add(e.x, e.z, 1.6, 0x2a1e14);
+      }
+    }
+  },
+  colossus(e, dt) {
+    const st = e.cfg.stomp;
+    e.abilityT -= dt;
+    if (e.stompT > 0) { e.stompT -= dt; e.parts.legR.rotation.x = -Math.sin((1 - e.stompT / 0.6) * Math.PI) * 0.9; }
+    if (e.abilityT <= 0) {
+      e.abilityT = st.every; e.stompT = 0.6; e.stompPending = true;
+    }
+    if (e.stompPending && e.stompT <= 0.15) {
+      e.stompPending = false;
+      towersNear(e.x, e.z, st.radius, t => { t.stunT = Math.max(t.stunT, st.dur); });
+      for (const t of G.towers) if (t.soldiers) for (const s of t.soldiers) if (s.alive && Math.hypot(s.x - e.x, s.z - e.z) < st.radius) soldierHit(s, 60, e);
+      ringFx(e.x, e.z, st.radius, 0xb09070, 0.7); ringFx(e.x, e.z, st.radius * 0.6, 0xb09070, 0.5);
+      dust(e.x, e.z, 30); shake(0.9); Sound.play('stomp'); decals.add(e.x, e.z, 2.4, 0x2a2418);
+    }
+  },
+  banshee(e, dt) {
+    const sc = e.cfg.scream, su = e.cfg.summon;
+    e.abilityT -= dt; e.summonT = (e.summonT ?? 6) - dt;
+    if (e.abilityT <= 0) {
+      e.abilityT = sc.every;
+      towersNear(e.x, e.z, sc.radius, t => { t.stunT = Math.max(t.stunT, sc.dur); });
+      for (let i = 0; i < 3; i++) ringFx(e.x, e.z, sc.radius * (0.5 + i * 0.25), 0xc080ff, 0.6 + i * 0.2, 1.5);
+      Sound.play('scream'); shake(0.5);
+    }
+    if (e.summonT <= 0) {
+      e.summonT = su.every;
+      for (let i = 0; i < su.count; i++) { const g = spawnEnemy(su.type, Math.max(0, e.d - 0.4 - i * 0.5)); g.noGold = true; g.revealT = 1.5; }
+      Sound.play('wail'); for (let i = 0; i < 12; i++) glow.spawn(e.x, 2, e.z, (Math.random() - 0.5) * 4, Math.random() * 2, (Math.random() - 0.5) * 4, 0.14, 0xc0a0ff, 1, 0);
+    }
+  },
+  lich(e, dt) {
+    if (e.invulnT > 0) { e.root.rotation.y += dt * 8; if (Math.random() < dt * 30) glow.spawn(e.x + (Math.random() - 0.5) * 2, Math.random() * 4, e.z + (Math.random() - 0.5) * 2, 0, 1, 0, 0.12, 0x40c0ff, 0.6, -1); }
+    if (Math.random() < dt * 6) glow.spawn(e.x + (Math.random() - 0.5), 0.2, e.z + (Math.random() - 0.5), 0, 0.6, 0, 0.1, 0x40c0ff, 1, -0.3);
+  },
+};
+function bossIntro(e) {
+  G.boss = e; G.corpseMul = e.cfg.corpseMul || 1;
+  $('#bosscard .bn').textContent = e.cfg.name; $('#bosscard .bt').textContent = e.cfg.title;
+  $('#banner').classList.remove('show'); $('#bosscard').classList.add('show'); setTimeout(() => $('#bosscard').classList.remove('show'), 3200);
+  $('#bossbar').classList.remove('hidden'); $('#bossbar .bname').textContent = e.cfg.name;
+  $('#bossbar .bbar').querySelectorAll('.pip').forEach(p => p.remove());
+  for (const ph of e.cfg.phases || []) { const pip = document.createElement('div'); pip.className = 'pip'; pip.style.left = ph * 100 + '%'; $('#bossbar .bbar').appendChild(pip); }
+  Sound.play('sting'); Sound.setBoss(true); shake(0.9);
+  G.slowmo = 0.35; G.slowmoT = 1.6;
+  if (e.type === 'lich') banner('THE LAST GRAVE OPENS', 'Every soul you have slain will rise again', 3.5);
+}
+function onBossHurt(e) {
+  const ph = e.cfg.phases;
+  if (ph && e.phase < ph.length && e.hp / e.maxHp < ph[e.phase] && e.hp > 0) { e.phase++; lichPhase(e); }
+}
+function lichPhase(e) {
+  const c = e.cfg;
+  e.hp = Math.max(e.hp, e.maxHp * c.phases[e.phase - 1] - 1);
+  e.invulnT = 2; e.speedMul = c.phaseSpeed[e.phase];
+  if (e.blocker) { e.blocker.target = null; e.blocker = null; }
+  for (let i = 0; i < 20; i++) glow.spawn(e.x, Math.random() * 4, e.z, (Math.random() - 0.5) * 6, Math.random() * 3, (Math.random() - 0.5) * 6, 0.15, 0x40c0ff, 0.8, 0);
+  e.d = clamp(e.d + c.teleport[0] + Math.random() * (c.teleport[1] - c.teleport[0]), 4, PATH_LEN - 12); placeEnemy(e);
+  for (let i = 0; i < 20; i++) glow.spawn(e.x, Math.random() * 4, e.z, (Math.random() - 0.5) * 6, Math.random() * 3, (Math.random() - 0.5) * 6, 0.15, 0x40c0ff, 0.8, 0);
+  // the Lich raises every corpse on the field, then the fallen of this run around him
+  let n = 0;
+  for (const c2 of G.enemies) if (c2.state === 'dying' && !c2.isBoss && !c2.cfg.flying && !c2.cfg.ghost) { resurrect(c2); n++; }
+  const fallen = G.fallen.splice(0, Math.max(0, 10 - n));
+  fallen.forEach((type, i) => { const r = spawnEnemy(type, Math.max(0, e.d - 1 - i * 0.4), null, 0.5); r.noGold = true; });
+  for (const [type, count] of c.phaseSummon) for (let i = 0; i < count * e.phase / 2; i++) { const r = spawnEnemy(type, Math.max(0, e.d - 2 - i * 0.6)); r.noGold = true; }
+  ringFx(e.x, e.z, 6, 0x40c0ff, 1.2); ringFx(e.x, e.z, 4, 0x80ff80, 0.9);
+  Sound.play('teleport'); Sound.play('raise'); Sound.play('sting'); shake(1); G.slowmo = 0.4; G.slowmoT = 1;
+  banner(e.phase === 1 ? 'PHASE II' : 'FINAL PHASE', e.phase === 1 ? 'The Lich King tears open the earth' : 'Death itself marches on your gate', 2.6);
+}
+function bossKilled(e) {
+  G.bossKills++; G.hitStop = 0.5; shake(1.4); G.slowmo = 0.3; G.slowmoT = 1.2;
+  for (let i = 0; i < 3; i++) spawnGore(e);
+  for (let i = 0; i < 30; i++) glow.spawn(e.x, 1 + Math.random() * 3, e.z, (Math.random() - 0.5) * 8, Math.random() * 6, (Math.random() - 0.5) * 8, 0.18, 0xffd080, 1.2, 4);
+  Sound.play('boom'); Sound.play('stomp'); flashLight(e.x, 2, e.z, 0xffffff);
+  banner(e.cfg.name.replace(/^THE /, '') + ' FALLS', `+${e.cfg.gold} gold`, 2.6);
+  bossGone(e);
+  if (e.type === 'lich') {  // his army crumbles with him
+    for (const o of [...G.enemies]) if (o !== e && o.state === 'walk') { o.noGold = true; kill(o); }
+  }
+}
+function bossGone(e) {
+  if (G.boss !== e) return;
+  G.boss = null; G.corpseMul = 1; $('#bossbar').classList.add('hidden'); Sound.setBoss(false);
+}
+function onKillMods(e) {
+  const m = G.mods;
+  if (!e.isBoss && !e.noGold) { G.fallen.push(e.type); if (G.fallen.length > 30) G.fallen.shift(); }
+  if (m.every10 && ++G.killCount10 % 10 === 0) {
+    const dmg = 30 + G.wave * 8;
+    splash(e.x, e.z, 1.9, dmg, 'blast', { air: true });
+    for (let i = 0; i < 24; i++) glow.spawn(e.x, 0.5, e.z, (Math.random() - 0.5) * 8, 2 + Math.random() * 4, (Math.random() - 0.5) * 8, 0.16, Math.random() < 0.5 ? 0xff6020 : 0xffe060, 0.6, 8);
+    ringFx(e.x, e.z, 1.9, 0xff8030, 0.5); Sound.play('boom'); shake(0.3); flashLight(e.x, 1, e.z, 0xff8030);
+  }
+  if (m.vampGate && ++G.vampN % 30 === 0) { G.lives++; damageNumber(PATH[PATH.length - 1].x, 3, PATH[PATH.length - 1].z, '+1 ♥', '#ff5a4a'); }
+}
+function afterHit(t, e, dmg) {
+  if (!G.mods.chain || Math.random() > G.mods.chain) return;
+  let prev = e; const hit = [e];
+  for (let i = 0; i < 2; i++) {
+    let nx = null, nd = 2.5;
+    for (const o of G.enemies) if (targetable(o) && !hit.includes(o)) { const d = Math.hypot(o.x - prev.x, o.z - prev.z); if (d < nd) { nd = d; nx = o; } }
+    if (!nx) break; hit.push(nx);
+    beamFx(prev.x, prev.root.position.y + 0.6, prev.z, nx.x, nx.root.position.y + 0.6, nx.z, 0x80c0ff, 0.08);
+    hurt(nx, dmg * 0.6, 'magic', { src: t }); prev = nx;
+  }
+  Sound.play('zap');
+}
+
+// ============================================================
+// 13. WAVES
+// ============================================================
+function startWave() {
+  if (G.state !== 'build') return;
+  G.wave++; G.state = 'wave'; G.spawnT = 0; G.queue = [];
+  const w = CONFIG.waves[G.wave - 1];
+  for (const [type, count, gap, delay] of w.groups) {
+    const sw = CONFIG.enemies[type].swarm || 1;
+    for (let i = 0; i < count; i++) for (let j = 0; j < sw; j++) G.queue.push({ t: delay + i * gap + j * 0.18, type, off: sw > 1 ? (j / (sw - 1) - 0.5) * 0.9 : null });
+  }
+  G.queue.sort((a, b) => a.t - b.t);
+  banner(`WAVE ${G.wave}`, w.name);
+  Sound.play('bell');
+  closePanel(); refreshHud(true);
+}
+function updateWave(dt) {
+  if (G.state !== 'wave') return;
+  G.spawnT += dt;
+  while (G.queue.length && G.queue[0].t <= G.spawnT) { const q = G.queue.shift(); spawnEnemy(q.type, 0, q.off); }
+  if (!G.queue.length && !G.enemies.some(e => e.state === 'walk')) waveCleared();
+}
+function waveCleared() {
+  const bonus = Math.round(CONFIG.waveBonus(G.wave) * (1 + (G.mods.waveGold || 0)));
+  G.gold += bonus; G.goldEarned += bonus;
+  if (G.wave >= CONFIG.waves.length) { endRun(true); return; }
+  G.state = 'build';
+  banner('WAVE CLEARED', `+${bonus} gold`, 1.8);
+  refreshHud(true);
+  setTimeout(() => { if (G && !G.ended) showCards(); }, 900);
+}
+
+// ============================================================
+// 14. CARDS — draw 3 weighted by rarity, pick 1
+// ============================================================
+let cardHand = [];
+function drawCards() {
+  const taken = id => G.cards.filter(c => c === id).length;
+  const pool = CARDS.filter(c => !c.max || taken(c.id) < c.max), hand = [];
+  while (hand.length < 3 && pool.length) {
+    const W = CONFIG.cardWeights, total = pool.reduce((s, c) => s + W[c.r], 0);
+    let r = Math.random() * total, i = 0;
+    while ((r -= W[pool[i].r]) > 0) i++;
+    hand.push(pool.splice(i, 1)[0]);
+  }
+  return hand;
+}
+function showCards() {
+  cardHand = drawCards();
+  $('#cardsTitle').textContent = `WAVE ${G.wave} SURVIVED — CHOOSE A BOON`;
+  $('#cards').innerHTML = cardHand.map((c, i) => `<button class="card ${c.r}" data-i="${i}"><span class="cr">${c.r}</span><span class="cn">${c.name}</span><span class="ct">${c.text}</span></button>`).join('');
+  $('#bReroll').textContent = `REROLL (${G.rerolls})`; $('#bReroll').disabled = G.rerolls <= 0;
+  closePanel(); showScreen('#scrCards'); Sound.play('card');
+  setTimeout(() => { const b = $('#cards button'); if (b && matchMedia('(pointer:fine)').matches) b.focus(); }, 50);
+}
+function pickCard(c) {
+  G.paused = false;
+  G.cards.push(c.id); c.apply(G.mods, G);
+  for (const t of G.towers) { computeStats(t); if (t.soldiers) for (const s of t.soldiers) { s.maxHp = t.s.hp; if (s.alive) s.hp = s.maxHp; } }
+  showScreen(null); Sound.play('upgrade'); refreshHud(true);
+  banner(c.name.toUpperCase(), c.text, 2);
+}
+document.querySelector('#cards').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && cardHand[b.dataset.i]) pickCard(cardHand[b.dataset.i]); });
+document.querySelector('#bReroll').onclick = () => { if (G.rerolls <= 0) return; G.rerolls--; Sound.play('click'); showCards(); };
+
+// ============================================================
+// 15. CAMERA + INPUT (mouse, touch, keyboard)
+// ============================================================
+const cam = { tx: 0, tz: 0.5, dist: 22, yaw: 0.35, baseYaw: 0.35, pitch: 0.95, shake: 0, orbit: false };
+function fitCamera() {
+  const portrait = innerWidth < innerHeight;
+  cam.baseYaw = portrait ? Math.PI / 2 + 0.12 : 0.35; cam.yaw = cam.baseYaw;
+  cam.dist = portrait ? 38 : innerWidth / innerHeight < 1.4 ? 25 : 21.5; cam.tx = 0.5; cam.tz = 0.5;
+}
+function updateCamera(dt, time) {
+  if (cam.orbit) cam.yaw = cam.baseYaw + Math.sin(time * 0.07) * 0.6;
+  const cp = Math.cos(cam.pitch) * cam.dist;
+  let sx = 0, sy = 0;
+  if (cam.shake > 0 && save.settings.shake) { sx = (Math.random() - 0.5) * cam.shake; sy = (Math.random() - 0.5) * cam.shake; }
+  cam.shake = Math.max(0, cam.shake - dt * 2.2);
+  camera.position.set(cam.tx + Math.sin(cam.yaw) * cp + sx, Math.sin(cam.pitch) * cam.dist + sy, cam.tz + Math.cos(cam.yaw) * cp);
+  camera.lookAt(cam.tx + sx * 0.5, 0, cam.tz);
+}
+function shake(a) { cam.shake = Math.min(1.4, Math.max(cam.shake, a)); }
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _hit = new THREE.Vector3();
+function groundAt(cx, cy, y = 0) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  _plane.constant = -y; return ray.ray.intersectPlane(_plane, _hit) ? { x: _hit.x, z: _hit.z } : null;
+}
+const pointers = new Map(); let drag = null;
+canvas.addEventListener('pointerdown', ev => {
+  Sound.init(); try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic or stale pointer */ }
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY, btn: ev.button });
+  drag = { moved: false, rotate: ev.button === 2 || ev.shiftKey };
+});
+canvas.addEventListener('pointermove', ev => {
+  const p = pointers.get(ev.pointerId);
+  if (!p) { hover(ev.clientX, ev.clientY); return; }
+  const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+  if (Math.hypot(ev.clientX - p.sx, ev.clientY - p.sy) > 8) drag.moved = true;
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const before = Math.hypot(a.x - b.x, a.y - b.y);
+    p.x = ev.clientX; p.y = ev.clientY;
+    const after = Math.hypot(a.x - b.x, a.y - b.y);
+    if (before > 0) cam.dist = clamp(cam.dist * before / after, 10, 46);
+    pan(dx / 2, dy / 2); drag.moved = true; return;
+  }
+  p.x = ev.clientX; p.y = ev.clientY;
+  if (!drag.moved) return;
+  if (drag.rotate) cam.yaw = clamp(cam.yaw - dx * 0.006, cam.baseYaw - 0.7, cam.baseYaw + 0.7);
+  else pan(dx, dy);
+});
+function endPointer(ev) {
+  const p = pointers.get(ev.pointerId); if (!p) return;
+  pointers.delete(ev.pointerId);
+  if (pointers.size === 0 && drag && !drag.moved && p.btn !== 2) tap(ev.clientX, ev.clientY);
+  if (pointers.size === 0) drag = null;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', ev => { pointers.delete(ev.pointerId); if (!pointers.size) drag = null; });
+canvas.addEventListener('contextmenu', ev => ev.preventDefault());
+canvas.addEventListener('wheel', ev => { ev.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(ev.deltaY) * 0.1), 10, 46); }, { passive: false });
+function pan(dx, dy) {
+  const k = cam.dist * 0.0018 * (900 / Math.max(500, Math.min(innerWidth, innerHeight * 1.6)));
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+  cam.tx = clamp(cam.tx - (dx * c + dy * s) * k, -11, 11);
+  cam.tz = clamp(cam.tz - (-dx * s + dy * c) * k, -8, 8);
+}
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+const keys = new Set();
+window.addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT') return;
+  keys.add(ev.key.toLowerCase());
+  if (!G || G.demo) return;
+  const k = ev.key.toLowerCase();
+  if (k === 'escape') { if (!$('#panel').classList.contains('hidden')) closePanel(); else togglePause(); }
+  else if (k === ' ' || k === 'p') { ev.preventDefault(); togglePause(); }
+  else if (k === 'f') cycleSpeed();
+  else if (k === 'm') toggleMute();
+  else if (k === 'enter' && G.state === 'build' && screenOpen() === null) startWave();
+});
+window.addEventListener('keyup', ev => keys.delete(ev.key.toLowerCase()));
+function keyCamera(dt) {
+  if (keys.has('q')) cam.yaw = clamp(cam.yaw + dt * 1.2, cam.baseYaw - 0.7, cam.baseYaw + 0.7);
+  if (keys.has('e')) cam.yaw = clamp(cam.yaw - dt * 1.2, cam.baseYaw - 0.7, cam.baseYaw + 0.7);
+  const v = 500 * dt;
+  if (keys.has('w') || keys.has('arrowup')) pan(0, v); if (keys.has('s') || keys.has('arrowdown')) pan(0, -v);
+  if (keys.has('a') || keys.has('arrowleft')) pan(v, 0); if (keys.has('d') || keys.has('arrowright')) pan(-v, 0);
+}
+
+// picking plots / towers
+const plots = CONFIG.plots.map(([x, z], i) => ({ x, z, i, tower: null }));
+function pickPlot(cx, cy) {
+  let best = null, bd = 1.15;
+  for (const y of [0, 1.2]) {
+    const g = groundAt(cx, cy, y); if (!g) continue;
+    for (const p of plots) { const d = Math.hypot(p.x - g.x, p.z - g.z); if (d < bd) { bd = d; best = p; } }
+  }
+  return best;
+}
+let selected = null;   // selected plot
+function tap(cx, cy) {
+  if (!G || G.demo || G.paused || G.ended) return;
+  const p = pickPlot(cx, cy);
+  if (!p) { closePanel(); return; }
+  Sound.play('click');
+  selected = p; openPanel();
+}
+function hover(cx, cy) {
+  if (!G || G.demo) return;
+  const p = pickPlot(cx, cy); canvas.style.cursor = p ? 'pointer' : 'default';
+}
+
+// ============================================================
+// 16. UI — HUD, panels, banners, floating numbers, screens
+// ============================================================
+const $ = s => document.querySelector(s);
+const SCREENS = ['#scrTitle', '#scrPause', '#scrCards', '#scrEnd', '#scrCrypt', '#scrSettings'];
+function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id); }
+function screenOpen() { return SCREENS.find(s => !$(s).classList.contains('hidden')) || null; }
+let hudCache = {};
+function refreshHud(force) {
+  if (!G || G.demo) return;
+  const set = (id, v) => { if (force || hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
+  set('#sLives', G.lives); set('#sGold', G.gold); set('#sWave', G.wave);
+  const canStart = G.state === 'build' && G.wave < CONFIG.waves.length;
+  $('#bStart').classList.toggle('hidden', !canStart);
+  if (canStart) {
+    $('#bStart').textContent = `RAISE WAVE ${G.wave + 1}`;
+    const w = CONFIG.waves[G.wave], counts = {};
+    for (const [t, c] of w.groups) counts[t] = (counts[t] || 0) + c * (CONFIG.enemies[t].swarm || 1);
+    $('#nextInfo').textContent = `NEXT: ${w.name} — ` + Object.entries(counts).map(([t, c]) => `${CONFIG.enemies[t].name} x${c}`).join(', ');
+    $('#nextInfo').classList.remove('hidden');
+  } else $('#nextInfo').classList.add('hidden');
+  if (!$('#panel').classList.contains('hidden') && force) openPanel(true);
+}
+// ---- tower icons rendered from the real models ----
+const ICONS = {};
+function makeIcons() {
+  const size = 48, irt = new THREE.WebGLRenderTarget(size, size), icam = new THREE.PerspectiveCamera(35, 1, 0.1, 50), isc = new THREE.Scene();
+  isc.add(new THREE.HemisphereLight(0xe0d8f0, 0x605040, 3.2)); const dl = new THREE.DirectionalLight(0xfff0d0, 2.5); dl.position.set(3, 5, 4); isc.add(dl);
+  const buf = new Uint8Array(size * size * 4), c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), img = g.createImageData(size, size);
+  const old = PSU.uJitter.value; PSU.uJitter.value = 0;
+  for (const key of TOWER_KEYS) {
+    const root = new THREE.Group(); TOWER_MODELS[key](root, 2, null); isc.add(root);
+    icam.position.set(3.1, 3.3, 4.0); icam.lookAt(0, 1.35, 0);
+    renderer.setRenderTarget(irt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(isc, icam);
+    renderer.readRenderTargetPixels(irt, 0, 0, size, size, buf);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size * 4; x++) img.data[y * size * 4 + x] = buf[(size - 1 - y) * size * 4 + x];
+    g.putImageData(img, 0, 0); ICONS[key] = c.toDataURL(); isc.remove(root);
+  }
+  PSU.uJitter.value = old; renderer.setRenderTarget(null); renderer.setClearColor(FOG_COLOR, 1);
+}
+// ---- build menu / tower panel ----
+let pendingBuild = null;
+const rangeRing = new THREE.Mesh(GEO.ringFlat, new THREE.MeshBasicMaterial({ color: 0xd0c0ff, transparent: true, opacity: 0.7, depthWrite: false, fog: false }));
+const rangeFill = new THREE.Mesh(GEO.discFlat, new THREE.MeshBasicMaterial({ color: 0x8060c0, transparent: true, opacity: 0.12, depthWrite: false, fog: false }));
+rangeRing.position.y = 0.07; rangeFill.position.y = 0.065; rangeRing.visible = rangeFill.visible = false; scene.add(rangeRing, rangeFill);
+function showRange(x, z, r) { rangeRing.visible = rangeFill.visible = !!r; if (!r) return; rangeRing.position.x = rangeFill.position.x = x; rangeRing.position.z = rangeFill.position.z = z; rangeRing.scale.set(r, 1, r); rangeFill.scale.set(r, 1, r); }
+const selMarker = new THREE.Mesh(GEO.ringFlat, new THREE.MeshBasicMaterial({ color: 0xf0c040, transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
+selMarker.visible = false; selMarker.position.y = 0.2; scene.add(selMarker);
+function statLine(key, s) {
+  const out = [];
+  if (s.dmg) out.push(`DMG ${Math.round(s.dmg)}`); if (s.dps) out.push(`DPS ${Math.round(s.dps)}`);
+  if (s.rate) out.push(`${s.rate.toFixed(1)}/s`); if (s.range) out.push(`RNG ${s.range.toFixed(1)}`);
+  if (s.splash) out.push(`AOE ${s.splash.toFixed(1)}`); if (s.slow) out.push(`SLOW ${Math.round(s.slow * 100)}%`);
+  if (s.hp) out.push(`${s.count}x ${Math.round(s.hp)}HP`); if (s.count && !s.hp) out.push(`${s.count} gargoyles`);
+  return out.join(' · ');
+}
+function openPanel(refresh) {
+  const p = selected; if (!p) return;
+  const el = $('#panel'); el.classList.remove('hidden');
+  selMarker.visible = true; selMarker.position.x = p.x; selMarker.position.z = p.z; selMarker.scale.set(0.8, 1, 0.8);
+  if (!p.tower) {
+    if (!refresh) pendingBuild = null;
+    const keysAvail = TOWER_KEYS.filter(towerUnlocked);
+    el.innerHTML = `<div class="ptitle"><span class="px" style="font-size:.6em">RAISE A TOWER</span><button data-a="close">✕</button></div>
+      <div class="row">${keysAvail.map(k => { const c = CONFIG.towers[k], cost = towerCost(c.cost);
+        return `<button class="tbtn ${pendingBuild === k ? 'sel' : ''}" data-b="${k}" ${G.gold < cost ? 'disabled' : ''} aria-label="${c.name}, ${cost} gold"><img src="${ICONS[k] || ''}" alt=""><small>${c.short}</small><small class="gold">${cost}</small></button>`; }).join('')}</div>
+      <div class="info">${pendingBuild ? `<b>${CONFIG.towers[pendingBuild].name}</b> — ${CONFIG.towers[pendingBuild].blurb}<br><span class="dim">${statLine(pendingBuild, CONFIG.towers[pendingBuild].levels[0])}</span> <span class="gold">· tap again to build</span>` : '<span class="dim">Choose a tower. Tap it again to build.</span>'}</div>`;
+    showRange(p.x, p.z, pendingBuild ? CONFIG.towers[pendingBuild].levels[0].range || CONFIG.towers[pendingBuild].levels[0].rally : 0);
+  } else {
+    const t = p.tower, c = CONFIG.towers[t.key], name = t.level === 3 ? c.paths[t.path].name : c.name;
+    let up = '';
+    if (t.level === 1) { const cost = towerCost(c.levels[1].cost); up = `<button data-u="L2" ${G.gold < cost ? 'disabled' : ''}>UPGRADE <span class="gold">${cost}</span></button>`; }
+    else if (t.level === 2) up = `<div class="paths">${['A', 'B'].map(k => { const pp = c.paths[k], cost = towerCost(pp.cost); return `<button data-u="${k}" ${G.gold < cost ? 'disabled' : ''}><b>${pp.name}</b> <span class="gold">${cost}</span><br><small class="dim">${pp.blurb}</small></button>`; }).join('')}</div>`;
+    else up = `<div class="dim">Fully ascended. The other path is sealed.</div>`;
+    el.innerHTML = `<div class="ptitle"><span class="px" style="font-size:.6em">${name.toUpperCase()} <span class="dim">LV${t.level}</span></span><button data-a="close">✕</button></div>
+      <div class="info"><span class="dim">${statLine(t.key, t.s)} · kills ${t.kills}</span></div>
+      ${up}<div style="margin-top:.4em;display:flex;justify-content:flex-end"><button data-a="sell">SELL <span class="gold">+${Math.round(t.spent * CONFIG.sellRefund)}</span></button></div>`;
+    showRange(p.x, p.z, t.s.range || t.s.rally);
+  }
+}
+function closePanel() { $('#panel').classList.add('hidden'); selected = null; pendingBuild = null; showRange(0, 0, 0); selMarker.visible = false; }
+$('#panel').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || !selected) return;
+  Sound.init();
+  if (b.dataset.a === 'close') { closePanel(); return; }
+  if (b.dataset.a === 'sell') { sellTower(selected.tower); closePanel(); return; }
+  if (b.dataset.b) {
+    if (pendingBuild === b.dataset.b) { const t = buildTower(b.dataset.b, selected); if (t) { pendingBuild = null; openPanel(); } }
+    else { pendingBuild = b.dataset.b; Sound.play('click'); openPanel(true); }
+    return;
+  }
+  if (b.dataset.u) { upgradeTower(selected.tower, b.dataset.u === 'L2' ? null : b.dataset.u); openPanel(); }
+});
+$('#panel').addEventListener('pointerover', ev => { const b = ev.target.closest('button'); if (b && b.dataset.b && selected && !selected.tower) showRange(selected.x, selected.z, CONFIG.towers[b.dataset.b].levels[0].range || CONFIG.towers[b.dataset.b].levels[0].rally); });
+
+// ---- banners ----
+let bannerTimer = 0;
+function banner(top, sub, dur = 2.6) {
+  $('#banner .w').textContent = top; $('#banner .n').textContent = sub || '';
+  $('#banner').classList.add('show'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $('#banner').classList.remove('show'), dur * 1000);
+}
+function flashScreen() { const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = 0.8; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
+// ---- floating damage numbers + coins (pooled DOM) ----
+const fxLayer = $('#fx'), dnPool = [], coinPool = [];
+for (let i = 0; i < 36; i++) { const d = document.createElement('div'); d.className = 'dn'; d.style.display = 'none'; fxLayer.appendChild(d); dnPool.push({ el: d, t: 0 }); }
+for (let i = 0; i < 18; i++) { const d = document.createElement('div'); d.className = 'coin'; d.style.display = 'none'; fxLayer.appendChild(d); coinPool.push({ el: d, t: 0 }); }
+function toScreen(x, y, z) { _v3.set(x, y, z).project(camera); return { x: (_v3.x + 1) / 2 * innerWidth, y: (1 - _v3.y) / 2 * innerHeight, ok: _v3.z < 1 }; }
+function damageNumber(x, y, z, n, color) {
+  const d = dnPool.find(o => o.t <= 0); if (!d) return;
+  d.t = 0.8; d.x = x + (Math.random() - 0.5) * 0.3; d.y = y; d.z = z; d.el.textContent = n; d.el.style.color = color; d.el.style.display = 'block';
+}
+function coinFly(x, y, z) {
+  const c = coinPool.find(o => o.t <= 0); if (!c) return;
+  const s = toScreen(x, y, z), r = $('#sGold').getBoundingClientRect();
+  Object.assign(c, { t: 0.65, max: 0.65, sx: s.x, sy: s.y, ex: r.left + r.width / 2, ey: r.top + r.height / 2 }); c.el.style.display = 'block';
+}
+function updateFloaters(dt) {
+  for (const d of dnPool) if (d.t > 0) {
+    d.t -= dt; if (d.t <= 0) { d.el.style.display = 'none'; continue; }
+    const s = toScreen(d.x, d.y + (0.8 - d.t) * 1.2, d.z);
+    d.el.style.transform = `translate(${s.x | 0}px,${s.y | 0}px) translate(-50%,-50%)`; d.el.style.opacity = Math.min(1, d.t * 4);
+  }
+  for (const c of coinPool) if (c.t > 0) {
+    c.t -= dt; const k = 1 - Math.max(0, c.t) / c.max;
+    if (c.t <= 0) { c.el.style.display = 'none'; Sound.play('coin'); const g = $('#sGold'); g.style.color = '#fff'; setTimeout(() => g.style.color = '', 80); continue; }
+    const x = c.sx + (c.ex - c.sx) * k * k, y = c.sy + (c.ey - c.sy) * k - Math.sin(k * Math.PI) * 60;
+    c.el.style.transform = `translate(${x | 0}px,${y | 0}px) rotate(${k * 360 | 0}deg)`;
+  }
+}
+
+// ---- HUD buttons ----
+function cycleSpeed() { if (!G) return; G.speed = G.speed >= 3 ? 1 : G.speed + 1; $('#bSpeed').textContent = G.speed + 'x'; Sound.play('click'); }
+function togglePause(force) {
+  if (!G || G.demo || G.ended) return;
+  const open = screenOpen();
+  if (open && open !== '#scrPause' && open !== '#scrSettings') return;
+  G.paused = force ?? !G.paused; showScreen(G.paused ? '#scrPause' : null); Sound.play('click');
+}
+function toggleMute() { save.settings.muted = !save.settings.muted; writeSave(); Sound.init(); Sound.applyVolume(); $('#bMute').textContent = save.settings.muted ? '×' : '♪'; }
+$('#bSpeed').onclick = cycleSpeed; $('#bPause').onclick = () => togglePause(); $('#bMute').onclick = toggleMute;
+$('#bStart').onclick = () => { Sound.init(); startWave(); };
+
+// ============================================================
+// 17. RUN FLOW — title / start / end
+// ============================================================
+let selectedDiff = 'normal';
+function clearWorld() {
+  if (G) {
+    for (const e of [...G.enemies]) releaseEnemy(e);
+    for (const t of [...G.towers]) { scene.remove(t.root); if (t.soldiers) for (const s of t.soldiers) scene.remove(s.root); if (t.gargs) for (const g of t.gargs) scene.remove(g.mesh); }
+    for (const p of G.projectiles) { p.active = false; scene.remove(p.mesh); }
+  }
+  for (const p of plots) p.tower = null;
+  for (const z of zones) scene.remove(z.mesh); zones.length = 0;
+  gore.clear(); glow.clear(); decals.clear();
+  Sound.setBoss(false); $('#bossbar').classList.add('hidden');
+}
+function toTitle() {
+  clearWorld(); G = newRun('normal', true); cam.orbit = true; fitCamera(); cam.dist *= 0.85;
+  $('#hud').classList.add('hidden'); closePanel(); showScreen('#scrTitle'); renderTitle();
+}
+function startRun(diffKey) {
+  clearWorld(); G = newRun(diffKey); cam.orbit = false; fitCamera();
+  save.runs++; writeSave();
+  $('#hud').classList.remove('hidden'); $('#bSpeed').textContent = '1x'; showScreen(null);
+  refreshHud(true);
+  banner('THE VIGIL BEGINS', 'Build towers on the rune stones', 3);
+}
+function endRun(win) {
+  if (G.ended) return;
+  G.ended = true; G.state = 'over';
+  const wavesSurvived = win ? G.wave : G.wave - 1;
+  const souls = Math.round((Math.max(0, wavesSurvived) * CONFIG.souls.perWave + G.bossKills * CONFIG.souls.perBoss + (win ? CONFIG.souls.win : 0)) * G.diff.souls);
+  save.souls += souls; save.best = Math.max(save.best, wavesSurvived);
+  if (win) save.wins[G.diffKey] = (save.wins[G.diffKey] || 0) + 1;
+  writeSave();
+  Sound.setBoss(false); Sound.play(win ? 'victory' : 'defeat');
+  setTimeout(() => {
+    $('#endTitle').textContent = win ? 'THE DAWN BREAKS' : 'THE GATE HAS FALLEN';
+    $('#endTitle').style.color = win ? '#f0c040' : '#ff5a4a';
+    $('#endText').textContent = win ? 'The Lich King is dust. The graveyard sleeps... for now.' : 'The dead pour into the castle. Your vigil is over.';
+    const rows = [['Difficulty', G.diff.name], ['Waves survived', `${Math.max(0, wavesSurvived)} / 20`], ['Enemies slain', G.kills], ['Bosses slain', G.bossKills], ['Gold earned', G.goldEarned], ['Boons taken', G.cards.length], ['Souls earned', `<span class="soul">+${souls}</span>`]];
+    if (win && G.diffKey === 'normal' && save.wins.normal === 1) rows.push(['Unlocked', '<span class="red">NIGHTMARE</span>']);
+    if (win && G.diffKey === 'nightmare' && save.wins.nightmare === 1) rows.push(['Unlocked', '<span class="red">DAMNED</span>']);
+    $('#endStats').innerHTML = rows.map(([a, b]) => `<span class="dim">${a}</span><span>${b}</span>`).join('');
+    showScreen('#scrEnd');
+  }, win ? 1800 : 1200);
+}
+function diffUnlocked(k) { const n = CONFIG.difficulties[k].needs; return !n || (save.wins[n] || 0) > 0; }
+function renderTitle() {
+  $('#tSouls').textContent = save.souls ? `(${save.souls} souls)` : '';
+  $('#diffs').innerHTML = Object.entries(CONFIG.difficulties).map(([k, d]) => `<button data-d="${k}" class="${k === selectedDiff ? 'sel' : ''}" ${diffUnlocked(k) ? '' : 'disabled title="Win on the previous difficulty to unlock"'}>${diffUnlocked(k) ? d.name : '🔒 ' + d.name}</button>`).join('');
+}
+$('#diffs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; selectedDiff = b.dataset.d; Sound.init(); Sound.play('click'); renderTitle(); });
+$('#mPlay').onclick = () => { Sound.init(); startRun(selectedDiff); };
+$('#mSettings').onclick = () => { Sound.init(); openSettings('#scrTitle'); };
+$('#mCrypt').onclick = () => { Sound.init(); openCrypt('#scrTitle'); };
+$('#pResume').onclick = () => togglePause(false);
+$('#pSettings').onclick = () => openSettings('#scrPause');
+$('#pRestart').onclick = () => { const d = G.diffKey; G.ended = true; startRun(d); };
+$('#pQuit').onclick = () => { G.paused = false; showScreen(null); endRun(false); };
+$('#eAgain').onclick = () => startRun(G.diffKey);
+$('#eCrypt').onclick = () => openCrypt('#scrEnd');
+$('#eTitle').onclick = toTitle;
+// settings
+let settingsBack = '#scrTitle';
+function openSettings(back) {
+  settingsBack = back; const s = save.settings;
+  $('#sVol').value = s.vol; $('#sMus').value = s.music; $('#sPs1').value = s.ps1; $('#sShake').textContent = s.shake ? 'ON' : 'OFF';
+  showScreen('#scrSettings');
+}
+$('#sVol').oninput = e => { save.settings.vol = +e.target.value; Sound.applyVolume(); Sound.play('twang'); writeSave(); };
+$('#sMus').oninput = e => { save.settings.music = +e.target.value; Sound.applyVolume(); writeSave(); };
+$('#sPs1').oninput = e => { save.settings.ps1 = +e.target.value; applyPs1Intensity(); writeSave(); };
+$('#sShake').onclick = () => { save.settings.shake = !save.settings.shake; $('#sShake').textContent = save.settings.shake ? 'ON' : 'OFF'; if (save.settings.shake) shake(0.6); writeSave(); };
+$('#sBack').onclick = () => showScreen(settingsBack);
+// crypt: permanent unlocks bought with souls
+let cryptBack = '#scrTitle';
+function openCrypt(back) { if (back) cryptBack = back; renderCrypt(); showScreen('#scrCrypt'); }
+function renderCrypt() {
+  $('#cSouls').textContent = save.souls;
+  const rows = [];
+  for (const [k, u] of Object.entries(CONFIG.unlocks)) {
+    if (u.costs) {
+      const rank = save.ranks[k] || 0, cost = u.costs[rank];
+      rows.push(`<div class="item"><div><b>${u.name}</b> <span class="dim">rank ${rank}/${u.costs.length}</span><p>${u.desc}</p></div>${cost === undefined ? '<span class="dim">MAXED</span>' : `<button data-k="${k}" ${save.souls < cost ? 'disabled' : ''}><span class="soul">${cost}</span> souls</button>`}</div>`);
+    } else {
+      const own = !!save.unlocked[k];
+      rows.push(`<div class="item"><div><b>${u.name}</b><p>${u.desc}</p></div>${own ? '<span class="soul">OWNED</span>' : `<button data-k="${k}" ${save.souls < u.cost ? 'disabled' : ''}><span class="soul">${u.cost}</span> souls</button>`}</div>`);
+    }
+  }
+  for (const [k, d] of Object.entries(CONFIG.difficulties)) if (d.needs) {
+    rows.push(`<div class="item"><div><b>${d.name}</b> difficulty<p>HP x${d.hp}, ${d.lives} lives, souls x${d.souls}. Unlocked by winning on ${CONFIG.difficulties[d.needs].name}.</p></div>${diffUnlocked(k) ? '<span class="red">OPEN</span>' : '<span class="dim">SEALED</span>'}</div>`);
+  }
+  $('#cryptList').innerHTML = rows.join('');
+}
+$('#cryptList').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const k = b.dataset.k, u = CONFIG.unlocks[k];
+  const cost = u.costs ? u.costs[save.ranks[k] || 0] : u.cost;
+  if (cost === undefined || save.souls < cost) return;
+  save.souls -= cost;
+  if (u.costs) save.ranks[k] = (save.ranks[k] || 0) + 1; else save.unlocked[k] = true;
+  writeSave(); Sound.play('upgrade'); renderCrypt();
+});
+$('#cBack').onclick = () => { if (cryptBack === '#scrTitle') renderTitle(); showScreen(cryptBack); };
+
+// ============================================================
+// 18. LIGHTS + MAIN LOOP
+// ============================================================
+let flashes = [];
+function flashLight(x, y, z, color) { flashes.push({ x, y, z, color, t: 0.25 }); }
+let towerLightList = [];
+function assignLights() { towerLightList = G ? [...G.towers].sort((a, b) => (b.key === 'pyre') - (a.key === 'pyre')).slice(0, 4) : []; }
+function updateLights(dt, time) {
+  let i = 0;
+  const flick = seed => 0.75 + Math.sin(time * 13 + seed) * 0.12 + Math.sin(time * 31 + seed * 3) * 0.08 + Math.random() * 0.08;
+  for (const tl of torchLights) {
+    const f = flick(tl.seed); tl.flame.scale.set(0.16 * f, 0.28 * (0.8 + f * 0.4), 0.16 * f);
+    if (i < 6) { const l = LIGHTS[i++]; l.position.set(tl.x, tl.y, tl.z); l.color.setHex(0xff9040); l.intensity = 4 * f; l.distance = 7; }
+  }
+  for (const t of towerLightList) {
+    if (i >= LIGHTS.length - 2) break; const l = LIGHTS[i++];
+    l.position.set(t.plot.x, t.lightY + 0.4 + t.root.position.y, t.plot.z); l.color.setHex(t.glowColor);
+    l.intensity = t.stunT > 0 ? 0.5 : 3.2 * flick(t.id); l.distance = 6;
+  }
+  flashes = flashes.filter(f => (f.t -= dt) > 0);
+  for (const f of flashes.slice(-2)) { const l = LIGHTS[i++]; l.position.set(f.x, f.y, f.z); l.color.setHex(f.color); l.intensity = 8 * f.t / 0.25; l.distance = 6; }
+  while (i < LIGHTS.length) LIGHTS[i++].intensity = 0;
+}
+const STEP = 1 / 60;
+let acc = 0, lastT = performance.now(), realTime = 0;
+function step(dt) {
+  G.time += dt;
+  if (G.slowmoT > 0) { G.slowmoT -= dt / G.slowmo; if (G.slowmoT <= 0) G.slowmo = 1; }
+  if (G.demo) demoStep(dt); else updateWave(dt);
+  for (let i = G.enemies.length - 1; i >= 0; i--) { const e = G.enemies[i]; if (e) updateEnemy(e, dt); }
+  for (const t of G.towers) updateTower(t, dt);
+  updateSoldiers(dt);
+  updateProjectiles(dt);
+  updateZones(dt);
+  gore.update(dt); glow.update(dt); decals.update(dt); updateRings(dt); updateBeams(dt);
+}
+
+function demoStep(dt) {
+  G.demoT -= dt;
+  if (G.demoT <= 0) { G.demoT = 2.2; G.wave = 1; const types = ['zombie', 'zombie', 'ghoul', 'skeleton', 'ghost', 'necro']; spawnEnemy(types[Math.random() * types.length | 0], 0); }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; realTime += dt;
+  if (G) {
+    keyCamera(dt);
+    if (!G.paused && screenOpen() !== '#scrCards') {
+      if (G.hitStop > 0) G.hitStop -= dt;
+      else {
+        acc += dt * (G.demo ? 1 : G.speed) * G.slowmo; let n = 0;
+        while (acc >= STEP && n < 10) { step(STEP); acc -= STEP; n++; }
+        if (n >= 10) acc = 0;
+      }
+    }
+    if (!G.demo) refreshHud(false);
+  }
+  for (const m of mist) { m.position.x += m.userData.v * dt; if (m.position.x > 16) m.position.x = -16; }
+  updateCamera(dt, realTime);
+  updateLights(dt, realTime);
+  if (G) bars.update(G.enemies);
+  if (G && G.boss) $('#bossbar .bfill').style.transform = `scaleX(${Math.max(0, G.boss.hp / G.boss.maxHp)})`;
+  updateFloaters(dt);
+  if (selMarker.visible) selMarker.rotation.y += dt;
+  Sound.update();
+  postMat.uniforms.uFlash.value = G && G.hitStop > 0 ? 0.25 : 0;
+  instUpdate();
+  renderer.setRenderTarget(rt); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
+
+// ============================================================
+// 19. START
+// ============================================================
+buildMap();
+for (const p of plots) {   // marked rune plots
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
+  P(g, 'cyl8', M('rune'), 1.35, 0.12, 1.35, 0, 0.06, 0);
+  for (const [dx, dz] of [[-0.6, -0.6], [0.6, 0.6]]) { P(g, 'cyl', M('bone'), 0.06, 0.15, 0.06, dx, 0.18, dz); }
+  scene.add(g);
+}
+decals.init(); bars.init();
+applyPs1Intensity(); fitCamera();
+makeIcons();
+$('#bMute').textContent = save.settings.muted ? '×' : '♪';
+toTitle();
+window.GW_BOOTED = true;
+window.GW = { info: () => (instUpdate(), renderer.setRenderTarget(rt), renderer.render(scene, camera), renderer.setRenderTarget(null), { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, progs: renderer.info.programs.length }), get G() { return G; }, CONFIG, drawCards, pickCard, computeStats, toScreen, showCards, openCrypt, startRun, startWave, buildTower, upgradeTower, plots, step: n => { for (let i = 0; i < n; i++) step(STEP); }, save, showScreen };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
