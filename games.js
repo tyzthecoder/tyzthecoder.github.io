@@ -180,11 +180,6 @@ window.SITE = {
  ],
  "updates": [
   {
-   "title": "Dev Panel created",
-   "text": "yooo test",
-   "game": "graveward"
-  },
-  {
    "title": "Graveward is out",
    "game": "graveward",
    "text": "A gory PS1-style tower defense. Build towers, pick a card after every wave and survive 20 waves to face the Lich King."
