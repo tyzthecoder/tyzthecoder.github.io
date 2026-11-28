@@ -8,7 +8,7 @@ window.SITE = {
     "Horror",
     "Roguelike"
    ],
-   "title": "Graveward test",
+   "title": "Graveward",
    "short": "GW",
    "a": "#4f8a3a",
    "b": "#2a0f3a",
