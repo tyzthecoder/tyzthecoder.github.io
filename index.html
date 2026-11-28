@@ -127,7 +127,7 @@
 
   .stage{display:flex;flex-direction:column;min-width:0}
   .art{
-    position:relative;flex:1;min-height:360px;overflow:hidden;
+    position:relative;flex:1;min-height:360px;overflow:hidden;overflow:clip;
     background:linear-gradient(135deg,var(--a),var(--b));
     display:flex;align-items:flex-end;padding:28px;perspective:900px;
   }
@@ -207,6 +207,39 @@
   }
   .dl:hover{border-color:var(--text);transform:translateY(-2px)}
   .dl[hidden]{display:none}
+
+
+  /* ---------- screenshot viewer ---------- */
+  .shots{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .shot{
+    position:absolute;inset:0;overflow:hidden;background:#000;
+    opacity:0;transform:translateX(40px) scale(1.04);
+    transition:opacity .45s, transform .55s cubic-bezier(.2,1,.3,1);
+  }
+  .shot.on{opacity:1;transform:none}
+  /* any size or shape fits: the whole screenshot shows, a blurred copy fills the gaps */
+  .shot img{position:absolute;display:block}
+  .shot .fill{inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) brightness(.45) saturate(1.3)}
+  .shot .pic{inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a)}
+  .shot.left{transform:translateX(-40px) scale(1.04)}
+  .arrow{
+    position:absolute;top:50%;z-index:4;width:48px;height:48px;margin-top:-24px;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer;border:0;color:#fff;
+    background:#0008;backdrop-filter:blur(6px);box-shadow:0 6px 20px -6px #000;
+    transition:transform .25s cubic-bezier(.3,1.8,.5,1),background .2s,opacity .3s;
+  }
+  .arrow svg{width:20px;height:20px}
+  .arrow:hover{background:var(--red);transform:scale(1.12)}
+  .arrow:active{transform:scale(.92)}
+  .arrow.prev{left:16px} .arrow.next{right:16px}
+  .arrow[hidden]{display:none}
+  .arrow.hint{animation:nudge 1.6s ease-in-out 2}
+  @keyframes nudge{50%{transform:translateX(-6px) scale(1.1);background:var(--red)}}
+  .dots{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:8px}
+  .dots[hidden]{display:none}
+  .dots button{width:9px;height:9px;padding:0;border-radius:99px;border:0;background:#fff7;cursor:pointer;transition:width .3s,background .3s}
+  .dots button[aria-current="true"]{width:26px;background:#fff}
+  .art.viewing .big,.art.viewing .badge{opacity:0;transition:opacity .3s}
 
   /* launch transition when Play is clicked */
   .launch-flash{
@@ -349,6 +382,10 @@
           <div class="shine"></div>
           <span class="badge" id="badge" hidden></span>
           <div class="big" id="big" aria-hidden="true"></div>
+          <div class="shots" id="shots"></div>
+          <button class="arrow prev" id="prev" type="button" aria-label="Previous screenshot" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="arrow next" id="next" type="button" aria-label="Next screenshot" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="dots" id="dots" hidden></div>
         </div>
         <div class="info">
           <h1 id="title"></h1>
@@ -423,7 +460,10 @@
 /* ===== EDIT YOUR GAMES HERE =====
    file:  where the game lives in this site (put the .html in the games folder)
    drive: optional Google Drive download link (leave "" to hide the Download button)
-   badge: "New", "Updated" or "" */
+   badge: "New", "Updated" or ""
+   Screenshots: put them in the screenshots folder named after the game's id,
+   e.g. screenshots/last.png, screenshots/last-2.png, screenshots/last-3.png (up to 5).
+   Games without screenshots just don't show the arrows. */
 /* Suggestions go to this Google Form. The "Which game?" dropdown on the form
    needs the same game names as the titles below, plus "None". */
 const FORM = {
@@ -551,6 +591,7 @@ function select(id, scroll, quiet){
   moveHighlight();
   if(changed || !quiet){ stage.classList.remove("swap"); void stage.offsetWidth; stage.classList.add("swap"); }
   if(!quiet) history.replaceState(null,"","#"+id);
+  if(!quiet || changed) clearTimeout(select.t), select.t=setTimeout(()=>loadShots(g), rolling?400:0);
   if(scroll) document.querySelector(".select").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
 }
 
@@ -608,6 +649,72 @@ art.addEventListener("pointermove", e=>{
 art.addEventListener("pointerleave", ()=>{ art.style.setProperty("--mx",0); art.style.setProperty("--my",0); });
 art.addEventListener("click", e=>launch($("play").href, e.clientX, e.clientY));
 art.style.cursor="pointer";
+
+
+/* screenshot viewer: slide 0 is the title art, the rest are screenshots */
+const SHOT_EXT=["png","jpg","webp"], MAX_SHOTS=5, shotCache={};
+let slides=[], slide=0, shotToken=0;
+function tryImg(src){ return new Promise(r=>{const i=new Image(); i.onload=()=>r(src); i.onerror=()=>r(null); i.src=src;}); }
+async function findShots(id){
+  if(shotCache[id]) return shotCache[id];
+  const found=[];
+  for(let n=1;n<=MAX_SHOTS;n++){
+    const base=`screenshots/${id}${n===1?"":"-"+n}`;
+    let hit=null;
+    for(const ext of SHOT_EXT){ hit=await tryImg(`${base}.${ext}`); if(hit) break; }
+    if(!hit) break;
+    found.push(hit);
+  }
+  return shotCache[id]=found;
+}
+function showSlide(n, dir){
+  const imgs=[...$("shots").children];
+  slide=(n+slides.length)%slides.length;
+  imgs.forEach((im,i)=>{
+    im.classList.toggle("left", dir<0 && i!==slide-1);
+    im.classList.toggle("on", i===slide-1);
+  });
+  art.classList.toggle("viewing", slide>0);
+  [...$("dots").children].forEach((d,i)=>d.setAttribute("aria-current", i===slide));
+}
+async function loadShots(g){
+  const token=++shotToken;
+  $("shots").innerHTML=""; $("dots").innerHTML=""; art.classList.remove("viewing");
+  $("prev").hidden=$("next").hidden=$("dots").hidden=true; slide=0;
+  const shots=await findShots(g.id);
+  if(token!==shotToken || !shots.length) return;
+  slides=[null,...shots];
+  for(const src of shots){
+    const im=document.createElement("div"); im.className="shot";
+    im.innerHTML=`<img class="fill" src="${src}" alt="" aria-hidden="true" decoding="async"><img class="pic" src="${src}" alt="${g.title} screenshot" decoding="async">`;
+    $("shots").appendChild(im);
+  }
+  slides.forEach((_,i)=>{
+    const d=document.createElement("button"); d.type="button";
+    d.setAttribute("aria-label", i?`Screenshot ${i}`:"Title art");
+    d.onclick=e=>{e.stopPropagation(); showSlide(i, i-slide);};
+    $("dots").appendChild(d);
+  });
+  $("prev").hidden=$("next").hidden=$("dots").hidden=false;
+  showSlide(0,1);
+  $("next").classList.remove("hint"); void $("next").offsetWidth; $("next").classList.add("hint");
+}
+$("prev").addEventListener("click",e=>{e.stopPropagation(); showSlide(slide-1,-1);});
+$("next").addEventListener("click",e=>{e.stopPropagation(); showSlide(slide+1,1);});
+$("dots").addEventListener("click",e=>e.stopPropagation());
+/* swipe on phones */
+let sx=null;
+art.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
+art.addEventListener("touchend",e=>{
+  if(sx===null||slides.length<2) return;
+  const dx=e.changedTouches[0].clientX-sx; sx=null;
+  if(Math.abs(dx)>40){ e.preventDefault(); showSlide(slide+(dx<0?1:-1), dx<0?1:-1); }
+});
+document.addEventListener("keydown",e=>{
+  if(slides.length<2||e.target.closest("input,textarea,select,dialog")) return;
+  if(e.key==="ArrowRight") showSlide(slide+1,1);
+  if(e.key==="ArrowLeft") showSlide(slide-1,-1);
+});
 
 /* play: colour wipe then open the game */
 function launch(url, x, y){
@@ -692,6 +799,7 @@ addEventListener("resize", moveHighlight);
 renderList();
 select(GAMES.some(g=>"#"+g.id===location.hash) ? location.hash.slice(1) : current, false, true);
 stage.classList.add("swap");
+loadShots(GAMES.find(g=>g.id===current));
 </script>
 </body>
 </html>
