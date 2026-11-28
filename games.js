@@ -2,6 +2,21 @@
 window.SITE = {
  "games": [
   {
+   "id": "rewind",
+   "tags": [
+    "Story",
+    "Action"
+   ],
+   "title": "Rewind",
+   "short": "RW",
+   "a": "#ffffff",
+   "b": "#6c6c6c",
+   "badge": "New",
+   "desc": "Pixel art story game. Give it a shot!",
+   "file": "games/rewind.html",
+   "drive": ""
+  },
+  {
    "id": "graveward",
    "tags": [
     "Strategy",
@@ -179,6 +194,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Rewind is out",
+   "game": "rewind",
+   "text": "Rewind just released!! Try it out , its my first story game."
+  },
   {
    "title": "Aether Alchemy update",
    "game": "aether-alchemy",
