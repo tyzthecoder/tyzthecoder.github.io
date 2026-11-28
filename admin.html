@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard · Tyz's Games</title>
+<style>
+  :root{--deep:#100c20;--ink:#17122b;--line:#2e2650;--text:#f3ecdf;--muted:#a59cc4;--red:#e8222f;--red-hi:#ff4a57;--ok:#3ecf8e;
+    --font:"Bricolage Grotesque",system-ui,"Segoe UI",sans-serif}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:var(--font);background:var(--deep);color:var(--text);line-height:1.5;min-height:100vh}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+  h1{font-size:2rem;color:var(--red-hi);letter-spacing:-.02em}
+  h2{font-size:1.25rem;margin-bottom:14px}
+  a{color:var(--red-hi)}
+  .muted{color:var(--muted)}
+  .card{background:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:20px}
+  label{display:block;font-weight:650;font-size:.92rem;margin:12px 0 6px}
+  input[type=text],input[type=password],textarea,select{
+    width:100%;font:inherit;color:var(--text);background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--red-hi)}
+  input[type=file]{font:inherit;color:var(--muted)}
+  input[type=color]{width:44px;height:36px;border:0;background:none;padding:0;cursor:pointer}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+  @media (max-width:700px){.row,.row3{grid-template-columns:1fr}}
+  button,.btn{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;padding:10px 18px;border:1px solid var(--line);background:var(--ink);color:var(--text)}
+  button:hover{border-color:var(--red-hi)}
+  button.primary{background:var(--red);border-color:var(--red);color:#fff}
+  button.primary:hover{background:#ff2f3d}
+  button.danger{color:var(--red-hi)}
+  button:disabled{opacity:.5;cursor:wait}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tabs button[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
+  .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .g{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--deep);cursor:pointer;text-align:left;width:100%;font-weight:600}
+  .g:hover,.g.sel{border-color:var(--red-hi)}
+  .chip{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:.9rem}
+  .g small{display:block;color:var(--muted);font-weight:500}
+  .preview{display:flex;gap:10px;align-items:center;margin-top:10px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;background:#000;border-radius:12px;padding:12px;max-height:220px;overflow:auto;white-space:pre-wrap;margin-top:14px;display:none}
+  .log.on{display:block}
+  .ok{color:var(--ok)} .err{color:var(--red-hi)}
+  .status{font-weight:600}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+  .check{display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Dashboard</h1><p class="muted">Upload and update games on tyzthecoder.github.io</p></div>
+    <div><a href="./" target="_blank">Open site</a> · <span class="status" id="who">Not connected</span> <button id="logout" hidden>Log out</button></div>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="card" id="login">
+    <h2>Connect to GitHub</h2>
+    <p class="muted">Paste a fine-grained token that can only edit the <b>tyzthecoder.github.io</b> repo. It's saved in this browser only and never uploaded anywhere.</p>
+    <label for="tok">GitHub token</label>
+    <input type="password" id="tok" placeholder="github_pat_..." autocomplete="off">
+    <div class="actions"><button class="primary" id="connect">Connect</button><span id="loginMsg"></span></div>
+  </section>
+
+  <main id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="add" aria-selected="true">Add new game</button>
+      <button role="tab" data-tab="edit" aria-selected="false">Update or edit a game</button>
+      <button role="tab" data-tab="news" aria-selected="false">Post an update</button>
+    </div>
+
+    <!-- ADD / EDIT share one form -->
+    <section class="card" id="formCard">
+      <div id="pickWrap" hidden>
+        <h2>Pick a game</h2>
+        <div class="games" id="games"></div>
+      </div>
+      <form id="form" autocomplete="off">
+        <h2 id="formTitle">New game</h2>
+        <div class="row3">
+          <div><label for="f-title">Name</label><input type="text" id="f-title" required></div>
+          <div><label for="f-id">ID (used in links and file names)</label><input type="text" id="f-id" pattern="[a-z0-9-]+" required></div>
+          <div><label for="f-short">Letters</label><input type="text" id="f-short" maxlength="3" required></div>
+        </div>
+        <label for="f-desc">Description</label>
+        <textarea id="f-desc" required></textarea>
+        <div class="row">
+          <div><label for="f-tags">Tags (comma separated)</label><input type="text" id="f-tags" placeholder="Shooter, Roguelike"></div>
+          <div class="row">
+            <div><label for="f-badge">Badge</label><select id="f-badge"><option value="">None</option><option>New</option><option>Updated</option></select></div>
+            <div><label>Colours</label><div class="preview"><input type="color" id="f-a" value="#c4141f"><input type="color" id="f-b" value="#3a0a10"><span class="chip" id="chip">GW</span></div></div>
+          </div>
+        </div>
+        <div class="row">
+          <div><label for="f-file" id="fileLabel">Game file (.html)</label><input type="file" id="f-file" accept=".html,.htm"></div>
+          <div><label for="f-shots">Screenshots (optional, up to 5, replaces old ones)</label><input type="file" id="f-shots" accept="image/png,image/jpeg,image/webp" multiple></div>
+        </div>
+        <label class="check"><input type="checkbox" id="f-news" checked> Add a "What's new" post</label>
+        <div id="newsWrap"><label for="f-newsText">Post text</label><input type="text" id="f-newsText" placeholder="Leave empty to use the description"></div>
+        <div class="actions">
+          <button class="primary" type="submit" id="publish">Publish</button>
+          <button type="button" class="danger" id="del" hidden>Remove game</button>
+          <span class="muted" id="hint">Goes live about 1 minute after publishing.</span>
+        </div>
+      </form>
+      <div class="log" id="log"></div>
+    </section>
+
+    <!-- NEWS -->
+    <section class="card" id="newsCard" hidden>
+      <h2>Post a "What's new" update</h2>
+      <label for="n-title">Title</label><input type="text" id="n-title" placeholder="Soul Overload balance patch">
+      <label for="n-text">Text</label><textarea id="n-text"></textarea>
+      <label for="n-game">Link to game (optional)</label><select id="n-game"></select>
+      <div class="actions"><button class="primary" id="n-post">Post</button></div>
+      <h2 style="margin-top:24px">Current posts</h2>
+      <div id="n-list"></div>
+      <div class="log" id="nlog"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const REPO="tyzthecoder/tyzthecoder.github.io", BRANCH="main", API="https://api.github.com/repos/"+REPO+"/contents/";
+const $=id=>document.getElementById(id);
+let token="", site={games:[],updates:[]}, siteSha=null, mode="add", editing=null;
+
+/* ---------- GitHub helpers ---------- */
+async function gh(path, opts={}){
+  const r=await fetch(API+path.split("/").map(encodeURIComponent).join("/")+(opts.method?"":"?ref="+BRANCH)+(opts.method?"":"&t="+Date.now()),{
+    ...opts, headers:{Authorization:"Bearer "+token, Accept:"application/vnd.github+json", ...(opts.headers||{})}});
+  if(r.status===404 && !opts.method) return null;
+  if(!r.ok){ const t=await r.text(); throw new Error(r.status+" "+(JSON.parse(t||"{}").message||t)); }
+  return r.status===204?null:r.json();
+}
+const b64utf8=str=>btoa(unescape(encodeURIComponent(str)));
+const fromB64=b=>decodeURIComponent(escape(atob(b.replace(/\n/g,""))));
+const fileB64=f=>new Promise((res,rej)=>{const r=new FileReader(); r.onload=()=>res(r.result.split(",")[1]); r.onerror=rej; r.readAsDataURL(f);});
+async function putFile(path, b64, msg){
+  const old=await gh(path);
+  return gh(path,{method:"PUT",body:JSON.stringify({message:msg,content:b64,branch:BRANCH,...(old?{sha:old.sha}:{})})});
+}
+async function delFile(path, msg){
+  const old=await gh(path); if(!old) return;
+  return gh(path,{method:"DELETE",body:JSON.stringify({message:msg,sha:old.sha,branch:BRANCH})});
+}
+async function loadSite(){
+  const f=await gh("games.js");
+  if(!f) throw new Error("games.js not found in the repo. Upload it first.");
+  siteSha=f.sha;
+  const txt=fromB64(f.content);
+  site=JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}")+1));
+}
+async function saveSite(msg){
+  const txt='/* Edited by admin.html. You can also edit by hand: keep it valid JSON after "window.SITE = ". */\nwindow.SITE = '+JSON.stringify(site,null,1)+";\n";
+  const r=await gh("games.js",{method:"PUT",body:JSON.stringify({message:msg,content:b64utf8(txt),sha:siteSha,branch:BRANCH})});
+  siteSha=r.content.sha;
+}
+
+/* ---------- login ---------- */
+async function connect(t){
+  token=t.trim(); $("loginMsg").textContent="Checking...";
+  try{
+    const r=await fetch("https://api.github.com/repos/"+REPO,{headers:{Authorization:"Bearer "+token}});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.message||r.status);
+    if(!j.permissions||!j.permissions.push) throw new Error("This token can't edit the repo. Give it Contents: Read and write.");
+    await loadSite();
+    try{ localStorage.setItem("tyz-admin-token",token); }catch{}
+    $("login").hidden=true; $("app").hidden=false; $("logout").hidden=false;
+    $("who").textContent="Connected"; $("who").className="status ok";
+    render();
+  }catch(e){ $("loginMsg").innerHTML=`<span class="err">Couldn't connect: ${e.message}</span>`; }
+}
+$("connect").onclick=()=>connect($("tok").value);
+$("tok").addEventListener("keydown",e=>{ if(e.key==="Enter") connect($("tok").value); });
+$("logout").onclick=()=>{ try{localStorage.removeItem("tyz-admin-token")}catch{}; location.reload(); };
+try{ const t=localStorage.getItem("tyz-admin-token"); if(t){ $("tok").value=t; connect(t); } }catch{}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",x===b));
+  mode=b.dataset.tab; render();
+});
+
+/* ---------- form ---------- */
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const initials=s=>(s.match(/[A-Za-z0-9]+/g)||["?"]).slice(0,2).map((w,i,a)=>a.length===1?w.slice(0,2):w[0]).join("").toUpperCase();
+function updChip(){ const c=$("chip"); c.style.background=`linear-gradient(135deg,${$("f-a").value},${$("f-b").value})`; c.textContent=$("f-short").value||"?"; }
+["f-a","f-b","f-short"].forEach(id=>$(id).addEventListener("input",updChip));
+$("f-title").addEventListener("input",()=>{
+  if(mode!=="add") return;
+  $("f-id").value=slug($("f-title").value); $("f-short").value=initials($("f-title").value); updChip();
+});
+$("f-news").onchange=()=>$("newsWrap").hidden=!$("f-news").checked;
+
+function fill(g){
+  $("f-title").value=g?g.title:""; $("f-id").value=g?g.id:""; $("f-short").value=g?g.short:"";
+  $("f-desc").value=g?g.desc:""; $("f-tags").value=g?(g.tags||[]).join(", "):"";
+  $("f-badge").value=g?(g.badge||""):"New"; $("f-a").value=g?g.a:"#c4141f"; $("f-b").value=g?g.b:"#3a0a10";
+  $("f-file").value=""; $("f-shots").value=""; $("f-newsText").value="";
+  $("f-news").checked=!g; $("newsWrap").hidden=!!g;
+  $("f-id").readOnly=!!g; updChip();
+}
+function render(){
+  $("newsCard").hidden=mode!=="news"; $("formCard").hidden=mode==="news";
+  if(mode==="news") return renderNews();
+  $("pickWrap").hidden=mode!=="edit"; $("del").hidden=true;
+  if(mode==="add"){ editing=null; $("form").hidden=false; $("formTitle").textContent="New game"; $("fileLabel").textContent="Game file (.html)"; $("publish").textContent="Publish game"; fill(null); return; }
+  $("games").innerHTML=site.games.map(g=>`<button class="g${editing&&editing.id===g.id?" sel":""}" data-id="${g.id}"><span class="chip" style="background:linear-gradient(135deg,${g.a},${g.b})">${g.short}</span><span>${g.title}<small>${g.file}</small></span></button>`).join("");
+  $("games").onclick=e=>{ const b=e.target.closest(".g"); if(!b) return; editing=site.games.find(g=>g.id===b.dataset.id); render(); $("form").scrollIntoView({behavior:"smooth"}); };
+  $("form").hidden=!editing;
+  if(editing){ $("formTitle").textContent="Editing "+editing.title; $("fileLabel").textContent="New game file (optional: only to update the game)"; $("publish").textContent="Save changes"; $("del").hidden=false; fill(editing); }
+}
+
+function log(el,msg,cls=""){ el.classList.add("on"); el.innerHTML+=`<div class="${cls}">${msg}</div>`; el.scrollTop=1e6; }
+
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const L=$("log"); L.innerHTML="";
+  const id=$("f-id").value.trim(), file=$("f-file").files[0], shots=[...$("f-shots").files].slice(0,5);
+  if(!/^[a-z0-9-]+$/.test(id)) return log(L,"ID can only use lowercase letters, numbers and dashes.","err");
+  if(mode==="add" && site.games.some(g=>g.id===id)) return log(L,"A game with that ID already exists. Use 'Update or edit' instead.","err");
+  if(mode==="add" && !file) return log(L,"Choose the game's .html file.","err");
+  const btn=$("publish"); btn.disabled=true;
+  try{
+    await loadSite(); // get the latest list first
+    const path=editing?editing.file:`games/${id}.html`;
+    const g={id, tags:$("f-tags").value.split(",").map(s=>s.trim()).filter(Boolean), title:$("f-title").value.trim(),
+      short:$("f-short").value.trim().toUpperCase(), a:$("f-a").value, b:$("f-b").value, badge:$("f-badge").value,
+      desc:$("f-desc").value.trim(), file:path, drive:editing?(editing.drive||""):""};
+    if(file){ log(L,`Uploading ${file.name} → ${path} ...`); await putFile(path, await fileB64(file), (editing?"Update ":"Add ")+g.title); log(L,"✓ game file uploaded","ok"); }
+    if(shots.length){
+      for(let n=1;n<=5;n++) for(const ext of ["png","jpg","webp"]){ const p=`screenshots/${id}${n===1?"":"-"+n}.${ext}`; if(await gh(p)){ await delFile(p,"Replace screenshots for "+g.title); } }
+      for(let i=0;i<shots.length;i++){
+        const ext=(shots[i].name.split(".").pop()||"png").toLowerCase().replace("jpeg","jpg");
+        const p=`screenshots/${id}${i===0?"":"-"+(i+1)}.${ext}`;
+        log(L,`Uploading screenshot → ${p} ...`); await putFile(p, await fileB64(shots[i]), "Screenshot for "+g.title);
+      }
+      log(L,`✓ ${shots.length} screenshot(s) uploaded`,"ok");
+    }
+    const i=site.games.findIndex(x=>x.id===id);
+    if(i>=0) site.games[i]=g; else site.games.unshift(g);
+    if(file && editing && !$("f-badge").value){ /* keep as chosen */ }
+    if($("f-news").checked){
+      site.updates.unshift({title: editing?`${g.title} update`:`${g.title} is out`, game:id, text:$("f-newsText").value.trim()||g.desc});
+    }
+    log(L,"Saving game list ..."); await saveSite((editing?"Edit ":"Add ")+g.title);
+    log(L,`✓ Done! Live in about a minute: <a href="./#${id}" target="_blank">open it</a>`,"ok");
+    editing=site.games.find(x=>x.id===id);
+    if(mode==="add"){ fill(null); }
+  }catch(err){ log(L,"✗ "+err.message,"err"); }
+  btn.disabled=false;
+});
+$("f-file").addEventListener("change",()=>{ if(editing && $("f-file").files[0]){ $("f-badge").value="Updated"; $("f-news").checked=true; $("newsWrap").hidden=false; } });
+
+$("del").onclick=async()=>{
+  if(!editing || !confirm(`Remove ${editing.title} from the site? Its game file and screenshots will be deleted too.`)) return;
+  const L=$("log"); L.innerHTML="";
+  try{
+    await loadSite();
+    site.games=site.games.filter(g=>g.id!==editing.id);
+    site.updates=site.updates.filter(u=>u.game!==editing.id);
+    await saveSite("Remove "+editing.title); log(L,"✓ Removed from the list","ok");
+    await delFile(editing.file,"Delete "+editing.title); log(L,"✓ Game file deleted","ok");
+    for(let n=1;n<=5;n++) for(const ext of ["png","jpg","webp"]) await delFile(`screenshots/${editing.id}${n===1?"":"-"+n}.${ext}`,"Delete screenshots");
+    log(L,"✓ Done","ok"); editing=null; render();
+  }catch(err){ log(L,"✗ "+err.message,"err"); }
+};
+
+/* ---------- news ---------- */
+function renderNews(){
+  $("n-game").innerHTML='<option value="">None</option>'+site.games.map(g=>`<option value="${g.id}">${g.title}</option>`).join("");
+  $("n-list").innerHTML=site.updates.map((u,i)=>`<div class="g" style="cursor:default;margin-bottom:8px"><span style="flex:1">${u.title}<small>${u.text}</small></span><button data-del="${i}" class="danger">Delete</button></div>`).join("")||'<p class="muted">No posts yet.</p>';
+}
+$("n-post").onclick=async()=>{
+  const L=$("nlog"); L.innerHTML="";
+  if(!$("n-title").value.trim()) return log(L,"Add a title.","err");
+  try{
+    await loadSite();
+    site.updates.unshift({title:$("n-title").value.trim(),text:$("n-text").value.trim(),...($("n-game").value?{game:$("n-game").value}:{})});
+    await saveSite("Post: "+$("n-title").value.trim());
+    $("n-title").value=$("n-text").value=""; renderNews(); log(L,"✓ Posted. Live in about a minute.","ok");
+  }catch(err){ log(L,"✗ "+err.message,"err"); }
+};
+$("n-list").onclick=async e=>{
+  const b=e.target.closest("[data-del]"); if(!b) return;
+  const L=$("nlog"); L.innerHTML="";
+  try{ await loadSite(); const u=site.updates.splice(+b.dataset.del,1)[0]; await saveSite("Delete post: "+u.title); renderNews(); log(L,"✓ Deleted","ok"); }
+  catch(err){ log(L,"✗ "+err.message,"err"); }
+};
+</script>
+</body>
+</html>
