@@ -100,7 +100,7 @@ window.SITE = {
    "short": "AA",
    "a": "#a24ff0",
    "b": "#e85cc0",
-   "badge": "",
+   "badge": "Updated",
    "desc": "A clicker and idle game.",
    "file": "games/aether-alchemy.html",
    "drive": ""
@@ -179,6 +179,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Aether Alchemy update",
+   "game": "aether-alchemy",
+   "text": "Complete rework!"
+  },
   {
    "title": "Graveward is out",
    "game": "graveward",
