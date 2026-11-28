@@ -1,896 +1,873 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AETHER ALCHEMY - THE ARCANE FORGE</title>
-  <style>
-    :root {
-      --bg-dark: #090714;
-      --panel-bg: rgba(23, 18, 41, 0.85);
-      --card-bg: #17132e;
-      --card-hover: #231c47;
-      --accent-gold: #ffca28;
-      --accent-purple: #b388ff;
-      --accent-cyan: #64ffda;
-      --accent-crimson: #ff5252;
-      --border-color: rgba(179, 136, 255, 0.25);
-      --text-muted: #9e9bbd;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aether Alchemy</title>
+<style>
+:root{
+  --bg:#090714; --panel:#120e26; --card:#17132e; --card2:#1f1940; --line:rgba(179,136,255,.22);
+  --gold:#ffca28; --gold2:#ffa000; --purple:#b388ff; --violet:#7c4dff; --cyan:#64ffda; --red:#ff5252; --muted:#9e9bbd; --text:#f4f0ff;
+  --pulse:3s;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--bg);
+  overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;display:grid;grid-template-columns:370px 1fr;height:100vh}
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%; height: 100%;
-      overflow: hidden;
-      background-color: var(--bg-dark);
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      color: #fff;
-      user-select: none;
-    }
+/* ---------- left: the orb ---------- */
+.left{
+  display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 20px;
+  background:linear-gradient(180deg,rgba(18,12,40,.85),rgba(9,6,20,.85));border-right:1px solid var(--line);overflow-y:auto;
+}
+.title{text-align:center}
+.title h1{font-size:1.7rem;font-weight:900;letter-spacing:.06em;
+  background:linear-gradient(90deg,var(--gold),var(--purple),var(--cyan),var(--gold));background-size:300%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.title p{font-size:.75rem;color:var(--muted);letter-spacing:.2em;margin-top:2px}
+.essence{text-align:center}
+.essence .amt{font-size:2.6rem;font-weight:900;color:var(--gold);text-shadow:0 0 24px rgba(255,202,40,.45);line-height:1.1;font-variant-numeric:tabular-nums}
+.essence .lbl{font-size:.8rem;color:var(--muted)}
+.essence .rate{font-size:1rem;color:var(--cyan);font-weight:700;margin-top:4px}
+.essence .rate.boost{color:var(--gold);animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.6}}
 
-    #app {
-      display: flex; width: 100vw; height: 100vh;
-      background: radial-gradient(circle at 30% 50%, #1a103c 0%, #080512 100%);
-    }
+.orb-wrap{position:relative;width:250px;height:250px;flex:none;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.orb-wrap:focus-visible{outline:3px solid var(--gold);outline-offset:6px;border-radius:50%}
+.ring{position:absolute;inset:6px;border-radius:50%;border:2px dashed rgba(179,136,255,.35);animation:spin 22s linear infinite}
+.ring.r2{inset:28px;border:1px solid rgba(100,255,218,.25);border-style:dotted;animation-duration:14s;animation-direction:reverse}
+.ring.r3{inset:-4px;border:1px solid rgba(255,202,40,.12);animation-duration:40s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb{
+  width:150px;height:150px;border-radius:50%;position:relative;z-index:2;
+  background:radial-gradient(circle at 34% 30%,#fff 0%,#e1bee7 10%,#9b6bff 42%,#4a1fb8 72%,#1d0b52 100%);
+  box-shadow:0 0 40px #7c4dff,0 0 90px rgba(124,77,255,.45),inset 0 0 30px rgba(255,255,255,.6);
+  animation:breathe var(--pulse) ease-in-out infinite;transition:transform .08s;
+}
+.orb::after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),transparent 70%);animation:swirl 6s linear infinite}
+@keyframes swirl{to{transform:rotate(360deg) scale(1.05)}}
+@keyframes breathe{50%{box-shadow:0 0 60px #b388ff,0 0 130px rgba(179,136,255,.55),inset 0 0 40px rgba(255,255,255,.75)}}
+.orb-wrap:hover .orb{transform:scale(1.04)}
+.orb-wrap.hit .orb{transform:scale(.93)}
+#fx{position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);pointer-events:none;z-index:3}
+.pop{position:fixed;z-index:60;pointer-events:none;font-weight:900;color:var(--gold);text-shadow:0 2px 8px #000,0 0 12px rgba(255,202,40,.6);
+  animation:popup .9s ease-out forwards;font-size:1.15rem;white-space:nowrap}
+.pop.big{font-size:1.6rem;color:#fff}
+@keyframes popup{from{opacity:1;transform:translate(-50%,0) scale(.8)}20%{transform:translate(-50%,-14px) scale(1.15)}to{opacity:0;transform:translate(-50%,-70px) scale(1)}}
 
-    /* Left Column: Interactive Catalyst */
-    .clicker-section {
-      width: 380px; min-width: 320px;
-      height: 100%;
-      background: rgba(12, 9, 26, 0.7);
-      border-right: 2px solid var(--border-color);
-      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-      padding: 25px 20px; position: relative;
-    }
+.spells{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.spell{
+  position:relative;width:64px;height:64px;border-radius:16px;border:1px solid var(--line);background:var(--card);
+  display:grid;place-items:center;font-size:1.6rem;cursor:pointer;overflow:hidden;transition:transform .15s,border-color .2s;
+}
+.spell:hover:not(:disabled){transform:translateY(-2px);border-color:var(--gold)}
+.spell:disabled{cursor:not-allowed}
+.spell .cd{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.7) var(--p,0%),transparent 0);pointer-events:none}
+.spell .cdt{position:absolute;bottom:3px;left:0;right:0;font-size:.62rem;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.spell.locked{filter:grayscale(1) brightness(.5)}
+.spell.ready{border-color:var(--gold);box-shadow:0 0 14px rgba(255,202,40,.35)}
+.spell-name{font-size:.72rem;color:var(--muted);text-align:center;margin-top:4px}
+.spell-col{display:flex;flex-direction:column;align-items:center}
+.buffs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.buff{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.8rem;font-weight:800;
+  background:linear-gradient(90deg,rgba(255,202,40,.2),rgba(179,136,255,.2));border:1px solid rgba(255,202,40,.5);animation:buffIn .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes buffIn{from{transform:scale(.4);opacity:0}}
+.mini{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.84rem;color:var(--muted);display:grid;gap:4px}
+.mini b{color:var(--text)}
+.mini .row{display:flex;justify-content:space-between}
 
-    .game-header-title { text-align: center; }
-    .game-header-title h1 {
-      font-size: 1.8rem; font-weight: 900;
-      background: linear-gradient(45deg, var(--accent-gold), var(--accent-purple));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      letter-spacing: 2px; text-transform: uppercase;
-    }
-    .game-header-title p {
-      font-size: 0.85rem; color: var(--accent-cyan); letter-spacing: 1px; margin-top: 4px; font-weight: 600;
-    }
+/* ---------- right ---------- */
+.right{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(18,14,38,.8);flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.tab{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:700;cursor:pointer;position:relative;transition:all .2s}
+.tab:hover{color:#fff;background:var(--card2)}
+.tab[aria-selected=true]{background:linear-gradient(45deg,#651fff,#7c4dff);color:#fff;border-color:var(--purple);box-shadow:0 0 14px rgba(124,77,255,.4)}
+.tab .dot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#000;font-size:.7rem;font-weight:900;display:none;align-items:center;justify-content:center}
+.tab .dot.on{display:flex;animation:buffIn .4s}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:1.1rem}
+.icon-btn:hover{border-color:var(--gold)}
+.pane{flex:1;overflow-y:auto;padding:20px;min-height:0}
+.pane::-webkit-scrollbar{width:8px}.pane::-webkit-scrollbar-thumb{background:var(--violet);border-radius:4px}
+.pane[hidden]{display:none}
+.bar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.bar-head h2{font-size:1.25rem}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:5px 12px;border-radius:7px;border:0;background:none;color:var(--muted);font-weight:800;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#000}
+.muted{color:var(--muted)}
 
-    .essence-display { text-align: center; margin: 15px 0; }
-    .essence-amount {
-      font-size: 2.5rem; font-weight: 900; color: var(--accent-gold);
-      text-shadow: 0 0 20px rgba(255, 202, 40, 0.4); font-family: monospace;
-    }
-    .essence-rate { font-size: 0.95rem; color: var(--accent-cyan); margin-top: 4px; font-weight: 600; }
+/* generators */
+.gens{display:grid;gap:10px}
+.gen{
+  display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:12px 16px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);cursor:pointer;position:relative;overflow:hidden;transition:transform .15s,border-color .2s,background .2s;text-align:left;width:100%;
+}
+.gen:hover{background:var(--card2);border-color:var(--purple)}
+.gen.can{border-color:rgba(255,202,40,.45)}
+.gen.can .cost{color:var(--gold)}
+.gen.cant{opacity:.62}
+.gen.locked{cursor:default;opacity:.45}
+.gen.flash{animation:flash .5s}
+@keyframes flash{from{background:rgba(255,202,40,.35)}}
+.gen .ic{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font-size:2rem;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.gen.locked .ic{filter:brightness(0) opacity(.6)}
+.gen .nm{font-weight:800;font-size:1.05rem}
+.gen .ds{font-size:.8rem;color:var(--muted);margin-top:2px}
+.gen .ds b{color:var(--cyan);font-weight:700}
+.gen .cost{font-weight:800;font-size:.95rem;color:#d7cfff;text-align:right}
+.gen .eta{font-size:.72rem;color:var(--muted);text-align:right;margin-top:2px}
+.gen .cnt{font-size:1.8rem;font-weight:900;color:var(--purple);text-align:right;line-height:1}
+.gen .prog{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--violet),var(--gold));width:0;transition:width .2s}
+.gen .side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:110px}
 
-    .orb-container {
-      position: relative; width: 240px; height: 240px;
-      display: flex; justify-content: center; align-items: center;
-      cursor: pointer;
-    }
-    #orbCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-    .orb-core {
-      width: 150px; height: 150px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #e1bee7, #7c4dff 45%, #311b92 80%);
-      box-shadow: 0 0 35px #7c4dff, inset 0 0 25px #ffffff;
-      transition: transform 0.08s ease;
-      position: relative; z-index: 2;
-    }
-    .orb-container:hover .orb-core { transform: scale(1.04); box-shadow: 0 0 50px #b388ff, inset 0 0 30px #ffffff; }
-    .orb-container:active .orb-core { transform: scale(0.95); }
+/* upgrades / shop / achievements */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;width:100%;position:relative;transition:transform .15s,border-color .2s,opacity .2s}
+.card:hover{border-color:var(--purple);transform:translateY(-2px)}
+.card.can{border-color:rgba(255,202,40,.5)}
+.card.cant{opacity:.55}
+.card.owned{cursor:default;border-color:rgba(100,255,218,.35)}
+.card.owned:hover{transform:none}
+.card .ic{width:44px;height:44px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:1.5rem;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.card .nm{font-weight:800;font-size:.95rem}
+.card .ds{font-size:.78rem;color:var(--muted);line-height:1.3;margin-top:2px}
+.card .cs{font-size:.8rem;font-weight:800;color:var(--gold);margin-top:4px}
+.card.lockedach{opacity:.4;cursor:default}
+.card.lockedach .ic{filter:grayscale(1)}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.btn{padding:11px 22px;border-radius:10px;border:0;font-weight:900;cursor:pointer;letter-spacing:.03em;transition:transform .15s,box-shadow .2s}
+.btn:active{transform:scale(.96)}
+.btn.gold{background:linear-gradient(45deg,var(--gold),var(--gold2));color:#1a1000}
+.btn.gold:hover{box-shadow:0 0 22px rgba(255,202,40,.6)}
+.btn.gold:disabled{filter:grayscale(1);opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.dark{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:var(--red);color:#fff}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.box h2{font-size:1.3rem;margin-bottom:8px}
+.big-num{font-size:2.2rem;font-weight:900;color:var(--purple)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:.75rem;color:var(--muted)}
+.stat b{font-size:1.1rem}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.switch{width:50px;height:28px;border-radius:14px;background:#333;border:0;cursor:pointer;position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch[aria-checked=true]{background:var(--violet)}
+.switch[aria-checked=true]::after{transform:translateX(22px)}
 
-    .click-stats {
-      width: 100%; background: var(--panel-bg);
-      border: 1px solid var(--border-color); border-radius: 10px;
-      padding: 12px; font-size: 0.85rem; text-align: center; color: var(--text-muted);
-    }
-    .click-stats b { color: #fff; }
+/* rune */
+.rune{
+  position:fixed;z-index:40;width:70px;height:70px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;font-size:2.2rem;
+  background:radial-gradient(circle,#fff7c2,#ffca28 45%,#ff8f00 75%,transparent 76%);
+  box-shadow:0 0 30px #ffca28,0 0 70px rgba(255,202,40,.6);animation:runeIn .6s cubic-bezier(.3,1.6,.5,1),bob 2.4s ease-in-out infinite .6s;
+}
+.rune::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px dashed rgba(255,230,140,.7);animation:spin 5s linear infinite}
+.rune.out{animation:runeOut .6s forwards}
+@keyframes runeIn{from{transform:scale(0) rotate(-180deg)}}
+@keyframes bob{50%{transform:translateY(-10px) rotate(8deg)}}
+@keyframes runeOut{to{transform:scale(0);opacity:0}}
 
-    /* Right Column: Main Area */
-    .main-content {
-      flex: 1; height: 100%;
-      display: flex; flex-direction: column;
-      background: rgba(9, 7, 20, 0.4);
-    }
+/* toasts & modal */
+.toasts{position:fixed;bottom:14px;right:14px;z-index:70;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:320px}
+.toast{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#1c1640;border:1px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.6);
+  animation:toastIn .45s cubic-bezier(.3,1.5,.5,1)}
+.toast.out{animation:toastOut .4s forwards}
+.toast .ti{font-size:1.6rem}
+.toast b{display:block;color:var(--gold);font-size:.9rem}
+.toast span{font-size:.8rem;color:var(--muted)}
+@keyframes toastIn{from{transform:translateX(120%)}}
+@keyframes toastOut{to{transform:translateX(120%);opacity:0}}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,3,12,.8);backdrop-filter:blur(6px);animation:fade .25s}
+.modal[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.mbox{width:min(480px,92vw);background:#140f2c;border:2px solid var(--purple);border-radius:18px;padding:26px;text-align:center;box-shadow:0 0 60px rgba(124,77,255,.35);animation:buffIn .35s cubic-bezier(.3,1.5,.5,1)}
+.mbox .mi{font-size:3rem}
+.mbox h3{font-size:1.5rem;color:var(--gold);margin:6px 0}
+.mbox p{color:var(--muted);line-height:1.5;margin-bottom:18px}
+.mbox .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.flashscreen{position:fixed;inset:0;z-index:75;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(179,136,255,.6) 40%,transparent 70%);animation:fs 1.2s forwards}
+@keyframes fs{from{opacity:1}to{opacity:0}}
 
-    .top-bar {
-      height: 65px; border-bottom: 1px solid var(--border-color);
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 0 25px; background: rgba(18, 14, 38, 0.8);
-    }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn {
-      padding: 10px 20px; font-size: 0.95rem; font-weight: 700;
-      background: var(--card-bg); border: 1px solid var(--border-color);
-      color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s;
-    }
-    .tab-btn:hover { background: var(--card-hover); color: #fff; }
-    .tab-btn.active {
-      background: linear-gradient(45deg, #651fff, #7c4dff);
-      color: #fff; border-color: var(--accent-purple);
-      box-shadow: 0 0 15px rgba(124, 77, 255, 0.4);
-    }
-
-    .top-actions { display: flex; gap: 10px; align-items: center; }
-    .icon-btn {
-      width: 40px; height: 40px; border-radius: 8px;
-      background: var(--card-bg); border: 1px solid var(--border-color);
-      color: var(--accent-gold); font-size: 1.2rem; cursor: pointer;
-      display: flex; justify-content: center; align-items: center; transition: all 0.2s;
-    }
-    .icon-btn:hover { background: var(--accent-purple); color: #000; }
-
-    .tab-content {
-      flex: 1; overflow-y: auto; padding: 25px;
-      display: flex; flex-direction: column; gap: 20px;
-    }
-    .tab-content::-webkit-scrollbar { width: 8px; }
-    .tab-content::-webkit-scrollbar-thumb { background: var(--accent-purple); border-radius: 4px; }
-
-    .buy-modes {
-      display: flex; justify-content: flex-end; align-items: center; gap: 8px;
-      margin-bottom: 5px; font-size: 0.85rem; color: var(--text-muted);
-    }
-    .mode-btn {
-      padding: 4px 12px; font-weight: 700; border-radius: 6px;
-      background: var(--card-bg); border: 1px solid var(--border-color);
-      color: #aaa; cursor: pointer; transition: all 0.2s;
-    }
-    .mode-btn.active { background: var(--accent-gold); color: #000; border-color: var(--accent-gold); }
-
-    .grid-container {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 16px;
-    }
-
-    .gen-card, .upg-card, .ach-card {
-      background: var(--card-bg); border: 1px solid var(--border-color);
-      border-radius: 12px; padding: 16px; display: flex; gap: 14px; align-items: center;
-      transition: all 0.2s; position: relative; overflow: hidden; cursor: pointer;
-    }
-    .gen-card:hover:not(.unaffordable), .upg-card:hover:not(.unaffordable) {
-      background: var(--card-hover); border-color: var(--accent-purple);
-      transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-    }
-    .gen-card.unaffordable, .upg-card.unaffordable {
-      opacity: 0.5; filter: grayscale(40%); cursor: not-allowed;
-    }
-
-    .item-icon {
-      width: 54px; height: 54px; border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color);
-      display: flex; justify-content: center; align-items: center;
-      font-size: 1.8rem; flex-shrink: 0;
-    }
-    .item-info { flex: 1; }
-    .item-title { font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 2px; }
-    .item-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.3; margin-bottom: 6px; }
-    .item-cost { font-size: 0.85rem; font-weight: 700; color: var(--accent-gold); }
-    .item-count {
-      font-size: 1.3rem; font-weight: 900; color: var(--accent-purple);
-      position: absolute; top: 12px; right: 16px;
-    }
-
-    .modal-overlay {
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(5, 3, 12, 0.85); backdrop-filter: blur(8px);
-      z-index: 50; display: flex; justify-content: center; align-items: center;
-    }
-    .modal-box {
-      width: 90%; max-width: 520px; background: #120e26;
-      border: 2px solid var(--accent-purple); border-radius: 16px;
-      padding: 25px; box-shadow: 0 0 50px rgba(124, 77, 255, 0.3); text-align: center;
-    }
-    .modal-title { font-size: 1.8rem; font-weight: 900; color: var(--accent-gold); margin-bottom: 10px; }
-    .modal-desc { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.4; }
-
-    .btn {
-      padding: 12px 28px; font-size: 0.95rem; font-weight: 800; border: none; border-radius: 8px;
-      cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s;
-    }
-    .btn-gold { background: linear-gradient(45deg, #ffca28, #ffa000); color: #000; }
-    .btn-gold:hover { background: #fff; box-shadow: 0 0 20px #ffca28; }
-    .btn-secondary { background: #28224d; color: #fff; }
-    .btn-secondary:hover { background: #3b336e; }
-    .btn-danger { background: var(--accent-crimson); color: #fff; }
-    .btn-danger:hover { background: #ff1744; box-shadow: 0 0 15px rgba(255, 23, 68, 0.5); }
-
-    .save-slot-card {
-      background: var(--card-bg); border: 1px solid var(--border-color);
-      border-radius: 10px; padding: 15px; margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
-    }
-    .save-slot-card.active { border-color: var(--accent-gold); background: var(--card-hover); }
-
-    .hidden { display: none !important; }
-  </style>
+/* mobile */
+@media (max-width:820px){
+  body{overflow:auto}
+  #app{grid-template-columns:1fr;height:auto;min-height:100vh}
+  .left{border-right:0;border-bottom:1px solid var(--line);overflow:visible;padding:16px}
+  .orb-wrap{width:200px;height:200px}
+  .orb{width:120px;height:120px}
+  .right{min-height:100vh}
+  .pane{overflow:visible}
+  .top{position:sticky;top:0;z-index:20}
+  .tab{padding:8px 11px;font-size:.85rem;flex:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:5px}
+  .tabs::-webkit-scrollbar{display:none}
+  .toasts{left:14px;max-width:none}
+  .gen{grid-template-columns:46px 1fr auto;gap:10px;padding:10px 12px}
+  .gen .ic{width:46px;height:46px;font-size:1.6rem}
+  .gen .side{min-width:84px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <section class="left">
+    <div class="title"><h1>AETHER ALCHEMY</h1><p>THE ARCANE FORGE</p></div>
+    <div class="essence">
+      <div class="amt" id="ess">0</div>
+      <div class="lbl">Essence</div>
+      <div class="rate" id="eps">0 per second</div>
+    </div>
+    <div class="orb-wrap" id="orb" role="button" tabindex="0" aria-label="Click the orb to make essence (or press Space)">
+      <div class="ring r3"></div><div class="ring"></div><div class="ring r2"></div>
+      <div class="orb"></div>
+      <canvas id="fx" width="370" height="370"></canvas>
+    </div>
+    <div class="buffs" id="buffs"></div>
+    <div class="spells" id="spells"></div>
+    <div class="mini">
+      <div class="row"><span>Per click</span><b id="m-epc">1</b></div>
+      <div class="row"><span>Philosopher Shards</span><b id="m-shards" style="color:var(--purple)">0</b></div>
+      <div class="row"><span>Production bonus</span><b id="m-bonus">+0%</b></div>
+    </div>
+  </section>
 
-  <div id="app">
-    <!-- Left Column: Interactive Clicker -->
-    <div class="clicker-section">
-      <div class="game-header-title">
-        <h1>Aether Alchemy</h1>
-        <p>THE ARCANE FORGE</p>
+  <section class="right">
+    <div class="top">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="gens" aria-selected="true">⚗️ Crucible</button>
+        <button class="tab" role="tab" data-tab="upgs" aria-selected="false">📜 Research<span class="dot" id="dot-upgs"></span></button>
+        <button class="tab" role="tab" data-tab="trans" aria-selected="false">🔮 Transmute<span class="dot" id="dot-trans"></span></button>
+        <button class="tab" role="tab" data-tab="ach" aria-selected="false">🏆 Grimoire</button>
+        <button class="tab" role="tab" data-tab="vault" aria-selected="false">⚙️ Vault</button>
       </div>
-
-      <div class="essence-display">
-        <div class="essence-amount" id="essence-count">0</div>
-        <div class="essence-rate" id="eps-display">+0 Essence / sec</div>
-      </div>
-
-      <div class="orb-container" id="orb-click-target">
-        <canvas id="orbCanvas"></canvas>
-        <div class="orb-core"></div>
-      </div>
-
-      <div class="click-stats">
-        <div>Yield Per Click: <b id="epc-display">1</b></div>
-        <div style="margin-top:4px;">Philosopher Shards: <b id="shards-display" style="color:var(--accent-purple);">0</b></div>
-      </div>
+      <button class="icon-btn" id="mute" title="Sound on/off" aria-label="Toggle sound">🔊</button>
     </div>
 
-    <!-- Right Column: Tabs -->
-    <div class="main-content">
-      <div class="top-bar">
-        <div class="tabs">
-          <button class="tab-btn active" data-tab="tab-generators">⚡ Crucible</button>
-          <button class="tab-btn" data-tab="tab-upgrades">📜 Research</button>
-          <button class="tab-btn" data-tab="tab-transmute">🔮 Transmute</button>
-          <button class="tab-btn" data-tab="tab-achievements">🏆 Grimoire</button>
-          <button class="tab-btn" data-tab="tab-settings">⚙️ Vault</button>
-        </div>
-
-        <div class="top-actions">
-          <button class="icon-btn" id="sfx-toggle-btn" title="Toggle SFX">🔊</button>
+    <div class="pane" id="p-gens">
+      <div class="bar-head">
+        <h2>Crucible</h2>
+        <div class="seg" id="buymode">
+          <button data-m="1" aria-pressed="true">×1</button><button data-m="10" aria-pressed="false">×10</button>
+          <button data-m="100" aria-pressed="false">×100</button><button data-m="max" aria-pressed="false">Max</button>
         </div>
       </div>
+      <div class="gens" id="gens"></div>
+    </div>
 
-      <!-- TAB 1: GENERATORS -->
-      <div class="tab-content" id="tab-generators">
-        <div class="buy-modes">
-          <span>BUY QUANTITY:</span>
-          <button class="mode-btn active" data-mode="1">x1</button>
-          <button class="mode-btn" data-mode="10">x10</button>
-          <button class="mode-btn" data-mode="100">x100</button>
+    <div class="pane" id="p-upgs" hidden>
+      <div class="bar-head"><h2>Research</h2><button class="btn gold" id="buyall">Buy all affordable</button></div>
+      <div class="grid" id="upgs"></div>
+      <h2 style="margin:26px 0 12px;font-size:1.05rem" class="muted" id="owned-h">Researched</h2>
+      <div class="grid" id="upgs-owned"></div>
+    </div>
+
+    <div class="pane" id="p-trans" hidden>
+      <div class="box" style="text-align:center">
+        <div style="font-size:3rem">🔮</div>
+        <h2>Philosopher's Transmutation</h2>
+        <p class="muted" style="max-width:560px;margin:0 auto 16px;line-height:1.5">Melt everything down to start over, and turn your lifetime Essence into <b style="color:var(--purple)">Philosopher Shards</b>. Every shard you've ever earned boosts production by <b style="color:var(--cyan)">+10% forever</b>, and you can also spend them in the Shard Shop without losing that boost.</p>
+        <div class="stats" style="max-width:640px;margin:0 auto 18px">
+          <div class="stat"><span>Shards you'd gain now</span><b id="t-pending" style="color:var(--gold)">0</b></div>
+          <div class="stat"><span>Shards earned (boost)</span><b id="t-earned">0</b></div>
+          <div class="stat"><span>Shards to spend</span><b id="t-spend">0</b></div>
+          <div class="stat"><span>Next shard at</span><b id="t-next">0</b></div>
         </div>
-        <div class="grid-container" id="generators-grid"></div>
+        <button class="btn gold" id="transmute">Transmute</button>
+        <p class="muted" style="font-size:.8rem;margin-top:10px">Keeps: shards, Shard Shop, achievements and stats. Resets: Essence, generators, Research.</p>
       </div>
+      <div class="bar-head"><h2>Shard Shop</h2></div>
+      <div class="grid" id="shop"></div>
+    </div>
 
-      <!-- TAB 2: UPGRADES -->
-      <div class="tab-content hidden" id="tab-upgrades">
-        <div class="grid-container" id="upgrades-grid"></div>
+    <div class="pane" id="p-ach" hidden>
+      <div class="bar-head"><h2>Grimoire</h2><span class="muted" id="ach-count"></span></div>
+      <p class="muted" style="margin:-6px 0 14px;font-size:.9rem">Every achievement gives <b style="color:var(--cyan)">+2% production</b>.</p>
+      <div class="grid" id="achs"></div>
+      <h2 style="margin:26px 0 12px;font-size:1.25rem">Stats</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="pane" id="p-vault" hidden>
+      <div class="box">
+        <h2>Settings</h2>
+        <div class="toggle"><span>Sound effects</span><button class="switch" id="sw-sound" role="switch" aria-checked="true" aria-label="Sound"></button></div>
+        <div class="toggle"><span>Number pop-ups when clicking</span><button class="switch" id="sw-pops" role="switch" aria-checked="true" aria-label="Pop-ups"></button></div>
+        <div class="toggle" id="row-auto" hidden><span>Auto-Buyer (buys the best generator for you)</span><button class="switch" id="sw-auto" role="switch" aria-checked="true" aria-label="Auto-buyer"></button></div>
       </div>
-
-      <!-- TAB 3: TRANSMUTE -->
-      <div class="tab-content hidden" id="tab-transmute">
-        <div style="max-width: 650px; margin: 20px auto; text-align: center; background: var(--panel-bg); padding: 30px; border-radius: 16px; border: 1px solid var(--border-color);">
-          <div style="font-size: 3.5rem; margin-bottom: 10px;">🔮</div>
-          <h2 style="font-size: 1.8rem; color: var(--accent-gold); margin-bottom: 10px;">Philosopher's Transmutation</h2>
-          <p style="color: var(--text-muted); line-height: 1.5; margin-bottom: 20px;">
-            Reset your Essence, Crucibles, and Upgrades in exchange for permanent <b style="color: var(--accent-purple);">Philosopher Shards</b>.
-            Each shard grants a permanent <b style="color: var(--accent-cyan);">+5% boost</b> to all future Essence production.
-          </p>
-
-          <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-bottom: 25px;">
-            <div>Pending Shards on Transmute: <b id="pending-shards" style="color: var(--accent-purple); font-size: 1.4rem;">0</b></div>
-            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Current Shard Multiplier: <b id="shard-multiplier-text">1.00x</b></div>
-          </div>
-
-          <button class="btn btn-gold" id="transmute-btn">PERFORM TRANSMUTATION</button>
-        </div>
-      </div>
-
-      <!-- TAB 4: ACHIEVEMENTS -->
-      <div class="tab-content hidden" id="tab-achievements">
-        <div class="grid-container" id="achievements-grid"></div>
-      </div>
-
-      <!-- TAB 5: SETTINGS & RESET -->
-      <div class="tab-content hidden" id="tab-settings">
-        <div style="max-width: 600px; margin: 0 auto; width: 100%;">
-          <h2 style="color: var(--accent-gold); margin-bottom: 15px;">Save Profile Manager</h2>
-          <div id="save-slots-container"></div>
-
-          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; justify-content: center;">
-            <button class="btn btn-gold" id="export-save-btn">💾 Export Save</button>
-            <button class="btn btn-gold" id="import-save-btn">📂 Import Save</button>
-            <input type="file" id="import-file-input" class="hidden" accept=".json">
-            <button class="btn btn-secondary" id="reset-slot-btn">⚠️ Reset Slot</button>
-            <button class="btn btn-danger" id="hard-reset-all-btn">🔥 RESET ALL DATA</button>
-          </div>
+      <div class="box">
+        <h2>Save</h2>
+        <p class="muted" style="margin-bottom:14px">Your game saves automatically. Export a backup file to move your save to another computer.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn gold" id="export">💾 Export save</button>
+          <button class="btn gold" id="import">📂 Import save</button>
+          <input type="file" id="import-file" accept=".json,.txt" hidden>
+          <button class="btn danger" id="wipe">Delete everything</button>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+</div>
 
-  <!-- Offline Modal -->
-  <div class="modal-overlay hidden" id="offline-modal">
-    <div class="modal-box">
-      <div class="modal-title">Welcome Back, Alchemist!</div>
-      <div class="modal-desc" id="offline-modal-desc">
-        While you were away, your Automated Crucibles harvested a massive bounty of Essence!
-      </div>
-      <button class="btn btn-gold" id="close-offline-btn">COLLECT ESSENCE</button>
-    </div>
-  </div>
+<div class="toasts" id="toasts"></div>
+<div class="modal" id="modal" hidden><div class="mbox"><div class="mi" id="m-icon"></div><h3 id="m-title"></h3><p id="m-text"></p><div class="acts" id="m-acts"></div></div></div>
 
 <script>
-/* ==========================================================================
-   1. SYNTHESIZED SFX ENGINE
-   ========================================================================== */
-const SFX = {
-  ctx: null,
-  muted: false,
+"use strict";
+/* =====================================================================
+   NUMBERS
+   ===================================================================== */
+const SUF=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc","UDc","DDc","TDc"];
+function fmt(n,dec){
+  if(!isFinite(n)) return "∞";
+  if(n<0) return "-"+fmt(-n,dec);
+  if(n<1000){ if(dec && n<100 && n%1) return n.toFixed(n<10?1:0).replace(/\.0$/,""); return Math.floor(n).toLocaleString("en-GB"); }
+  const i=Math.floor(Math.log10(n)/3);
+  if(i>=SUF.length) return n.toExponential(2).replace("+","");
+  const v=n/Math.pow(10,i*3);
+  return (v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2))+" "+SUF[i];
+}
+function fmtTime(s){
+  if(!isFinite(s)) return "—";
+  s=Math.max(0,Math.ceil(s));
+  if(s<60) return s+"s";
+  if(s<3600) return Math.floor(s/60)+"m "+(s%60)+"s";
+  if(s<86400) return Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m";
+  return Math.floor(s/86400)+"d "+Math.floor(s%86400/3600)+"h";
+}
+const $=id=>document.getElementById(id);
+const now=()=>Date.now();
 
-  init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-  },
-
-  playTone(freq, type, duration, startGain = 0.12, endGain = 0.001) {
-    if (this.muted) return;
-    this.init();
-    try {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      gain.gain.setValueAtTime(startGain, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(endGain, this.ctx.currentTime + duration);
-      osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(); osc.stop(this.ctx.currentTime + duration);
-    } catch(e) {}
-  },
-
-  click() {
-    let pitch = 500 + Math.random() * 200;
-    this.playTone(pitch, 'sine', 0.06, 0.15);
-  },
-
-  buy() {
-    this.playTone(784, 'triangle', 0.08, 0.12);
-    setTimeout(() => this.playTone(1046, 'triangle', 0.1, 0.12), 60);
-  },
-
-  upgrade() {
-    const notes = [523.25, 659.25, 783.99, 1046.50];
-    notes.forEach((freq, idx) => {
-      setTimeout(() => this.playTone(freq, 'sine', 0.12, 0.15), idx * 60);
-    });
-  },
-
-  transmute() {
-    const notes = [300, 450, 600, 900, 1200];
-    notes.forEach((freq, idx) => {
-      setTimeout(() => this.playTone(freq, 'sawtooth', 0.2, 0.18), idx * 90);
-    });
-  }
+/* =====================================================================
+   SOUND
+   ===================================================================== */
+const SFX={ctx:null,
+  init(){ if(!this.ctx){ try{ this.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch{} } if(this.ctx&&this.ctx.state==="suspended") this.ctx.resume(); },
+  tone(f,type,d,g=.1,delay=0,slide){ if(!S.sound) return; this.init(); const c=this.ctx; if(!c) return;
+    try{ const t=c.currentTime+delay, o=c.createOscillator(), a=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
+      if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+d);
+      a.gain.setValueAtTime(0.0001,t); a.gain.exponentialRampToValueAtTime(g,t+0.01); a.gain.exponentialRampToValueAtTime(0.0001,t+d);
+      o.connect(a); a.connect(c.destination); o.start(t); o.stop(t+d+.02);}catch{} },
+  click(){ this.tone(420+Math.random()*160,"sine",.08,.09,0,900+Math.random()*200); },
+  buy(){ this.tone(660,"triangle",.07,.08); this.tone(990,"triangle",.09,.07,.05); },
+  upgrade(){ [523,659,784,1047].forEach((f,i)=>this.tone(f,"sine",.15,.08,i*.06)); },
+  rune(){ [784,988,1175,1568,1976].forEach((f,i)=>this.tone(f,"triangle",.25,.07,i*.05)); },
+  ach(){ [523,784,1047,1319].forEach((f,i)=>this.tone(f,"square",.12,.04,i*.08)); },
+  spell(){ this.tone(200,"sawtooth",.5,.06,0,1200); this.tone(400,"sine",.6,.06,.1,1600); },
+  big(){ [130,196,262,392,523,784,1047].forEach((f,i)=>this.tone(f,"sawtooth",.35,.06,i*.09)); },
+  deny(){ this.tone(180,"square",.1,.04); }
 };
 
-document.getElementById('sfx-toggle-btn').addEventListener('click', () => {
-  SFX.muted = !SFX.muted;
-  document.getElementById('sfx-toggle-btn').innerText = SFX.muted ? '🔇' : '🔊';
-  if (!SFX.muted) SFX.click();
-});
+/* =====================================================================
+   GAME DATA
+   ===================================================================== */
+const GENS=[
+  ["gen_apprentice","Apprentice Hand","Apprentice Hands","🧹",15,.5,"A helping hand that stirs the pot."],
+  ["gen_crucible","Elemental Crucible","Elemental Crucibles","⚗️",100,3,"Bubbles away, day and night."],
+  ["gen_distiller","Essence Distiller","Essence Distillers","🧪",1100,16,"Drips pure essence from thin air."],
+  ["gen_reactor","Mana Condenser","Mana Condensers","🌀",12000,85,"Squeezes mana out of the clouds."],
+  ["gen_transmuter","Solar Transmuter","Solar Transmuters","☀️",130000,450,"Turns sunlight into liquid gold."],
+  ["gen_observatory","Astral Telescope","Astral Telescopes","🔭",1.4e6,2400,"Harvests essence from distant stars."],
+  ["gen_nexus","Arcane Nexus","Arcane Nexuses","💎",2e7,13000,"Where every ley line meets."],
+  ["gen_weaver","Reality Weaver","Reality Weavers","🌌",3.3e8,72000,"Knits new essence into existence."],
+  ["gen_golem","Runebound Golem","Runebound Golems","🗿",5.1e9,4e5,"Tireless stone workers covered in runes."],
+  ["gen_wyrm","Ember Wyrm","Ember Wyrms","🐉",7.5e10,2.2e6,"Breathes alchemical fire."],
+  ["gen_gate","Void Gate","Void Gates","🕳️",1e12,1.3e7,"Pulls essence from other worlds."],
+  ["gen_chrono","Chrono Engine","Chrono Engines","⏳",1.4e13,7.5e7,"Borrows essence from tomorrow."],
+  ["gen_forge","Star Forge","Star Forges","🌠",1.7e14,4.5e8,"Smelts whole stars into essence."],
+  ["gen_choir","Celestial Choir","Celestial Choirs","👼",2.1e15,2.8e9,"Their song crystallises into power."],
+  ["gen_heart","Heart of Aether","Hearts of Aether","❤️‍🔥",2.6e16,1.8e10,"The source of all magic itself."],
+].map(([id,name,pl,icon,cost,base,flavor])=>({id,name,pl,icon,cost,base,flavor}));
+const G=Object.fromEntries(GENS.map(g=>[g.id,g]));
 
-function formatNum(num) {
-  if (num < 1000) return Math.floor(num).toLocaleString();
-  const suffixes = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
-  const i = Math.floor(Math.log10(num) / 3);
-  if (i >= suffixes.length) return num.toExponential(2);
-  const formatted = (num / Math.pow(10, i * 3)).toFixed(2);
-  return `${formatted} ${suffixes[i]}`;
+/* --- upgrades --- */
+const UPGS=[];
+const TIERS=[[1,10,"Polished"],[10,50,"Enchanted"],[25,500,"Runed"],[50,5e4,"Gilded"],[100,5e6,"Astral"],[150,5e8,"Mythic"],[200,5e10,"Eternal"]];
+const TIER_ICONS=["🔹","✨","🔣","🪙","🌟","🔱","♾️"];
+GENS.forEach(g=>TIERS.forEach(([n,c,adj],i)=>UPGS.push({
+  id:`u_${g.id}_${i}`, name:`${adj} ${g.pl}`, icon:g.icon, badge:TIER_ICONS[i],
+  desc:`${g.pl} produce twice as much.`, cost:g.cost*c,
+  unlock:s=>(s.gens[g.id]||0)>=n, apply:d=>d.genMult[g.id]*=2 })));
+[
+  ["c1","Runic Ring","💍",100,"+1 Essence per click.",s=>s.runClicks>=10,d=>d.clickFlat+=1],
+  ["c2","Enchanted Catalyst","✨",500,"+4 Essence per click.",s=>s.runEarned>=200,d=>d.clickFlat+=4],
+  ["c3","Philosopher's Focus","🔮",1e4,"Clicks also give 1% of your Essence per second.",s=>s.runEarned>=5e3,d=>d.clickRatio+=.01],
+  ["c4","Resonant Strike","🎵",5e4,"Clicks are twice as strong.",s=>s.runClicks>=200,d=>d.clickMult*=2],
+  ["c5","Celestial Touch","☄️",1e6,"Clicks give another +1% of your Essence per second.",s=>s.runEarned>=5e5,d=>d.clickRatio+=.01],
+  ["c6","Thunder Palm","⚡",5e7,"Clicks are twice as strong.",s=>s.runClicks>=1000,d=>d.clickMult*=2],
+  ["c7","Starfire Gauntlet","🧤",1e8,"Clicks give another +1% of your Essence per second.",s=>s.runEarned>=5e7,d=>d.clickRatio+=.01],
+  ["c8","Godhand","🙌",1e10,"Clicks give another +1% of your Essence per second.",s=>s.runEarned>=5e9,d=>d.clickRatio+=.01],
+  ["c9","Infinity Grip","🤲",1e13,"Clicks give another +1% of your Essence per second.",s=>s.runEarned>=5e12,d=>d.clickRatio+=.01],
+  ["c10","Omnipotent Palm","🖐️",1e16,"Clicks give another +1% of your Essence per second.",s=>s.runEarned>=5e15,d=>d.clickRatio+=.01],
+].forEach(([id,name,icon,cost,desc,unlock,apply])=>UPGS.push({id:"u_"+id,name,icon,cost,desc,unlock,apply}));
+[
+  ["h1","Many Hands",1e5,.1,25],["h2","Thousand Hands",1e7,.5,50],["h3","Million Hands",1e10,5,100],["h4","Billion Hands",1e13,50,150],
+].forEach(([id,name,cost,b,req])=>UPGS.push({id:"u_"+id,name,icon:"🖐️",cost,desc:`Each Apprentice Hand makes +${b} more for every other generator you own.`,
+  unlock:s=>(s.gens.gen_apprentice||0)>=req, apply:d=>d.handBonus+=b}));
+[
+  ["g1","Ley Line Mapping",1e5,.10],["g2","Aether Synergy",1e7,.15],["g3","Moonwell Attunement",1e9,.20],["g4","Leyline Convergence",1e11,.25],
+  ["g5","Astral Alignment",1e13,.30],["g6","Cosmic Resonance",1e15,.40],["g7","Primordial Harmony",1e17,.50],
+].forEach(([id,name,cost,p])=>UPGS.push({id:"u_"+id,name,icon:"🌐",cost,desc:`All production +${Math.round(p*100)}%.`,
+  unlock:s=>s.runEarned>=cost/3, apply:d=>d.global*=1+p}));
+[
+  ["r1","Rune Lore",7.7e5,"Golden Runes appear 30% more often.",s=>s.runes>=1,d=>d.runeFreq*=1.3],
+  ["r2","Glyph Mastery",7.7e8,"Golden Rune effects last 50% longer.",s=>s.runes>=7,d=>d.runeDur*=1.5],
+  ["r3","Runic Fortune",7.7e11,"Golden Runes appear 30% more often.",s=>s.runes>=27,d=>d.runeFreq*=1.3],
+].forEach(([id,name,cost,desc,unlock,apply])=>UPGS.push({id:"u_"+id,name,icon:"🌟",cost,desc,unlock,apply}));
+const U=Object.fromEntries(UPGS.map(u=>[u.id,u]));
+
+/* --- shard shop --- */
+const SHOP=[
+  ["starter","Starter Kit","🎒",1,"Start every run with 10 Apprentice Hands and 5 Elemental Crucibles."],
+  ["steady","Steady Hands","✋",2,"Clicks are twice as strong, forever."],
+  ["lucky","Lucky Runes","🍀",3,"Golden Runes appear twice as often."],
+  ["pockets","Deep Pockets","👝",5,"Earn 100% while away (up from 50%), for up to 24 hours (up from 8)."],
+  ["familiar","Familiar","🐈‍⬛",8,"A little familiar clicks the orb 5 times a second for you."],
+  ["bargain","Bargain Sigil","🏷️",12,"All generators cost 10% less."],
+  ["autobuy","Auto-Buyer","🤖",25,"Automatically buys the best-value generator every 2 seconds (toggle in the Vault)."],
+  ["mastery","Spell Mastery","📖",40,"Spell cooldowns are halved."],
+  ["golden","Golden Touch","👑",60,"Golden Rune effects last twice as long."],
+  ["heart","Philosopher's Heart","💜",100,"Doubles all production, forever."],
+].map(([id,name,icon,cost,desc])=>({id,name,icon,cost,desc}));
+
+/* --- spells --- */
+const SPELLS=[
+  {id:"overcharge",name:"Overcharge",icon:"⚡",cd:180,desc:"×2 production for 20s",unlock:s=>totalGens(s)>=10,unlockText:"Own 10 generators"},
+  {id:"midas",name:"Midas Click",icon:"👆",cd:120,desc:"×10 click power for 15s",unlock:s=>s.clicks>=300,unlockText:"Click 300 times"},
+  {id:"warp",name:"Time Warp",icon:"⏳",cd:600,desc:"Instantly gain 15 minutes of production",unlock:s=>s.lifetime>=1e5,unlockText:"Earn 100K Essence"},
+];
+
+/* --- achievements --- */
+const ACHS=[];
+const A=(id,name,icon,desc,check)=>ACHS.push({id,name,icon,desc,check});
+[[1,"First Spark"],[100,"Keen Alchemist"],[1000,"Tireless Fingers"],[10000,"Orb Whisperer"],[50000,"Click Deity"]].forEach(([n,nm],i)=>A("cl"+i,nm,"👆",n===1?"Click the orb for the first time.":`Click the orb ${fmt(n)} times.`,s=>s.clicks>=n));
+[[1e3,"Essence Collector"],[1e6,"Millionaire Mage"],[1e9,"Billion-Brewer"],[1e12,"Trillion Transmuter"],[1e15,"Quadrillion Quest"],[1e18,"Beyond Counting"],[1e21,"Aether Incarnate"]].forEach(([n,nm],i)=>A("ess"+i,nm,"💰",`Earn ${fmt(n)} Essence in total.`,s=>s.lifetime>=n));
+[[10,"Trickle"],[1e3,"Stream"],[1e6,"River"],[1e9,"Ocean"],[1e12,"Cosmic Tide"]].forEach(([n,nm],i)=>A("eps"+i,nm,"🌊",`Make ${fmt(n)} Essence per second.`,(s,d)=>d.eps>=n));
+GENS.forEach(g=>A("own_"+g.id,"First "+g.name,g.icon,`Own ${/^[AEIOU]/.test(g.name)?"an":"a"} ${g.name}.`,s=>(s.gens[g.id]||0)>=1));
+[[100,"Workshop"],[500,"Guildhall"],[1000,"Arcane Empire"],[2500,"Infinite Laboratory"]].forEach(([n,nm],i)=>A("tot"+i,nm,"🏭",`Own ${fmt(n)} generators at once.`,s=>totalGens(s)>=n));
+[[1,"Golden Glimpse"],[10,"Rune Hunter"],[50,"Rune Lord"]].forEach(([n,nm],i)=>A("rune"+i,nm,"🌟",`Catch ${n} Golden Rune${n>1?"s":""}.`,s=>s.runes>=n));
+[[1,"Reborn"],[5,"Cycle of Ash"],[15,"Eternal Return"]].forEach(([n,nm],i)=>A("tr"+i,nm,"🔮",`Transmute ${n} time${n>1?"s":""}.`,s=>s.transmutes>=n));
+[[10,"Scholar"],[50,"Sage"],[100,"Archmage"]].forEach(([n,nm],i)=>A("up"+i,nm,"📜",`Have ${n} Research upgrades.`,s=>Object.keys(s.upgs).length>=n));
+[[1,"Spellcaster"],[50,"Battlemage"]].forEach(([n,nm],i)=>A("sp"+i,nm,"🪄",`Cast ${n} spell${n>1?"s":""}.`,s=>s.casts>=n));
+A("shop1","Window Shopper","🛍️","Buy something in the Shard Shop.",s=>Object.keys(s.shop).length>=1);
+A("shopall","Collector","🏛️","Buy everything in the Shard Shop.",s=>Object.keys(s.shop).length>=SHOP.length);
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const SAVE_KEY="aether_alchemy_v2", OLD_KEY="aether_alchemy_saves_v1";
+function fresh(){ return {v:2,essence:0,runEarned:0,lifetime:0,clicks:0,runClicks:0,shardsEarned:0,shardsSpent:0,
+  shop:{},gens:{},upgs:{},achs:{},runes:0,transmutes:0,casts:0,spellReady:{},buffs:[],
+  buyMode:1,sound:true,pops:true,autoBuy:true,started:now(),last:now(),playMs:0,bestEps:0,nextRune:0}; }
+let S=fresh();
+const totalGens=s=>Object.values(s.gens).reduce((a,b)=>a+b,0);
+
+/* derived numbers, recalculated when something is bought */
+let D={};
+function recalc(){
+  D={genMult:{},clickFlat:0,clickRatio:0,clickMult:1,handBonus:0,global:1,runeFreq:1,runeDur:1};
+  GENS.forEach(g=>D.genMult[g.id]=1);
+  for(const id in S.upgs) U[id]&&U[id].apply(D);
+  if(S.shop.steady) D.clickMult*=2;
+  if(S.shop.lucky) D.runeFreq*=2;
+  if(S.shop.golden) D.runeDur*=2;
+  D.disc=S.shop.bargain?.9:1;
+  D.permanent=D.global*(1+.1*S.shardsEarned)*(1+.02*Object.keys(S.achs).length)*(S.shop.heart?2:1);
+  D.cdMult=S.shop.mastery?.5:1;
+}
+function buffMult(kind){ let m=1; const t=now(); S.buffs.forEach(b=>{ if(b.until>t && b.kind===kind) m*=b.mult; }); return m; }
+function perUnit(g){ let v=g.base*D.genMult[g.id]; if(g.id==="gen_apprentice"&&D.handBonus) v+=D.handBonus*(totalGens(S)-(S.gens.gen_apprentice||0)); return v; }
+function baseEps(){ let t=0; GENS.forEach(g=>t+=perUnit(g)*(S.gens[g.id]||0)); return t*D.permanent; }
+function eps(){ return baseEps()*buffMult("prod"); }
+function epc(){ return ((1+D.clickFlat)*D.clickMult*(1+.1*S.shardsEarned) + eps()*D.clickRatio)*buffMult("click"); }
+function genCost(g,k){ const n=S.gens[g.id]||0; return g.cost*D.disc*Math.pow(1.15,n)*(Math.pow(1.15,k)-1)/.15; }
+function maxBuy(g){ const n=S.gens[g.id]||0; const first=g.cost*D.disc*Math.pow(1.15,n); return Math.max(0,Math.floor(Math.log(S.essence*.15/first+1)/Math.log(1.15))); }
+function buyAmount(g){ return S.buyMode==="max"?Math.max(1,maxBuy(g)):S.buyMode; }
+function shardsPossible(){ return Math.floor(Math.cbrt(S.lifetime/1e7)); }
+function pendingShards(){ return Math.max(0,shardsPossible()-S.shardsEarned); }
+function earn(x){ S.essence+=x; S.runEarned+=x; S.lifetime+=x; }
+
+/* =====================================================================
+   SAVE / LOAD
+   ===================================================================== */
+function save(){ try{ S.last=now(); localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch{} }
+function load(){
+  let raw=null; try{ raw=localStorage.getItem(SAVE_KEY); }catch{}
+  if(raw){ try{ S=Object.assign(fresh(),JSON.parse(raw)); return "ok"; }catch{} }
+  // bring over a save from the old version
+  try{
+    const old=JSON.parse(localStorage.getItem(OLD_KEY)||"null");
+    const d=old&&old.slots&&old.slots[old.activeSlot||1];
+    if(d){
+      S=fresh();
+      S.essence=d.essence||0; S.runEarned=S.lifetime=d.totalEssenceEarned||0; S.clicks=S.runClicks=d.totalClicks||0;
+      S.shardsEarned=d.shards||0; S.lifetime=Math.max(S.lifetime,1e7*Math.pow(S.shardsEarned,3));
+      (d.generators||[]).forEach(g=>{ if(G[g.id]&&g.count) S.gens[g.id]=g.count; });
+      (d.upgrades||[]).forEach(u=>{ if(u.bought) S.essence+=u.cost||0; }); // refund old research so it can be re-bought
+      return "migrated";
+    }
+  }catch{}
+  return "new";
 }
 
-/* ==========================================================================
-   2. GAME DATA
-   ========================================================================== */
-const BASE_GENERATORS = [
-  { id: 'gen_apprentice', name: 'Apprentice Hand', icon: '🧹', baseCost: 15, baseYield: 0.5, count: 0 },
-  { id: 'gen_crucible', name: 'Elemental Crucible', icon: '⚗️', baseCost: 100, baseYield: 4, count: 0 },
-  { id: 'gen_distiller', name: 'Essence Distiller', icon: '🧪', baseCost: 1100, baseYield: 32, count: 0 },
-  { id: 'gen_reactor', name: 'Mana Condenser', icon: '🌀', baseCost: 12000, baseYield: 260, count: 0 },
-  { id: 'gen_transmuter', name: 'Solar Transmuter', icon: '☀️', baseCost: 130000, baseYield: 1400, count: 0 },
-  { id: 'gen_observatory', name: 'Astral Telescope', icon: '🔭', baseCost: 1400000, baseYield: 7800, count: 0 },
-  { id: 'gen_nexus', name: 'Arcane Nexus', icon: '💎', baseCost: 20000000, baseYield: 44000, count: 0 },
-  { id: 'gen_weaver', name: 'Reality Weaver', icon: '🌌', baseCost: 330000000, baseYield: 260000, count: 0 }
-];
+/* =====================================================================
+   UI: GENERATORS
+   ===================================================================== */
+let genEls={}, revealedCount=-1;
+function visibleGens(){
+  // show everything owned, plus the next one as a mystery
+  let last=-1; GENS.forEach((g,i)=>{ if((S.gens[g.id]||0)>0 || S.runEarned>=g.cost*.6 || i<2) last=i; });
+  return Math.min(GENS.length,last+2);
+}
+function buildGens(){
+  const vis=visibleGens(); revealedCount=vis;
+  const box=$("gens"); box.innerHTML=""; genEls={};
+  GENS.slice(0,vis).forEach((g,i)=>{
+    const locked=i===vis-1 && !((S.gens[g.id]||0)>0 || S.runEarned>=g.cost*.6 || i<2);
+    const el=document.createElement("button"); el.type="button"; el.className="gen"+(locked?" locked":""); el.dataset.id=g.id;
+    el.innerHTML=`<div class="ic">${g.icon}</div>
+      <div><div class="nm">${locked?"???":g.name}</div><div class="ds"></div></div>
+      <div class="side"><div class="cnt">${S.gens[g.id]||0}</div><div class="cost"></div><div class="eta"></div></div>
+      <div class="prog"></div>`;
+    if(locked) el.disabled=true;
+    box.appendChild(el); genEls[g.id]={el,locked,ds:el.querySelector(".ds"),cnt:el.querySelector(".cnt"),cost:el.querySelector(".cost"),eta:el.querySelector(".eta"),prog:el.querySelector(".prog")};
+  });
+  updateGens();
+}
+function updateGens(){
+  if(visibleGens()!==revealedCount) return buildGens();
+  const e=eps(), bm=buffMult("prod");
+  for(const id in genEls){
+    const g=G[id], r=genEls[id], owned=S.gens[id]||0;
+    const k=buyAmount(g), cost=genCost(g,k), can=S.essence>=cost && (S.buyMode!=="max"||maxBuy(g)>=1);
+    if(r.locked){ r.ds.textContent="Keep brewing to discover this."; r.cost.textContent=fmt(cost)+" ✦"; r.eta.textContent=""; continue; }
+    const each=perUnit(g)*D.permanent*bm, tot=each*owned;
+    r.ds.innerHTML=`${g.flavor}<br>Each makes <b>+${fmt(each,1)}/s</b>${owned?` · all ${owned}: ${fmt(tot,1)}/s (${e?Math.round(tot/e*100):0}%)`:""}`;
+    r.cnt.textContent=owned;
+    r.cost.textContent=(k>1?`×${k} for `:"")+fmt(cost)+" ✦";
+    r.eta.textContent=can?"Click to buy":(e>0?"in "+fmtTime((cost-S.essence)/e):"");
+    r.prog.style.width=Math.min(100,S.essence/cost*100)+"%";
+    const was=r.el.classList.contains("can");
+    r.el.classList.toggle("can",can); r.el.classList.toggle("cant",!can);
+    if(can&&!was&&r.seen){ r.el.classList.remove("flash"); void r.el.offsetWidth; r.el.classList.add("flash"); }
+    r.seen=true;
+  }
+}
+$("gens").addEventListener("click",e=>{
+  const el=e.target.closest(".gen"); if(!el||el.disabled) return;
+  const g=G[el.dataset.id]; const k=S.buyMode==="max"?maxBuy(g):S.buyMode; const cost=genCost(g,k);
+  if(k<1||S.essence<cost){ SFX.deny(); return; }
+  S.essence-=cost; S.gens[g.id]=(S.gens[g.id]||0)+k; SFX.buy(); recalc();
+  const r=el.getBoundingClientRect(); pop(r.right-60,r.top+10,"+"+k,false);
+  updateGens(); renderUpgs(); checkAchs(); save();
+});
+$("buymode").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  S.buyMode=b.dataset.m==="max"?"max":+b.dataset.m;
+  $("buymode").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); SFX.click(); updateGens();
+});
 
-const BASE_UPGRADES = [
-  { id: 'upg_click1', name: 'Runic Ring', icon: '💍', cost: 100, desc: '+1 Essence Per Click', bought: false, apply: g => g.epcBonus += 1 },
-  { id: 'upg_click2', name: 'Enchanted Catalyst', icon: '✨', cost: 500, desc: '+5 Essence Per Click', bought: false, apply: g => g.epcBonus += 5 },
-  { id: 'upg_gen1', name: 'Polished Glass', icon: '🔍', cost: 1000, desc: 'Apprentices & Crucibles yield +100% Essence', bought: false, apply: g => g.genMults['gen_apprentice'] *= 2 },
-  { id: 'upg_click3', name: 'Philosopher Focus', icon: '🔮', cost: 5000, desc: 'Clicks gain +2% of total EPS', bought: false, apply: g => g.clickEpsRatio += 0.02 },
-  { id: 'upg_gen2', name: 'Purified Flame', icon: '🔥', cost: 25000, desc: 'Distillers & Condensers yield +100% Essence', bought: false, apply: g => { g.genMults['gen_distiller'] *= 2; g.genMults['gen_reactor'] *= 2; } },
-  { id: 'upg_global1', name: 'Aether Synergy', icon: '🌟', cost: 150000, desc: 'All generation increased by +50%', bought: false, apply: g => g.globalMult *= 1.5 },
-  { id: 'upg_click4', name: 'Celestial Touch', icon: '☄️', cost: 1000000, desc: 'Clicks gain an extra +3% of total EPS', bought: false, apply: g => g.clickEpsRatio += 0.03 }
-];
+/* =====================================================================
+   UI: RESEARCH
+   ===================================================================== */
+let upgSig="";
+function availUpgs(){ return UPGS.filter(u=>!S.upgs[u.id]&&u.unlock(S)).sort((a,b)=>a.cost-b.cost); }
+function renderUpgs(force){
+  const av=availUpgs(), sig=av.map(u=>u.id).join()+"|"+Object.keys(S.upgs).length;
+  if(sig!==upgSig||force){
+    upgSig=sig;
+    $("upgs").innerHTML=av.length?av.map(u=>`<button class="card" data-id="${u.id}"><div class="ic">${u.icon}</div><div><div class="nm">${u.badge?u.badge+" ":""}${u.name}</div><div class="ds">${u.desc}</div><div class="cs">${fmt(u.cost)} ✦</div></div></button>`).join("")
+      :`<div class="empty">No research available right now. New research appears as you buy more generators and earn more Essence.</div>`;
+    const owned=UPGS.filter(u=>S.upgs[u.id]);
+    $("owned-h").hidden=!owned.length;
+    $("upgs-owned").innerHTML=owned.map(u=>`<div class="card owned"><div class="ic">${u.icon}</div><div><div class="nm">${u.name} ✓</div><div class="ds">${u.desc}</div></div></div>`).join("");
+  }
+  let n=0;
+  $("upgs").querySelectorAll(".card").forEach(c=>{ const can=S.essence>=U[c.dataset.id].cost; if(can) n++; c.classList.toggle("can",can); c.classList.toggle("cant",!can); });
+  const dot=$("dot-upgs"); dot.textContent=n; dot.classList.toggle("on",n>0);
+  $("buyall").disabled=n===0;
+}
+function buyUpg(id,quiet){
+  const u=U[id]; if(!u||S.upgs[id]||S.essence<u.cost) return false;
+  S.essence-=u.cost; S.upgs[id]=1; recalc(); if(!quiet) SFX.upgrade(); return true;
+}
+$("upgs").addEventListener("click",e=>{
+  const c=e.target.closest(".card"); if(!c) return;
+  if(buyUpg(c.dataset.id)){ const r=c.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,18); renderUpgs(); updateGens(); checkAchs(); save(); } else SFX.deny();
+});
+$("buyall").onclick=()=>{ let n=0; availUpgs().forEach(u=>{ if(buyUpg(u.id,true)) n++; }); if(n){ SFX.upgrade(); toast("📜","Research complete",`Bought ${n} upgrade${n>1?"s":""}.`); renderUpgs(); updateGens(); checkAchs(); save(); } };
 
-const BASE_ACHIEVEMENTS = [
-  { id: 'ach_c1', name: 'First Spark', icon: '⚡', desc: 'Click the Catalyst 1 time', unlocked: false, check: g => g.totalClicks >= 1 },
-  { id: 'ach_c100', name: 'Keen Alchemist', icon: '🖐️', desc: 'Click the Catalyst 100 times', unlocked: false, check: g => g.totalClicks >= 100 },
-  { id: 'ach_e1k', name: 'Essence Collector', icon: '💰', desc: 'Harvest 1,000 total Essence', unlocked: false, check: g => g.totalEssenceEarned >= 1000 },
-  { id: 'ach_e1m', name: 'Grand Transmuter', icon: '👑', desc: 'Harvest 1,000,000 total Essence', unlocked: false, check: g => g.totalEssenceEarned >= 1000000 },
-  { id: 'ach_g10', name: 'Full Workshop', icon: '🏭', desc: 'Own at least 10 Crucibles', unlocked: false, check: g => (g.generators.find(x => x.id === 'gen_crucible')?.count || 0) >= 10 }
-];
-
-const SAVE_KEY = 'aether_alchemy_saves_v1';
-
-let gameState = {
-  slot: 1,
-  essence: 0,
-  totalEssenceEarned: 0,
-  totalClicks: 0,
-  shards: 0,
-  epcBonus: 0,
-  clickEpsRatio: 0,
-  globalMult: 1.0,
-  buyMode: 1,
-  lastTimestamp: Date.now(),
-  generators: JSON.parse(JSON.stringify(BASE_GENERATORS)),
-  upgrades: JSON.parse(JSON.stringify(BASE_UPGRADES)),
-  achievements: JSON.parse(JSON.stringify(BASE_ACHIEVEMENTS)),
-  genMults: {}
+/* =====================================================================
+   UI: TRANSMUTE + SHOP
+   ===================================================================== */
+function renderTrans(){
+  const p=pendingShards(), spend=S.shardsEarned-S.shardsSpent;
+  $("t-pending").textContent=fmt(p);
+  $("t-earned").textContent=`${fmt(S.shardsEarned)} (+${fmt(S.shardsEarned*10)}%)`;
+  $("t-spend").textContent=fmt(spend);
+  $("t-next").textContent=fmt(1e7*Math.pow(shardsPossible()+1,3))+" total";
+  $("transmute").disabled=p<1;
+  $("transmute").textContent=p<1?"Not enough Essence yet":`Transmute for ${fmt(p)} shard${p>1?"s":""}`;
+  const dot=$("dot-trans"); const shopCan=SHOP.some(x=>!S.shop[x.id]&&spend>=x.cost);
+  dot.textContent=p>=1?"+"+fmt(p):"!"; dot.classList.toggle("on",p>=Math.max(1,S.shardsEarned*.5)||shopCan);
+  $("shop").innerHTML=SHOP.map(x=>{ const own=S.shop[x.id], can=!own&&spend>=x.cost;
+    return `<button class="card ${own?"owned":can?"can":"cant"}" data-id="${x.id}"><div class="ic">${x.icon}</div><div><div class="nm">${x.name}${own?" ✓":""}</div><div class="ds">${x.desc}</div>${own?"":`<div class="cs" style="color:var(--purple)">${x.cost} shard${x.cost>1?"s":""}</div>`}</div></button>`; }).join("");
+}
+$("shop").addEventListener("click",e=>{
+  const c=e.target.closest(".card"); if(!c) return; const x=SHOP.find(s=>s.id===c.dataset.id);
+  if(S.shop[x.id]||S.shardsEarned-S.shardsSpent<x.cost){ SFX.deny(); return; }
+  S.shardsSpent+=x.cost; S.shop[x.id]=1; recalc(); SFX.upgrade();
+  const r=c.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,24);
+  toast(x.icon,x.name,"Unlocked forever."); renderTrans(); renderVault(); checkAchs(); save();
+});
+$("transmute").onclick=async()=>{
+  const p=pendingShards(); if(p<1) return;
+  const ok=await ask("🔮","Transmute?",`You'll lose your Essence, generators and Research, and gain ${fmt(p)} Philosopher Shard${p>1?"s":""} (+${p*10}% production forever).`,"Transmute","Not yet");
+  if(!ok) return;
+  S.shardsEarned+=p; S.transmutes++;
+  Object.assign(S,{essence:0,runEarned:0,runClicks:0,gens:{},upgs:{},buffs:[],spellReady:{}});
+  if(S.shop.starter){ S.gens.gen_apprentice=10; S.gens.gen_crucible=5; }
+  recalc(); SFX.big(); const f=document.createElement("div"); f.className="flashscreen"; document.body.appendChild(f); setTimeout(()=>f.remove(),1300);
+  toast("🔮","Transmutation complete",`+${fmt(p)} shards. Production is now +${fmt(S.shardsEarned*10)}%.`);
+  buildGens(); renderUpgs(true); renderTrans(); checkAchs(); save();
 };
 
-BASE_GENERATORS.forEach(gen => gameState.genMults[gen.id] = 1.0);
-
-let saveSlots = { 1: null, 2: null, 3: null };
-
-function loadSaves() {
-  const loaded = localStorage.getItem(SAVE_KEY);
-  if (loaded) {
-    try {
-      const parsed = JSON.parse(loaded);
-      saveSlots = parsed.slots || saveSlots;
-      gameState.slot = parsed.activeSlot || 1;
-    } catch(e) {}
-  }
-  if (saveSlots[gameState.slot]) {
-    loadGameState(saveSlots[gameState.slot]);
-  }
+/* =====================================================================
+   UI: ACHIEVEMENTS + STATS
+   ===================================================================== */
+function renderAch(){
+  const n=Object.keys(S.achs).length;
+  $("ach-count").textContent=`${n} / ${ACHS.length} · +${n*2}% production`;
+  $("achs").innerHTML=ACHS.map(a=>{ const got=S.achs[a.id]; return `<div class="card ${got?"owned":"lockedach"}"><div class="ic">${got?a.icon:"❔"}</div><div><div class="nm">${got?a.name:"???"}</div><div class="ds">${a.desc}</div></div></div>`; }).join("");
+  const st=[["Essence earned (all time)",fmt(S.lifetime)],["Essence earned this run",fmt(S.runEarned)],["Best Essence per second",fmt(S.bestEps,1)],["Orb clicks",fmt(S.clicks)],
+    ["Generators owned",fmt(totalGens(S))],["Research done",Object.keys(S.upgs).length+" / "+UPGS.length],["Golden Runes caught",S.runes],["Spells cast",S.casts],
+    ["Transmutations",S.transmutes],["Shards earned",fmt(S.shardsEarned)],["Time played",fmtTime(S.playMs/1000)],["Playing since",new Date(S.started).toLocaleDateString()]];
+  $("stats").innerHTML=st.map(([k,v])=>`<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+}
+function checkAchs(){
+  const d={eps:baseEps()}; let any=false;
+  ACHS.forEach(a=>{ if(!S.achs[a.id]&&a.check(S,d)){ S.achs[a.id]=1; any=true; SFX.ach(); toast(a.icon,"Achievement: "+a.name,a.desc+" (+2% production)"); } });
+  if(any){ recalc(); if(!$("p-ach").hidden) renderAch(); }
 }
 
-function saveSaves() {
-  gameState.lastTimestamp = Date.now();
-  saveSlots[gameState.slot] = JSON.parse(JSON.stringify(gameState));
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ activeSlot: gameState.slot, slots: saveSlots }));
+/* =====================================================================
+   SPELLS + BUFFS
+   ===================================================================== */
+function buildSpells(){
+  $("spells").innerHTML=SPELLS.map(s=>`<div class="spell-col"><button class="spell" data-id="${s.id}" title="${s.name}: ${s.desc}" aria-label="${s.name}: ${s.desc}">${s.icon}<span class="cd"></span><span class="cdt"></span></button><div class="spell-name">${s.name}</div></div>`).join("");
+}
+function updateSpells(){
+  const t=now();
+  $("spells").querySelectorAll(".spell").forEach(b=>{
+    const s=SPELLS.find(x=>x.id===b.dataset.id), unl=s.unlock(S), ready=S.spellReady[s.id]||0, left=(ready-t)/1000, total=s.cd*D.cdMult;
+    b.classList.toggle("locked",!unl); b.disabled=!unl||left>0; b.classList.toggle("ready",unl&&left<=0);
+    b.querySelector(".cd").style.setProperty("--p",unl&&left>0?Math.min(100,left/total*100)+"%":"0%");
+    b.querySelector(".cdt").textContent=!unl?"🔒":left>0?fmtTime(left):"";
+    b.title=unl?`${s.name}: ${s.desc}`:`Locked: ${s.unlockText}`;
+  });
+}
+$("spells").addEventListener("click",e=>{
+  const b=e.target.closest(".spell"); if(!b||b.disabled) return;
+  const s=SPELLS.find(x=>x.id===b.dataset.id); S.spellReady[s.id]=now()+s.cd*D.cdMult*1000; S.casts++; SFX.spell();
+  const r=b.getBoundingClientRect();
+  if(s.id==="overcharge") addBuff("Overcharge","⚡","prod",2,20);
+  if(s.id==="midas") addBuff("Midas Click","👆","click",10,15);
+  if(s.id==="warp"){ const g=baseEps()*900; earn(g); pop(r.left+r.width/2,r.top,"+"+fmt(g),true); toast("⏳","Time Warp",`+${fmt(g)} Essence (15 minutes of production).`); }
+  burst(r.left+r.width/2,r.top+r.height/2,20); updateSpells(); checkAchs(); save();
+});
+function addBuff(name,icon,kind,mult,secs){
+  S.buffs=S.buffs.filter(b=>b.until>now()&&b.name!==name);
+  S.buffs.push({name,icon,kind,mult,until:now()+secs*1000}); renderBuffs();
+}
+let buffSig="";
+function renderBuffs(){
+  const t=now(); S.buffs=S.buffs.filter(b=>b.until>t);
+  const sig=S.buffs.map(b=>b.name).join();
+  if(sig!==buffSig){ buffSig=sig; $("buffs").innerHTML=S.buffs.map(b=>`<div class="buff" data-n="${b.name}">${b.icon} ${b.name} ×${b.mult} <span></span></div>`).join(""); }
+  $("buffs").querySelectorAll(".buff").forEach(el=>{ const b=S.buffs.find(x=>x.name===el.dataset.n); if(b) el.querySelector("span").textContent=Math.ceil((b.until-t)/1000)+"s"; });
 }
 
-function loadGameState(data) {
-  try {
-    gameState = Object.assign(gameState, data);
-    gameState.epcBonus = 0;
-    gameState.clickEpsRatio = 0;
-    gameState.globalMult = 1.0;
-    BASE_GENERATORS.forEach(gen => gameState.genMults[gen.id] = 1.0);
-
-    gameState.upgrades.forEach(u => {
-      if (u.bought) {
-        const baseUpg = BASE_UPGRADES.find(b => b.id === u.id);
-        if (baseUpg) baseUpg.apply(gameState);
-      }
-    });
-  } catch(e) {}
-}
-
-function resetCurrentState() {
-  let currentSlot = gameState.slot;
-  gameState = {
-    slot: currentSlot, essence: 0, totalEssenceEarned: 0, totalClicks: 0, shards: 0,
-    epcBonus: 0, clickEpsRatio: 0, globalMult: 1.0, buyMode: 1, lastTimestamp: Date.now(),
-    generators: JSON.parse(JSON.stringify(BASE_GENERATORS)),
-    upgrades: JSON.parse(JSON.stringify(BASE_UPGRADES)),
-    achievements: JSON.parse(JSON.stringify(BASE_ACHIEVEMENTS)),
-    genMults: {}
+/* =====================================================================
+   GOLDEN RUNES
+   ===================================================================== */
+function scheduleRune(){ S.nextRune=now()+(60+Math.random()*90)*1000/D.runeFreq; }
+function spawnRune(){
+  const r=document.createElement("button"); r.className="rune"; r.textContent="ᚱ"; r.setAttribute("aria-label","Golden Rune! Click it");
+  r.style.left=(40+Math.random()*(innerWidth-150))+"px"; r.style.top=(80+Math.random()*(Math.max(200,innerHeight-220)))+"px";
+  document.body.appendChild(r); SFX.tone(1568,"triangle",.4,.05);
+  const life=setTimeout(()=>{ r.classList.add("out"); setTimeout(()=>r.remove(),600); },13000);
+  r.onclick=e=>{
+    clearTimeout(life); r.remove(); S.runes++; SFX.rune(); burst(e.clientX,e.clientY,40,"#ffca28");
+    const roll=Math.random(), dur=D.runeDur;
+    if(roll<.45){ addBuff("Frenzy","🔥","prod",7,Math.round(30*dur)); pop(e.clientX,e.clientY,"FRENZY ×7",true); toast("🔥","Frenzy!",`×7 production for ${Math.round(30*dur)}s.`); }
+    else if(roll<.85){ const g=Math.min(S.essence*.15,baseEps()*900)+Math.max(13,epc()*30); earn(g); pop(e.clientX,e.clientY,"+"+fmt(g),true); toast("💰","Lucky!",`+${fmt(g)} Essence.`); }
+    else { addBuff("Click Frenzy","💥","click",50,Math.round(12*dur)); pop(e.clientX,e.clientY,"CLICK FRENZY ×50",true); toast("💥","Click Frenzy!",`Clicks ×50 for ${Math.round(12*dur)}s. Go go go!`); }
+    checkAchs(); save();
   };
-  BASE_GENERATORS.forEach(gen => gameState.genMults[gen.id] = 1.0);
+  scheduleRune();
 }
 
-/* ==========================================================================
-   3. CALCULATIONS
-   ========================================================================== */
-function getGeneratorCost(gen, amount = 1) {
-  let totalCost = 0;
-  for (let i = 0; i < amount; i++) {
-    totalCost += gen.baseCost * Math.pow(1.15, gen.count + i);
-  }
-  return totalCost;
+/* =====================================================================
+   CLICKING + EFFECTS
+   ===================================================================== */
+const orb=$("orb"), fx=$("fx"), fctx=fx.getContext("2d"); let parts=[];
+function clickOrb(x,y,auto){
+  const v=epc(); earn(v); S.clicks++; S.runClicks++;
+  if(!auto){ SFX.click(); orb.classList.add("hit"); setTimeout(()=>orb.classList.remove("hit"),80); }
+  const r=fx.getBoundingClientRect();
+  if(x==null){ const o=orb.getBoundingClientRect(); x=o.left+o.width/2+(Math.random()-.5)*60; y=o.top+o.height/2+(Math.random()-.5)*60; }
+  for(let i=0;i<(auto?3:10);i++){ const a=Math.random()*Math.PI*2, sp=60+Math.random()*160;
+    parts.push({x:x-r.left,y:y-r.top,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.7,max:.7,c:Math.random()<.5?"#ffca28":"#b388ff",s:2+Math.random()*3}); }
+  if(S.pops&&(!auto||Math.random()<.3)) pop(x,y-10,"+"+fmt(v,1),false);
+}
+function pop(x,y,text,big){
+  if(document.querySelectorAll(".pop").length>40) return;
+  const p=document.createElement("div"); p.className="pop"+(big?" big":""); p.textContent=text;
+  p.style.left=x+(Math.random()-.5)*20+"px"; p.style.top=y+"px"; document.body.appendChild(p); setTimeout(()=>p.remove(),900);
+}
+function burst(x,y,n,color){
+  for(let i=0;i<n;i++){ const s=document.createElement("div"); const a=Math.random()*Math.PI*2, d=40+Math.random()*90;
+    s.style.cssText=`position:fixed;z-index:65;left:${x}px;top:${y}px;width:6px;height:6px;border-radius:50%;pointer-events:none;background:${color||(Math.random()<.5?"#ffca28":"#b388ff")};box-shadow:0 0 8px currentColor;transition:transform .7s cubic-bezier(.2,.8,.3,1),opacity .7s`;
+    document.body.appendChild(s); requestAnimationFrame(()=>{ s.style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.3)`; s.style.opacity=0; }); setTimeout(()=>s.remove(),750); }
+}
+orb.addEventListener("pointerdown",e=>{ e.preventDefault(); clickOrb(e.clientX,e.clientY); });
+orb.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&!e.repeat){ e.preventDefault(); clickOrb(); } });
+document.addEventListener("keydown",e=>{ if(e.code==="Space"&&!e.repeat&&!e.target.closest("button,input,[role=button]")&&$("modal").hidden){ e.preventDefault(); clickOrb(); } });
+function drawFx(dt){
+  fctx.clearRect(0,0,fx.width,fx.height);
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=.96; p.vy*=.96; p.life-=dt;
+    if(p.life<=0){ parts.splice(i,1); continue; }
+    fctx.globalAlpha=p.life/p.max; fctx.fillStyle=p.c; fctx.beginPath(); fctx.arc(p.x,p.y,p.s,0,7); fctx.fill(); }
+  fctx.globalAlpha=1;
 }
 
-function getGeneratorYield(gen) {
-  let mult = gameState.genMults[gen.id] || 1.0;
-  return gen.baseYield * gen.count * mult * gameState.globalMult * (1 + gameState.shards * 0.05);
+/* background stars */
+const bg=$("bg"), bctx=bg.getContext("2d"); let stars=[];
+function sizeBg(){ bg.width=innerWidth; bg.height=innerHeight; stars=[...Array(90)].map(()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,r:Math.random()*1.6+.2,s:Math.random()*.3+.05,t:Math.random()*6})); }
+addEventListener("resize",sizeBg); sizeBg();
+function drawBg(dt){
+  const g=bctx.createRadialGradient(bg.width*.3,bg.height*.5,0,bg.width*.3,bg.height*.5,bg.width);
+  g.addColorStop(0,"#1c1042"); g.addColorStop(1,"#07040f"); bctx.fillStyle=g; bctx.fillRect(0,0,bg.width,bg.height);
+  stars.forEach(s=>{ s.t+=dt; s.y-=s.s*dt*20; if(s.y<0){ s.y=bg.height; s.x=Math.random()*bg.width; }
+    bctx.globalAlpha=.4+.4*Math.sin(s.t*2); bctx.fillStyle="#d9c8ff"; bctx.beginPath(); bctx.arc(s.x,s.y,s.r,0,7); bctx.fill(); });
+  bctx.globalAlpha=1;
 }
 
-function getTotalEPS() {
-  let total = 0;
-  gameState.generators.forEach(gen => total += getGeneratorYield(gen));
-  return total;
+/* =====================================================================
+   TOASTS + MODAL
+   ===================================================================== */
+function toast(icon,title,text){
+  const box=$("toasts"); if(box.children.length>3) box.firstChild.remove();
+  const t=document.createElement("div"); t.className="toast"; t.innerHTML=`<div class="ti">${icon}</div><div><b></b><span></span></div>`;
+  t.querySelector("b").textContent=title; t.querySelector("span").textContent=text; box.appendChild(t);
+  setTimeout(()=>{ t.classList.add("out"); setTimeout(()=>t.remove(),400); },3800);
 }
-
-function getEPC() {
-  let eps = getTotalEPS();
-  return (1 + gameState.epcBonus + (eps * gameState.clickEpsRatio)) * (1 + gameState.shards * 0.05);
-}
-
-/* ==========================================================================
-   4. ORB CANVAS PARTICLES
-   ========================================================================== */
-const orbCanvas = document.getElementById('orbCanvas');
-const orbCtx = orbCanvas.getContext('2d');
-let particles = [];
-
-function resizeOrbCanvas() { orbCanvas.width = 240; orbCanvas.height = 240; }
-resizeOrbCanvas();
-
-function spawnClickParticles(x, y) {
-  for (let i = 0; i < 12; i++) {
-    let angle = Math.random() * Math.PI * 2;
-    let speed = 40 + Math.random() * 120;
-    particles.push({
-      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      life: 0.6, color: Math.random() < 0.5 ? '#ffca28' : '#b388ff', radius: 3 + Math.random() * 3
-    });
-  }
-}
-
-function updateParticles(dt) {
-  orbCtx.clearRect(0, 0, orbCanvas.width, orbCanvas.height);
-  for (let i = particles.length - 1; i >= 0; i--) {
-    let p = particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    if (p.life <= 0) { particles.splice(i, 1); continue; }
-
-    orbCtx.beginPath();
-    orbCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-    orbCtx.fillStyle = p.color; orbCtx.globalAlpha = p.life / 0.6;
-    orbCtx.fill();
-  }
-  orbCtx.globalAlpha = 1.0;
-}
-
-/* ==========================================================================
-   5. DOM REBUILD & EVENT DELEGATION (FIXES BUY BUTTONS!)
-   ========================================================================== */
-function buildGrids() {
-  // Build Generator Cards
-  const genGrid = document.getElementById('generators-grid');
-  genGrid.innerHTML = '';
-  gameState.generators.forEach(gen => {
-    let cost = getGeneratorCost(gen, gameState.buyMode);
-    let canAfford = gameState.essence >= cost;
-
-    let card = document.createElement('div');
-    card.className = `gen-card ${canAfford ? '' : 'unaffordable'}`;
-    card.dataset.id = gen.id;
-    card.innerHTML = `
-      <div class="item-icon">${gen.icon}</div>
-      <div class="item-info">
-        <div class="item-title">${gen.name}</div>
-        <div class="item-desc">+${formatNum(getGeneratorYield(gen))} Essence/s</div>
-        <div class="item-cost">Cost: ${formatNum(cost)} Essence</div>
-      </div>
-      <div class="item-count">${gen.count}</div>
-    `;
-    genGrid.appendChild(card);
+function ask(icon,title,text,yes,no){
+  return new Promise(res=>{
+    $("m-icon").textContent=icon; $("m-title").textContent=title; $("m-text").textContent=text;
+    $("m-acts").innerHTML=(no?`<button class="btn dark" data-v="0">${no}</button>`:"")+`<button class="btn gold" data-v="1">${yes}</button>`;
+    $("modal").hidden=false; $("m-acts").querySelector(".gold").focus();
+    $("m-acts").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; $("modal").hidden=true; SFX.click(); res(b.dataset.v==="1"); };
   });
-
-  // Build Upgrade Cards
-  const upgGrid = document.getElementById('upgrades-grid');
-  upgGrid.innerHTML = '';
-  gameState.upgrades.forEach(upg => {
-    if (upg.bought) return;
-    let canAfford = gameState.essence >= upg.cost;
-
-    let card = document.createElement('div');
-    card.className = `upg-card ${canAfford ? '' : 'unaffordable'}`;
-    card.dataset.id = upg.id;
-    card.innerHTML = `
-      <div class="item-icon">${upg.icon}</div>
-      <div class="item-info">
-        <div class="item-title">${upg.name}</div>
-        <div class="item-desc">${upg.desc}</div>
-        <div class="item-cost">Cost: ${formatNum(upg.cost)} Essence</div>
-      </div>
-    `;
-    upgGrid.appendChild(card);
-  });
-
-  // Build Achievement Cards
-  const achGrid = document.getElementById('achievements-grid');
-  achGrid.innerHTML = '';
-  gameState.achievements.forEach(ach => {
-    let card = document.createElement('div');
-    card.className = `ach-card ${ach.unlocked ? '' : 'unaffordable'}`;
-    card.innerHTML = `
-      <div class="item-icon">${ach.icon}</div>
-      <div class="item-info">
-        <div class="item-title">${ach.name} ${ach.unlocked ? '✅' : ''}</div>
-        <div class="item-desc">${ach.desc}</div>
-      </div>
-    `;
-    achGrid.appendChild(card);
-  });
-
-  // Build Save Slots
-  const savesContainer = document.getElementById('save-slots-container');
-  savesContainer.innerHTML = '';
-  for (let slotId = 1; slotId <= 3; slotId++) {
-    let slotData = saveSlots[slotId];
-    let isCurrent = gameState.slot === slotId;
-
-    let div = document.createElement('div');
-    div.className = `save-slot-card ${isCurrent ? 'active' : ''}`;
-    div.dataset.slot = slotId;
-    div.innerHTML = `
-      <div>
-        <div style="font-weight:bold; color:var(--accent-gold);">Slot ${slotId} ${isCurrent ? '⭐ (Active)' : ''}</div>
-        <div style="font-size:0.8rem; color:var(--text-muted);">
-          ${slotData ? `Essence: ${formatNum(slotData.essence)} | Shards: ${slotData.shards}` : 'Empty Slot'}
-        </div>
-      </div>
-    `;
-    savesContainer.appendChild(div);
-  }
 }
 
-/* Event Delegation for Buy Clicks */
-document.getElementById('generators-grid').addEventListener('click', (e) => {
-  let card = e.target.closest('.gen-card');
-  if (!card) return;
-  let id = card.dataset.id;
-  let gen = gameState.generators.find(g => g.id === id);
-  if (!gen) return;
+/* =====================================================================
+   TABS + VAULT
+   ===================================================================== */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+t.dataset.tab);
+  SFX.click(); if(t.dataset.tab==="ach") renderAch(); if(t.dataset.tab==="trans") renderTrans(); if(t.dataset.tab==="vault") renderVault(); if(t.dataset.tab==="upgs") renderUpgs(true);
+});
+function renderVault(){
+  $("sw-sound").setAttribute("aria-checked",S.sound); $("sw-pops").setAttribute("aria-checked",S.pops); $("sw-auto").setAttribute("aria-checked",S.autoBuy);
+  $("row-auto").hidden=!S.shop.autobuy; $("mute").textContent=S.sound?"🔊":"🔇";
+}
+$("sw-sound").onclick=$("mute").onclick=()=>{ S.sound=!S.sound; renderVault(); SFX.click(); save(); };
+$("sw-pops").onclick=()=>{ S.pops=!S.pops; renderVault(); save(); };
+$("sw-auto").onclick=()=>{ S.autoBuy=!S.autoBuy; renderVault(); save(); };
+$("export").onclick=()=>{ save(); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"})); a.download="aether-alchemy-save.json"; a.click(); };
+$("import").onclick=()=>$("import-file").click();
+$("import-file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=async()=>{ try{ const d=JSON.parse(r.result); if(d.v!==2) throw 0; S=Object.assign(fresh(),d); recalc(); save(); boot(); await ask("📂","Save loaded","Your save was imported.","Nice"); }
+    catch{ await ask("⚠️","That file didn't work","Pick a save exported from this version of Aether Alchemy.","OK"); } };
+  r.readAsText(f); e.target.value=""; };
+$("wipe").onclick=async()=>{
+  if(!await ask("🔥","Delete everything?","This wipes all progress, shards and achievements. It can't be undone.","Delete","Keep my save")) return;
+  if(!await ask("⚠️","Really sure?","Last chance. Everything will be gone.","Yes, delete it","No")) return;
+  S=fresh(); try{ localStorage.removeItem(SAVE_KEY); }catch{} recalc(); scheduleRune(); save(); boot();
+};
 
-  let cost = getGeneratorCost(gen, gameState.buyMode);
-  if (gameState.essence >= cost) {
-    gameState.essence -= cost;
-    gen.count += gameState.buyMode;
-    SFX.buy();
-    buildGrids();
-    updateTextStats();
-    saveSaves();
+/* =====================================================================
+   LOOP
+   ===================================================================== */
+let lastT=performance.now(), uiT=0, slowT=0, autoT=0, famT=0;
+function loop(t){
+  let dt=(t-lastT)/1000; lastT=t; if(dt>1) dt=1; if(dt<0) dt=0;
+  const e=eps(); if(e>0) earn(e*dt);
+  S.playMs+=dt*1000; if(e>S.bestEps) S.bestEps=e;
+  drawFx(dt); drawBg(dt);
+  if(S.shop.familiar){ famT+=dt; while(famT>=.2){ famT-=.2; clickOrb(null,null,true); } }
+  uiT+=dt; if(uiT>.1){ uiT=0;
+    $("ess").textContent=fmt(S.essence);
+    const boosted=buffMult("prod")>1; $("eps").textContent=fmt(e,1)+" per second"+(boosted?" 🔥":""); $("eps").classList.toggle("boost",boosted);
+    $("m-epc").textContent=fmt(epc(),1); $("m-shards").textContent=fmt(S.shardsEarned);
+    $("m-bonus").textContent="+"+fmt((D.permanent-1)*100)+"%";
+    document.documentElement.style.setProperty("--pulse",Math.max(.6,3-Math.log10(e+1)*.25)+"s");
+    if(!$("p-gens").hidden||revealedCount!==visibleGens()) updateGens();
+    renderUpgs(); renderBuffs(); updateSpells();
   }
-});
-
-document.getElementById('upgrades-grid').addEventListener('click', (e) => {
-  let card = e.target.closest('.upg-card');
-  if (!card) return;
-  let id = card.dataset.id;
-  let upg = gameState.upgrades.find(u => u.id === id);
-  if (!upg || upg.bought) return;
-
-  if (gameState.essence >= upg.cost) {
-    gameState.essence -= upg.cost;
-    upg.bought = true;
-    const baseUpg = BASE_UPGRADES.find(b => b.id === upg.id);
-    if (baseUpg) baseUpg.apply(gameState);
-    SFX.upgrade();
-    buildGrids();
-    updateTextStats();
-    saveSaves();
+  slowT+=dt; if(slowT>1){ slowT=0; checkAchs(); if(!$("p-trans").hidden) renderTrans(); else { const p=pendingShards(); const d=$("dot-trans"); d.textContent="+"+fmt(p); d.classList.toggle("on",p>=Math.max(1,S.shardsEarned*.5)); }
+    if(!$("p-ach").hidden) renderAch();
+    if(now()>S.nextRune && !document.querySelector(".rune") && S.runEarned>500) spawnRune(); }
+  if(S.shop.autobuy&&S.autoBuy){ autoT+=dt; if(autoT>2){ autoT=0; autoBuyTick(); } }
+  requestAnimationFrame(loop);
+}
+function autoBuyTick(){
+  let bought=0;
+  for(let i=0;i<10;i++){
+    let best=null, bestV=Infinity;
+    GENS.slice(0,visibleGens()).forEach(g=>{ if(genEls[g.id]&&genEls[g.id].locked) return; const c=genCost(g,1), v=c/perUnit(g); if(c<=S.essence&&v<bestV){ best=g; bestV=v; } });
+    if(!best) break; S.essence-=genCost(best,1); S.gens[best.id]=(S.gens[best.id]||0)+1; bought++;
   }
-});
-
-document.getElementById('save-slots-container').addEventListener('click', (e) => {
-  let card = e.target.closest('.save-slot-card');
-  if (!card) return;
-  let slotId = parseInt(card.dataset.slot);
-  SFX.click();
-  saveSaves();
-  gameState.slot = slotId;
-  if (saveSlots[slotId]) loadGameState(saveSlots[slotId]);
-  else resetCurrentState();
-  saveSaves();
-  buildGrids();
-  updateTextStats();
-});
-
-/* Update text and affordability classes without destroying DOM elements */
-function updateTextStats() {
-  document.getElementById('essence-count').innerText = formatNum(gameState.essence);
-  document.getElementById('eps-display').innerText = `+${formatNum(getTotalEPS())} Essence / sec`;
-  document.getElementById('epc-display').innerText = formatNum(getEPC());
-  document.getElementById('shards-display').innerText = formatNum(gameState.shards);
-
-  // Update Generator Card Affordability & Details
-  document.querySelectorAll('.gen-card').forEach(card => {
-    let gen = gameState.generators.find(g => g.id === card.dataset.id);
-    if (gen) {
-      let cost = getGeneratorCost(gen, gameState.buyMode);
-      card.classList.toggle('unaffordable', gameState.essence < cost);
-      let desc = card.querySelector('.item-desc');
-      if (desc) desc.innerText = `+${formatNum(getGeneratorYield(gen))} Essence/s`;
-      let costEl = card.querySelector('.item-cost');
-      if (costEl) costEl.innerText = `Cost: ${formatNum(cost)} Essence`;
-      let countEl = card.querySelector('.item-count');
-      if (countEl) countEl.innerText = gen.count;
-    }
-  });
-
-  // Update Upgrade Card Affordability
-  document.querySelectorAll('.upg-card').forEach(card => {
-    let upg = gameState.upgrades.find(u => u.id === card.dataset.id);
-    if (upg) {
-      card.classList.toggle('unaffordable', gameState.essence < upg.cost);
-    }
-  });
-
-  // Transmutation Calculations
-  let pendingShards = Math.floor(Math.sqrt(gameState.totalEssenceEarned / 100000));
-  document.getElementById('pending-shards').innerText = formatNum(pendingShards);
-  document.getElementById('shard-multiplier-text').innerText = `${(1 + gameState.shards * 0.05).toFixed(2)}x`;
+  if(bought){ recalc(); updateGens(); }
 }
 
-/* ==========================================================================
-   6. NAVIGATION & CONTROLS
-   ========================================================================== */
-document.getElementById('orb-click-target').addEventListener('click', (e) => {
-  let epc = getEPC();
-  gameState.essence += epc;
-  gameState.totalEssenceEarned += epc;
-  gameState.totalClicks++;
-
-  SFX.click();
-  let rect = orbCanvas.getBoundingClientRect();
-  spawnClickParticles(e.clientX - rect.left, e.clientY - rect.top);
-  updateTextStats();
-});
-
-document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    SFX.click();
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-
-    e.target.classList.add('active');
-    document.getElementById(e.target.dataset.tab).classList.remove('hidden');
-    buildGrids();
-    updateTextStats();
-  });
-});
-
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    SFX.click();
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-    e.target.classList.add('active');
-    gameState.buyMode = parseInt(e.target.dataset.mode);
-    buildGrids();
-    updateTextStats();
-  });
-});
-
-document.getElementById('transmute-btn').addEventListener('click', () => {
-  let pending = Math.floor(Math.sqrt(gameState.totalEssenceEarned / 100000));
-  if (pending < 1) {
-    alert("Harvest more total Essence before Transmuting! (Requires at least 100,000 Total Essence)");
-    return;
-  }
-
-  if (confirm(`Transmute all Essence & Crucibles for +${pending} Philosopher Shards?`)) {
-    SFX.transmute();
-    let currentShards = gameState.shards + pending;
-    resetCurrentState();
-    gameState.shards = currentShards;
-    saveSaves(); buildGrids(); updateTextStats();
-  }
-});
-
-document.getElementById('export-save-btn').addEventListener('click', () => {
-  SFX.click();
-  saveSaves();
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(saveSlots, null, 2));
-  const dlAnchor = document.createElement('a');
-  dlAnchor.setAttribute("href", dataStr);
-  dlAnchor.setAttribute("download", `aether_alchemy_save.json`);
-  document.body.appendChild(dlAnchor);
-  dlAnchor.click(); dlAnchor.remove();
-});
-
-document.getElementById('import-save-btn').addEventListener('click', () => {
-  SFX.click();
-  document.getElementById('import-file-input').click();
-});
-
-document.getElementById('import-file-input').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(evt) {
-    try {
-      const imported = JSON.parse(evt.target.result);
-      if (imported[1]) {
-        saveSlots = imported;
-        saveSaves();
-        loadSaves(); buildGrids(); updateTextStats();
-        alert('Save file imported successfully!');
-      }
-    } catch(err) { alert('Error reading save JSON file.'); }
-  };
-  reader.readAsText(file);
-});
-
-/* Reset Buttons */
-document.getElementById('reset-slot-btn').addEventListener('click', () => {
-  SFX.click();
-  if (confirm(`Reset all progress in active Slot ${gameState.slot}?`)) {
-    resetCurrentState();
-    saveSaves(); buildGrids(); updateTextStats();
-  }
-});
-
-document.getElementById('hard-reset-all-btn').addEventListener('click', () => {
-  SFX.click();
-  if (confirm("⚠️ WARNING: This will permanently wipe ALL save slots and reset your entire game! Are you sure?")) {
-    localStorage.removeItem(SAVE_KEY);
-    saveSlots = { 1: null, 2: null, 3: null };
-    resetCurrentState();
-    saveSaves(); buildGrids(); updateTextStats();
-    alert("All game data has been completely reset.");
-  }
-});
-
-/* ==========================================================================
-   7. GAME LOOP & OFFLINE PROGRESS
-   ========================================================================== */
-let lastFrameTime = performance.now();
-
-function gameLoop(timestamp) {
-  let dt = (timestamp - lastFrameTime) / 1000;
-  if (dt > 0.1) dt = 0.1;
-  lastFrameTime = timestamp;
-
-  let eps = getTotalEPS();
-  if (eps > 0) {
-    let gained = eps * dt;
-    gameState.essence += gained;
-    gameState.totalEssenceEarned += gained;
-  }
-
-  gameState.achievements.forEach(ach => {
-    if (!ach.unlocked) {
-      const baseAch = BASE_ACHIEVEMENTS.find(b => b.id === ach.id);
-      if (baseAch && baseAch.check(gameState)) {
-        ach.unlocked = true;
-        SFX.upgrade();
-        buildGrids();
-      }
-    }
-  });
-
-  updateParticles(dt);
-  updateTextStats();
-  requestAnimationFrame(gameLoop);
+/* =====================================================================
+   START
+   ===================================================================== */
+function boot(){
+  recalc(); buildGens(); buildSpells(); renderUpgs(true); renderBuffs(); renderVault();
+  $("buymode").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m)===String(S.buyMode)));
 }
-
-setInterval(() => saveSaves(), 10000);
-
-loadSaves();
-buildGrids();
-
-const now = Date.now();
-if (gameState.lastTimestamp && now - gameState.lastTimestamp > 5000) {
-  let offlineSeconds = (now - gameState.lastTimestamp) / 1000;
-  let offlineGain = getTotalEPS() * offlineSeconds * 0.8;
-  if (offlineGain > 10) {
-    gameState.essence += offlineGain;
-    gameState.totalEssenceEarned += offlineGain;
-    document.getElementById('offline-modal-desc').innerText = `While you were away for ${Math.round(offlineSeconds)} seconds, your Arcane Crucibles harvested +${formatNum(offlineGain)} Essence!`;
-    document.getElementById('offline-modal').classList.remove('hidden');
-  }
+const loaded=load();
+recalc();
+if(!S.nextRune||S.nextRune<now()) scheduleRune();
+// offline earnings
+const away=(now()-S.last)/1000;
+boot();
+if(loaded==="migrated"){
+  ask("✨","Aether Alchemy has been remade!","Your Essence, generators and clicks came with you. Old Research was refunded as Essence so you can buy the new upgrades. Your Philosopher Shards now give +10% each.","Let's go");
+  save();
+} else if(loaded==="ok" && away>30){
+  const cap=(S.shop.pockets?24:8)*3600, rate=S.shop.pockets?1:.5, secs=Math.min(away,cap), gain=baseEps()*secs*rate;
+  if(gain>1){ earn(gain); ask("🌙","Welcome back, Alchemist!",`You were away for ${fmtTime(away)}. Your crucibles brewed ${fmt(gain)} Essence while you were gone${away>cap?` (capped at ${cap/3600} hours)`:""}.`,"Collect"); }
+} else if(loaded==="new"){
+  setTimeout(()=>toast("🔮","Welcome, Alchemist!","Click the orb (or press Space) to make Essence, then buy generators."),600);
 }
-
-document.getElementById('close-offline-btn').addEventListener('click', () => {
-  SFX.click();
-  document.getElementById('offline-modal').classList.add('hidden');
-});
-
-requestAnimationFrame(gameLoop);
+setInterval(save,5000);
+addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
