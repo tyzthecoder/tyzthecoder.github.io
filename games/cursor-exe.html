@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#000;font:12px Tahoma,Verdana,"Segoe UI",Geneva,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 #cv{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none}
-body.playing,body.playing *{cursor:none!important}
+body.playing,body.playing *{cursor:var(--cur,none)!important}
 .hide{display:none!important}
 #scan{position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.05;background:repeating-linear-gradient(180deg,rgba(0,0,0,.6) 0 1px,transparent 1px 3px)}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:61;background:radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.42) 100%)}
@@ -1311,6 +1311,21 @@ function fbWin(){
 let scene='boot', titleSel=0, TITLE_ICON={x:60,y:100};
 const DASH=[5,4], DASH2=[2,3], NODASH=[];
 const snap=v=>Math.round(v*dpr)/dpr;
+/* Real mouse cursor: the arrow is used as the OS cursor during runs, so it moves with ZERO lag
+   (a canvas-drawn cursor is always at least a frame behind the real mouse). */
+let HW={key:'',on:false};
+function arrowURL(m,shadow){ const w=12*m, h=20*m, c=document.createElement('canvas'); c.width=w+3; c.height=h+3; const x=c.getContext('2d'); x.imageSmoothingEnabled=false;
+  if(shadow){ x.globalAlpha=.35; x.filter='brightness(0)'; x.drawImage(ARROW_SPR,2,2,w,h); x.filter='none'; x.globalAlpha=1; }
+  x.drawImage(ARROW_SPR,0,0,w,h); return c.toDataURL(); }
+function updateHWCursor(){
+  const want=scene==='run' && !ptr.touch && !!ARROW_SPR, m=S?1+Math.min(3,Math.floor((S.radius-10)/22)):1, key=want?('m'+m):'';
+  if(key===HW.key) return; HW.key=key; const st=document.body.style;
+  if(!want){ st.removeProperty('--cur'); HW.on=false; return; }
+  const a=arrowURL(m,true), b=arrowURL(m*2,true);
+  const set=`image-set(url("${a}") 1x, url("${b}") 2x) 0 0, url("${a}") 0 0, none`, plain=`url("${a}") 0 0, none`;
+  const v=(window.CSS&&CSS.supports&&CSS.supports('cursor',`image-set(url("${a}") 1x) 0 0, none`))?set:plain;
+  if(window.CSS&&CSS.supports&&!CSS.supports('cursor',plain)){ st.removeProperty('--cur'); HW.on=false; return; }
+  st.setProperty('--cur',v); HW.on=true; }
 function curK(){ const b=Math.max(1,Math.round(dpr)); return S ? b*(1+Math.min(3,Math.floor((S.radius-10)/22))) : b; }
 function render(){
   ctx.setTransform(1,0,0,1,0,0);
@@ -1415,10 +1430,10 @@ function drawCursor(){
   ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x,y,R,0,6.283); ctx.setLineDash(DASH); ctx.lineDashOffset=-run.t*24; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.stroke();
   ctx.lineDashOffset=-run.t*24+4.5; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.stroke(); ctx.setLineDash(NODASH);
   const k=curK(); ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowBlur=4*dpr; ctx.shadowOffsetX=2*dpr; ctx.shadowOffsetY=2*dpr;
-  drawArrow(x,y,k,1); if(S.overclock) ctx.drawImage(HOUR_SPR,snap(x+9*k/dpr),snap(y+11*k/dpr),11*k/dpr,16*k/dpr);
+  if(!HW.on) drawArrow(x,y,k,1); if(S.overclock) ctx.drawImage(HOUR_SPR,snap(x+9*k/dpr),snap(y+11*k/dpr),11*k/dpr,16*k/dpr);
   ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0; ctx.globalAlpha=1;
 }
-function drawTrail(){ if(!(lvl('root')>=3||S.trail)) return; const n=S.trail?S.trailN:4, k=curK();
+function drawTrail(){ if(!S.trail) return; const n=S.trailN, k=curK();
   for(let i=n;i>=1;i--){ const j=((run.trailI-i*2)%TRN+TRN)%TRN; drawArrow(TR[j*2],TR[j*2+1],k,0.42*(1-i/(n+1))); } ctx.globalAlpha=1; }
 function drawHelpers(){ const k=Math.max(1,Math.round(dpr)), R=S.radius*S.helperR; ctx.setLineDash(DASH2); ctx.strokeStyle='rgba(60,140,255,.8)'; ctx.lineWidth=1;
   for(let i=0;i<S.helpers;i++){ const h=HELP[i]; ctx.beginPath(); ctx.arc(h.x,h.y,R,0,6.283); ctx.stroke(); } ctx.setLineDash(NODASH);
@@ -1820,7 +1835,7 @@ function uiTick(){
   if(upgOpen){ const fm=$('fmtBtn'); if(!fm.classList.contains('hide')){ const pc=pendingCP(); fm.textContent='FORMAT C: (+'+fmt(pc)+' CP)'; fm.disabled=pc<1; } $('rB').textContent=fmt(state.bytes)+' bytes'; }
 }
 function frame(now){
-  requestAnimationFrame(frame); let dt=(now-lastT)/1000; lastT=now; if(dt<=0) return; if(dt>0.1) dt=0.1;
+  requestAnimationFrame(frame); updateHWCursor(); let dt=(now-lastT)/1000; lastT=now; if(dt<=0) return; if(dt>0.1) dt=0.1;
   perfMon(dt);
   if(scene==='run'){ const tot=dt*DEV.speed, n=Math.max(1,Math.ceil(tot/0.034)), sd=tot/n; for(let i=0;i<n && scene==='run';i++) update(sd); state.play+=tot; }
   else { if(scene==='uninst') uninstUpdate(dt); else updFx(dt); state.play+=dt; }
