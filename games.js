@@ -210,6 +210,11 @@ window.SITE = {
   {
    "title": "Cursor.exe update",
    "game": "cursor-exe",
+   "text": "bugfixes"
+  },
+  {
+   "title": "Cursor.exe update",
+   "game": "cursor-exe",
    "text": "Incremental game to reach BIG numbers!"
   },
   {
