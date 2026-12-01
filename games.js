@@ -40,7 +40,7 @@ window.SITE = {
    "short": "GW",
    "a": "#4f8a3a",
    "b": "#2a0f3a",
-   "badge": "New",
+   "badge": "Updated",
    "desc": "PS1-style dark fantasy tower defense. Hold the gate against 20 waves of the undead, pick upgrade cards and kill the Lich King.",
    "file": "games/graveward.html",
    "drive": ""
@@ -207,6 +207,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Graveward update",
+   "game": "graveward",
+   "text": "Rework and save files!"
+  },
   {
    "title": "Cyber Survivors update",
    "game": "cyber-survivors",
