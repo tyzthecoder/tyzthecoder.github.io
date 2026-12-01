@@ -114,6 +114,12 @@ h2.px{font-size:calc(var(--u)*1.1);color:#e8dcc0}
 .item p{margin:0;font-size:.85em;color:var(--dim)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:1em;margin:.5em 0}
 input[type=range]{accent-color:#b3261e;width:50%}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.5em}
+.slot{text-align:left;display:flex;flex-direction:column;gap:.15em;padding:.5em .7em;min-height:7.5em}
+.slot b{font-family:'Press Start 2P',monospace;font-size:calc(var(--u)*.6);color:#e8dcc0;margin-bottom:.3em}
+.slot span{font-size:.9em;color:var(--dim)} .slot span i{font-style:normal;color:var(--ink)}
+.slot.sel{border-color:var(--gold)} .slot .run{color:var(--soul)}
+.slotbtns{display:flex;flex-wrap:wrap;gap:.4em}
 .stats{display:grid;grid-template-columns:1fr auto;gap:.15em 1.4em;margin:.6em 0}
 #fallback{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:20px;background:#0b0a0f}
 @media (max-width:520px){ .card{width:44vw;min-height:11em} #panel .tbtn img{width:34px;height:34px} }
@@ -152,7 +158,7 @@ input[type=range]{accent-color:#b3261e;width:50%}
 <div id="scrTitle" class="screen hidden">
   <h1 id="logo" class="px">GRAVE<span>WARD</span></h1>
   <div class="tag">hold the castle gate against the restless dead</div>
-  <div class="newtag">NEW: saving · elite undead · 3 new enemies · Spirit Lantern · Abyssal difficulty · Endless</div>
+  <div class="newtag">NEW: save files &amp; 3 slots · elite undead · 3 new enemies · Spirit Lantern · Abyssal difficulty · Endless</div>
   <div class="win" style="max-width:380px">
     <div class="dim" style="text-align:center">DIFFICULTY</div>
     <div class="diffs" id="diffs"></div>
@@ -160,6 +166,7 @@ input[type=range]{accent-color:#b3261e;width:50%}
       <button id="mCont" class="hidden">CONTINUE</button>
       <button id="mPlay">BEGIN THE VIGIL</button>
       <button id="mCrypt">THE CRYPT <span class="soul" id="tSouls"></span></button>
+      <button id="mSaves">SAVE FILES <span class="dim" id="tSlot"></span></button>
       <button id="mSettings">SETTINGS</button>
     </div>
   </div>
@@ -175,6 +182,12 @@ input[type=range]{accent-color:#b3261e;width:50%}
 <div id="scrCrypt" class="screen hidden"><div class="win"><h2 class="px">THE CRYPT</h2>
   <div>Souls: <span class="soul" id="cSouls">0</span></div><p class="dim" style="margin:.3em 0 .7em">Souls are earned by every run. Spend them on dark bargains that last forever.</p>
   <div class="list" id="cryptList"></div><div class="menu"><button id="cBack">BACK</button></div></div></div>
+<div id="scrSaves" class="screen hidden"><div class="win" style="max-width:640px"><h2 class="px">SAVE FILES</h2>
+  <p class="dim" style="margin:.2em 0 .6em">Pick a slot to play on. Each slot has its own souls, unlocks, records and saved run. Export a slot to keep a backup or move it to another computer.</p>
+  <div id="slotList" class="slots"></div>
+  <div class="dim" id="slotMsg" style="min-height:1.3em;margin:.4em 0"></div>
+  <div class="slotbtns"><button id="sExport">EXPORT SLOT</button><button id="sImport">IMPORT INTO SLOT</button><button id="sReset">RESET SLOT</button><button id="svBack">BACK</button></div>
+  <input type="file" id="sFile" accept=".gravesave,text/plain" class="hidden"></div></div>
 <div id="scrSettings" class="screen hidden"><div class="win" style="max-width:440px"><h2 class="px">SETTINGS</h2>
   <div class="set"><label for="sVol">Effects volume</label><input id="sVol" type="range" min="0" max="1" step="0.05"></div>
   <div class="set"><label for="sMus">Music volume</label><input id="sMus" type="range" min="0" max="1" step="0.05"></div>
@@ -366,40 +379,75 @@ const CARDS = [
 // ============================================================
 // 2. SAVE DATA + SETTINGS (localStorage, always try/catch)
 // ============================================================
-const SAVE_KEY = 'graveward_save_v1';
+const SAVE_KEY = 'graveward_save_v1';      // pre-slots save (migrated into slot 1)
+const SLOTS_KEY = 'graveward_slots_v1';
+const SLOT_COUNT = 3;
 function defaultSave() {
   return { souls: 0, unlocked: {}, ranks: {}, wins: {}, best: 0, runs: 0, kills: 0, bestEndless: {},
     settings: { vol: 0.7, music: 0.55, ps1: 1, shake: true, muted: false } };
 }
-function loadSave() {
-  const d = defaultSave();
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (s && typeof s === 'object') {
-      return { ...d, ...s, unlocked: { ...s.unlocked }, ranks: { ...s.ranks }, wins: { ...s.wins }, bestEndless: { ...s.bestEndless }, settings: { ...d.settings, ...s.settings } };
-    }
-  } catch (e) { /* corrupt or blocked storage: start fresh */ }
-  return d;
+function normSave(s, settings) {
+  const d = defaultSave(); s = s && typeof s === 'object' ? s : {};
+  return { ...d, ...s, unlocked: { ...s.unlocked }, ranks: { ...s.ranks }, wins: { ...s.wins }, bestEndless: { ...s.bestEndless }, settings: { ...d.settings, ...settings, ...(s.settings || {}) } };
 }
-const save = loadSave();
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } }
+// SLOTS = { active: 1, settings: {...}, slots: { 1: { meta, run }, 2: ..., 3: ... } }  (settings are shared by all slots)
+const SLOTS = (() => {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(SLOTS_KEY) || 'null'); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || !o.slots) {
+    o = { active: 1, settings: {}, slots: {} };
+    try { // migrate the old single save (and run in progress) into slot 1
+      const old = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'), oldRun = JSON.parse(localStorage.getItem('graveward_run_v1') || 'null');
+      if (old && typeof old === 'object') { o.settings = old.settings || {}; delete old.settings; o.slots[1] = { meta: old, run: oldRun || null }; }
+    } catch (e) { /* ignore */ }
+  }
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!o.slots[n]) o.slots[n] = { meta: {}, run: null };
+  if (!(o.active >= 1 && o.active <= SLOT_COUNT)) o.active = 1;
+  return o;
+})();
+const save = normSave(SLOTS.slots[SLOTS.active].meta, SLOTS.settings);
+function writeSlots() { try { localStorage.setItem(SLOTS_KEY, JSON.stringify(SLOTS)); } catch (e) { /* storage blocked */ } }
+function writeSave() {
+  const { settings, ...meta } = save;
+  SLOTS.settings = settings; SLOTS.slots[SLOTS.active].meta = meta; writeSlots();
+}
+function useSlot(n) {
+  SLOTS.active = n;
+  const fresh = normSave(SLOTS.slots[n].meta, SLOTS.settings);
+  for (const k of Object.keys(save)) delete save[k];
+  Object.assign(save, fresh); writeSave();
+}
 
 // ---- run save: the current vigil is checkpointed at the start of every wave and after every build/boon,
 //      so closing the tab (or the bell ringing) never loses a run. Mid-wave it resumes from that wave's start.
-const RUN_KEY = 'graveward_run_v1';
 function saveRun() {
   if (!G || G.demo || G.ended || G.state !== 'build') return;
   const snap = { v: 1, diffKey: G.diffKey, wave: G.wave, gold: G.gold, lives: G.lives, maxLives: G.maxLives, kills: G.kills, bossKills: G.bossKills,
     goldEarned: G.goldEarned, leaked: G.leaked, cards: [...G.cards], rerolls: G.rerolls, killCount10: G.killCount10, vampN: G.vampN, fallen: [...G.fallen],
     endless: G.endless, endlessFrom: G.endlessFrom, endlessBossFrom: G.endlessBossFrom, seenElite: !!G.seenElite, elites: G.elites, hand: G.hand,
     towers: G.towers.map(t => ({ k: t.key, p: t.plot.i, l: t.level, a: t.path, s: t.spent, n: t.kills })), at: Date.now() };
-  try { localStorage.setItem(RUN_KEY, JSON.stringify(snap)); } catch (e) { /* storage blocked */ }
+  SLOTS.slots[SLOTS.active].run = snap; writeSlots();
 }
-function loadRun() {
-  try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); if (r && r.v === 1 && CONFIG.difficulties[r.diffKey] && r.lives > 0) return r; } catch (e) { /* corrupt */ }
-  return null;
+function runOf(n) { const r = SLOTS.slots[n] && SLOTS.slots[n].run; return r && r.v === 1 && CONFIG.difficulties[r.diffKey] && r.lives > 0 ? r : null; }
+function loadRun() { return runOf(SLOTS.active); }
+function clearRun() { SLOTS.slots[SLOTS.active].run = null; writeSlots(); }
+
+// ---- save files: export / import a slot as a .gravesave file (checksummed so it can't be hand-edited) ----
+function gsum(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h ^ 0x9e3779b9) >>> 0; }
+function exportSlot(n) {
+  const body = JSON.stringify({ game: 'graveward', v: 1, slot: n, at: Date.now(), meta: SLOTS.slots[n].meta, run: SLOTS.slots[n].run });
+  const data = btoa(unescape(encodeURIComponent(body))) + '.' + gsum('gw|' + body).toString(36);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/plain' }));
+  a.download = `graveward-slot${n}-${new Date().toISOString().slice(0, 10)}.gravesave`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) { /* storage blocked */ } }
+function parseSaveFile(text) {
+  const [b64, sum] = String(text).trim().split('.');
+  const body = decodeURIComponent(escape(atob(b64)));
+  if (gsum('gw|' + body).toString(36) !== sum) throw new Error('This save file was edited or damaged.');
+  const o = JSON.parse(body); if (o.game !== 'graveward' || !o.meta) throw new Error('That is not a Graveward save file.');
+  return o;
+}
 
 // ============================================================
 // 3. AUDIO — everything synthesised with Web Audio
@@ -2271,7 +2319,7 @@ function hover(cx, cy) {
 // 16. UI — HUD, panels, banners, floating numbers, screens
 // ============================================================
 const $ = s => document.querySelector(s);
-const SCREENS = ['#scrTitle', '#scrPause', '#scrCards', '#scrEnd', '#scrCrypt', '#scrSettings'];
+const SCREENS = ['#scrTitle', '#scrPause', '#scrCards', '#scrEnd', '#scrCrypt', '#scrSettings', '#scrSaves'];
 function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id); }
 function screenOpen() { return SCREENS.find(s => !$(s).classList.contains('hidden')) || null; }
 let hudCache = {};
@@ -2510,6 +2558,8 @@ function diffUnlocked(k) { const n = CONFIG.difficulties[k].needs; return !n || 
 let confirmNew = false;
 function renderTitle() {
   $('#tSouls').textContent = save.souls ? `(${save.souls} souls)` : '';
+  $('#tSlot').textContent = `(slot ${SLOTS.active})`;
+  if (!diffUnlocked(selectedDiff)) selectedDiff = 'normal';
   const r = loadRun(); $('#mCont').classList.toggle('hidden', !r);
   if (r) $('#mCont').textContent = `CONTINUE — ${CONFIG.difficulties[r.diffKey].name}, WAVE ${r.wave + 1}${r.endless ? ' (ENDLESS)' : ''}`;
   $('#mPlay').textContent = confirmNew ? 'START OVER? YOUR SAVED RUN WILL BE LOST' : r ? 'NEW VIGIL' : 'BEGIN THE VIGIL';
@@ -2576,6 +2626,47 @@ $('#cryptList').addEventListener('click', ev => {
   if (u.costs) save.ranks[k] = (save.ranks[k] || 0) + 1; else save.unlocked[k] = true;
   writeSave(); Sound.play('upgrade'); renderCrypt();
 });
+// save files screen
+let slotConfirm = null;
+function slotSummary(n) {
+  const m = normSave(SLOTS.slots[n].meta, {}), r = runOf(n), used = m.runs > 0 || m.souls > 0 || r;
+  const wins = Object.entries(m.wins).filter(([, v]) => v).map(([k]) => CONFIG.difficulties[k] ? CONFIG.difficulties[k].name[0] + CONFIG.difficulties[k].name.slice(1).toLowerCase() : k).join(', ');
+  return `<button class="slot ${n === SLOTS.active ? 'sel' : ''}" data-slot="${n}"><b>SLOT ${n}${n === SLOTS.active ? ' ◆' : ''}</b>` +
+    (used ? `<span>Souls <i class="soul">${m.souls}</i></span><span>Runs <i>${m.runs}</i> · best wave <i>${m.best}</i></span><span>Wins <i>${wins || 'none yet'}</i></span>` +
+      (r ? `<span class="run">Run saved: ${CONFIG.difficulties[r.diffKey].name}, wave ${r.wave + 1}</span>` : '') : '<span>Empty</span>') + '</button>';
+}
+function renderSaves(msg) {
+  $('#slotList').innerHTML = Array.from({ length: SLOT_COUNT }, (_, i) => slotSummary(i + 1)).join('');
+  $('#slotMsg').textContent = msg || '';
+  $('#sReset').textContent = slotConfirm === 'reset' ? `REALLY WIPE SLOT ${SLOTS.active}?` : 'RESET SLOT';
+  $('#sImport').textContent = slotConfirm === 'import' ? `OVERWRITE SLOT ${SLOTS.active}? PICK FILE` : 'IMPORT INTO SLOT';
+}
+$('#mSaves').onclick = () => { Sound.init(); slotConfirm = null; renderSaves(); showScreen('#scrSaves'); };
+$('#slotList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-slot]'); if (!b) return;
+  const n = +b.dataset.slot; slotConfirm = null;
+  if (n !== SLOTS.active) { useSlot(n); Sound.play('upgrade'); renderSaves(`Now playing on slot ${n}.`); } else renderSaves();
+});
+$('#sExport').onclick = () => { writeSave(); exportSlot(SLOTS.active); slotConfirm = null; renderSaves(`Slot ${SLOTS.active} exported. Keep the .gravesave file somewhere safe.`); };
+$('#sReset').onclick = () => {
+  if (slotConfirm !== 'reset') { slotConfirm = 'reset'; renderSaves('Click again to wipe this slot for good.'); return; }
+  slotConfirm = null; SLOTS.slots[SLOTS.active] = { meta: {}, run: null }; useSlot(SLOTS.active); Sound.play('sell'); renderSaves(`Slot ${SLOTS.active} wiped.`);
+};
+$('#sImport').onclick = () => {
+  const used = save.runs > 0 || save.souls > 0 || loadRun();
+  if (used && slotConfirm !== 'import') { slotConfirm = 'import'; renderSaves(`Slot ${SLOTS.active} has progress. Click again to replace it with a file.`); return; }
+  slotConfirm = null; renderSaves(); $('#sFile').value = ''; $('#sFile').click();
+};
+$('#sFile').onchange = ev => {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { const o = parseSaveFile(rd.result); SLOTS.slots[SLOTS.active] = { meta: o.meta, run: o.run || null }; useSlot(SLOTS.active); Sound.play('upgrade'); renderSaves(`Save file loaded into slot ${SLOTS.active}.`); }
+    catch (e) { Sound.play('sell'); renderSaves('Could not load that file: ' + (e.message || 'it is not a valid save.')); }
+  };
+  rd.readAsText(f);
+};
+$('#svBack').onclick = () => { slotConfirm = null; renderTitle(); showScreen('#scrTitle'); };
 $('#cBack').onclick = () => { if (cryptBack === '#scrTitle') renderTitle(); showScreen(cryptBack); };
 
 // ============================================================
@@ -2665,7 +2756,7 @@ makeIcons();
 $('#bMute').textContent = save.settings.muted ? '×' : '♪';
 toTitle();
 window.GW_BOOTED = true;
-window.GW = { info: () => (instUpdate(), renderer.setRenderTarget(rt), renderer.render(scene, camera), renderer.setRenderTarget(null), { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, progs: renderer.info.programs.length }), get G() { return G; }, CONFIG, drawCards, pickCard, saveRun, loadRun, continueRun, goEndless, waveDef, endRun, spawnEnemy, hurt, computeStats, toScreen, showCards, openCrypt, startRun, startWave, buildTower, upgradeTower, plots, step: n => { for (let i = 0; i < n; i++) step(STEP); }, save, showScreen };
+window.GW = { info: () => (instUpdate(), renderer.setRenderTarget(rt), renderer.render(scene, camera), renderer.setRenderTarget(null), { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, progs: renderer.info.programs.length }), get G() { return G; }, CONFIG, SLOTS, useSlot, exportSlot, parseSaveFile, drawCards, pickCard, saveRun, loadRun, continueRun, goEndless, waveDef, endRun, spawnEnemy, hurt, computeStats, toScreen, showCards, openCrypt, startRun, startWave, buildTower, upgradeTower, plots, step: n => { for (let i = 0; i < n; i++) step(STEP); }, save, showScreen };
 requestAnimationFrame(frame);
 </script>
 </body>
