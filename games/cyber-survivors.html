@@ -5769,12 +5769,13 @@ function renderV5Armory(save) {
       <p>Everyone gets the same seed today · <b>HARD</b> · <b>${MAPS[d.map].icon} ${MAPS[d.map].name}</b> · hero <b>${d.hero.icon} ${d.hero.name}</b> · weapon <b>${d.weapon.icon} ${d.weapon.name}</b> (even if locked)</p>
       <p>Player name: <input class="name-in" id="name-in" maxlength="16" value="${esc(getPlayerName())}"> <button class="opt-btn" id="name-save">SAVE</button> <span id="name-msg"></span></p>
       <div id="lb-box"><p>Loading leaderboard…</p></div>`;
-    el('name-save').onclick = () => { const n = setPlayerName(el('name-in').value); el('name-msg').textContent = n ? '✔ saved' : 'Letters, numbers, spaces, _ - . only'; };
+    // these elements are rebuilt on every render, so look them up fresh ($), not through the el() cache
+    $('name-save').onclick = () => { const n = setPlayerName($('name-in').value); $('name-msg').textContent = n ? '✔ saved' : 'Letters, numbers, spaces, _ - . only'; };
     loadLeaderboard();
   }
 
   el('mode-row').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { SFX.click(); save.mode = b.dataset.mode; saveAllSaves(); renderArmory(); });
-  if (el('mut-btn')) el('mut-btn').onclick = () => { SFX.click(); save.mutator = !save.mutator; saveAllSaves(); renderArmory(); };
+  if ($('mut-btn')) $('mut-btn').onclick = () => { SFX.click(); save.mutator = !save.mutator; saveAllSaves(); renderArmory(); };
   el('map-row').querySelectorAll('[data-map]').forEach(b => b.onclick = () => { if (!mapUnlocked(b.dataset.map, save)) return; SFX.click(); save.map = b.dataset.map; saveAllSaves(); renderArmory(); });
   hp.querySelectorAll('[data-curse]').forEach(b => b.onclick = () => {
     SFX.click();
@@ -5810,7 +5811,7 @@ function getFb() {
   })().then(f => { if (!f) fbPromise = null; return f; })); // allow a retry later if it failed
 }
 async function loadLeaderboard() {
-  const f = await getFb(), box = el('lb-box');
+  const f = await getFb(), box = $('lb-box');
   if (!box || !box.isConnected) return;
   if (!f) { box.innerHTML = '<p>Leaderboard offline (can\'t reach the server from here).</p>'; return; }
   try {
