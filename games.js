@@ -208,6 +208,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Soul Overload update",
+   "game": "soul-overload",
+   "text": "The Drowned Update is out! A new flooded stage, the Drowned Abbey, with a new boss, the Drowned King. Also new: the Soul Mines weapon, a new hero (Silas the Sapper), 2 new relics, and 3 save slots with backup files"
+  },
+  {
    "title": "Graveward update",
    "game": "graveward",
    "text": "Rework and save files!"
