@@ -132,6 +132,8 @@
 <div class="screen dim" id="sAch"></div>
 <div class="screen dim" id="sCodex"></div>
 <div class="screen dim" id="sSettings"></div>
+<div class="screen dim" id="sSaves"></div>
+<div class="screen dim" id="sNews"></div>
 <div id="achBox"></div>
 <div class="screen dim" id="sLevel"></div>
 <div class="screen dim" id="sChest"></div>
@@ -157,15 +159,50 @@ const $ = id => document.getElementById(id);
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 
 // ============================================================ SAVE
-const SAVE_KEY = 'soulOverload_v1';
+const SAVE_KEY = 'soulOverload_v1';            // single-save key from before save slots (kept as a mirror of the active slot)
+const SLOTS_KEY = 'soulOverload_slots_v1', SLOT_N = 3;
+// SLOTS = { active: 1, opt: {...shared settings}, slots: { 1: save, 2: save | null, 3: save | null } }
+const SLOTS = (() => {
+  let o = null; try { o = JSON.parse(localStorage.getItem(SLOTS_KEY)); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || !o.slots) {
+    o = { active: 1, opt: null, slots: {} };
+    try { const old = JSON.parse(localStorage.getItem(SAVE_KEY)); if (old && typeof old === 'object') { o.slots[1] = old; o.opt = old.opt || null; } } catch (e) { /* ignore */ }
+  }
+  if (!(o.active >= 1 && o.active <= SLOT_N)) o.active = 1;
+  return o;
+})();
 const SAVE = (() => {
   const def = { gold: 0, meta: {}, chars: { morwen: true }, char: 'morwen', stage: 'graveyard', diff: 'normal', arcana: {}, ach: {}, cloak: 'default', daily: { key: 0, best: 0 },
     codex: { w: {}, e: {}, u: {}, r: {}, en: {}, b: {} }, stats: { elites: 0, bosses: {}, dailies: 0 }, best: { time: 0, kills: 0, level: 0 }, reaperKills: 0, runs: 0,
     opt: { nums: true, mute: false, shake: true, calm: false, music: true, musVol: 0.6, sfxVol: 1, vibe: true }, tut: {} };
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) return Object.assign(def, s, { opt: Object.assign(def.opt, s.opt || {}), best: Object.assign(def.best, s.best || {}), codex: Object.assign(def.codex, s.codex || {}), stats: Object.assign(def.stats, s.stats || {}), daily: Object.assign(def.daily, s.daily || {}) }); } catch (e) {}
+  try { const s = SLOTS.slots[SLOTS.active]; if (s) return Object.assign(def, s, { opt: Object.assign(def.opt, s.opt || {}, SLOTS.opt || {}), best: Object.assign(def.best, s.best || {}), codex: Object.assign(def.codex, s.codex || {}), stats: Object.assign(def.stats, s.stats || {}), daily: Object.assign(def.daily, s.daily || {}) }); } catch (e) {}
+  if (SLOTS.opt) Object.assign(def.opt, SLOTS.opt);
   return def;
 })();
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+function writeSlots() { try { localStorage.setItem(SLOTS_KEY, JSON.stringify(SLOTS)); } catch (e) {} }
+function persist() {
+  SLOTS.slots[SLOTS.active] = SAVE; SLOTS.opt = SAVE.opt; writeSlots();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {}
+}
+// .soulsave files: one slot, base64 + checksum so a hand-edited file is refused
+function soulSum(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h ^ 0x5bd1e995) >>> 0; }
+function exportSlotFile(n) {
+  if (n === SLOTS.active) persist();
+  const body = JSON.stringify({ game: 'soul-overload', v: 1, slot: n, at: Date.now(), save: SLOTS.slots[n] || null });
+  const data = btoa(unescape(encodeURIComponent(body))) + '.' + soulSum('so|' + body).toString(36);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'text/plain' }));
+  a.download = 'soul-overload-slot' + n + '-' + new Date().toISOString().slice(0, 10) + '.soulsave'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function parseSlotFile(text) {
+  const [b64, sum] = String(text).trim().split('.');
+  let body; try { body = decodeURIComponent(escape(atob(b64))); } catch (e) { throw new Error('That is not a Soul Overload save file.'); }
+  if (soulSum('so|' + body).toString(36) !== sum) throw new Error('This save file was edited or damaged.');
+  const o = JSON.parse(body);
+  if (o.game !== 'soul-overload' || !o.save || typeof o.save.gold !== 'number' || !isFinite(o.save.gold) || o.save.gold < 0) throw new Error('That is not a Soul Overload save file.');
+  return o.save;
+}
+function switchSlot(n) { persist(); SLOTS.active = n; writeSlots(); location.reload(); }
 
 // ============================================================ AUDIO
 const AU = { ctx: null, master: null, music: null, noise: null, last: {}, voices: 0, sv: -1, mv: -1 };
@@ -361,6 +398,10 @@ const WEAPONS = {
     desc: 'Releases homing wisps that burst into flame.',
     evoDesc: 'A choir of wisps whose huge bursts set the horde alight.',
     up: ['+1 wisp', '+4 damage', 'Bigger bursts', '+1 wisp', 'Faster release', '+6 damage', '+1 wisp, +8 damage'] },
+  mines:  { name: 'Soul Mines', col: '#ffb070', glow: '#ff7a2d', pair: 'boots', evo: 'Detonation Choir',
+    desc: 'Drops soul mines as you move. They blow up when the dead step on them.',
+    evoDesc: 'Huge mines that burst into a ring of smaller mines.',
+    up: ['+1 mine', '+8 damage', 'Bigger blasts', '+1 mine', 'Faster drops', '+12 damage', '+2 mines, bigger blasts'] },
   // UNIONS: two max-level weapons + their sigil, fused by a chest
   u_glacier: { name: 'Glacial Tempest', evo: 'Glacial Tempest', col: '#bff4ff', union: ['blades', 'hex', 'frost'], proj: true,
     desc: 'Union of Phantom Blades + Chain Hex + Frost Sigil.', evoDesc: 'Freezing blade storms and chain lightning that locks the horde in ice.' },
@@ -409,6 +450,8 @@ const RELICS = {
   thorns:   { name: 'Thornmail', col: '#9dff6b', desc: 'When hit, blast nearby enemies for 25× the damage taken.' },
   phoenix:  { name: 'Phoenix Feather', col: '#ff7a2d', desc: '+1 revive. Reviving leaves a ring of fire.' },
   ccoin:    { name: 'Cursed Coin', col: '#ffd25e', desc: '+60% gold. Enemies have +10% HP.' },
+  storm:    { name: 'Storm Crown', col: '#8fe3ff', desc: 'Every 2 seconds, lightning strikes 3 enemies near you.' },
+  bloom:    { name: 'Grave Bloom', col: '#ff6b9a', desc: 'Every 150 kills a healing heart blooms near you. +10% max HP.' },
 };
 const RELIC_IDS = Object.keys(RELICS);
 
@@ -432,10 +475,13 @@ const ENEMIES = {
   shield:   { hp: 120, spd: 42, dmg: 14, r: 14, xp: 6, kb: 0.15 },
   charger:  { hp: 70, spd: 55, dmg: 18, r: 13, xp: 5, kb: 0.4 },
   nest:     { hp: 400, spd: 0, dmg: 6, r: 20, xp: 15, kb: 0 },
+  drowned:  { hp: 34, spd: 40, dmg: 9, r: 12, xp: 3, kb: 0.6, chill: 1 },
+  eel:      { hp: 16, spd: 112, dmg: 8, r: 10, xp: 2, kb: 1 },
   gravekeeper: { hp: 5200, spd: 55, dmg: 18, r: 40, xp: 300, kb: 0, boss: 1, name: 'THE GRAVEKEEPER' },
   wyrm:     { hp: 5200, spd: 95, dmg: 18, r: 40, xp: 300, kb: 0, boss: 1, name: 'FROST WYRM' },
   bishop:   { hp: 5600, spd: 45, dmg: 19, r: 38, xp: 300, kb: 0, boss: 1, name: 'ASHEN BISHOP' },
   eye:      { hp: 7000, spd: 40, dmg: 22, r: 42, xp: 350, kb: 0, boss: 1, name: 'THE HOLLOW EYE' },
+  drownking:{ hp: 6200, spd: 48, dmg: 20, r: 42, xp: 330, kb: 0, boss: 1, name: 'THE DROWNED KING' },
   titan:    { hp: 2200, spd: 40, dmg: 17, r: 46, xp: 150, kb: 0, boss: 1, name: 'GRAVE TITAN' },
   matriarch:{ hp: 4200, spd: 85, dmg: 18, r: 40, xp: 250, kb: 0, boss: 1, name: 'BAT MATRIARCH' },
   lichlord: { hp: 7000, spd: 50, dmg: 20, r: 38, xp: 400, kb: 0, boss: 1, name: 'LICH LORD' },
@@ -460,6 +506,8 @@ const CHARS = {
     perk: 'No HP regen. Damage rises as HP drops (up to +120%).' },
   twins:   { name: 'Ash & Ember', title: 'the Twin Souls', weapon: 'whip', weapon2: 'bats', cost: 3500, cloak: '#2a2a50', trim: '#ff8fd0', eye: '#6ef3ff', twin: true,
     perk: 'Starts with Blood Whip AND Bat Swarm. Needs 25% more XP per level.' },
+  silas:   { name: 'Silas', title: 'the Sapper', weapon: 'mines', cost: 2800, cloak: '#3a2614', trim: '#ff9a3d', eye: '#ffd25e',
+    perk: '+20% area. +10% move speed.' },
   lumen:   { name: 'Lumen', title: 'the Lamplighter', weapon: 'lantern', cost: 2200, cloak: '#3a3014', trim: '#ffd25e', eye: '#fff1a8', lantern: true,
     perk: 'Enemies in your lantern light move 30% slower. -15% max HP.' },
 };
@@ -472,6 +520,8 @@ const STAGES = {
     tile: ['#0e1a2a', ['#13233a', '#0b1522', '#16294a', '#10203a'], '#3a6a8a', '#5fa8ff'], extra: [['icewraith', 1.8, 1], ['frostling', 1.2, 3]] },
   cathedral: { name: 'Burning Cathedral', desc: 'Lava pools scorch enemies and you alike.', boss: 'bishop', col: '#ff7a2d', bg: '#120706', fog: '#ff4a1d', lava: true,
     tile: ['#1c0e0c', ['#241210', '#160a08', '#2a1612', '#1f0f0c'], '#3a1e18', '#5a2a1a'], extra: [['imp', 2, 1], ['cultist', 1.2, 3]] },
+  abbey: { name: 'Drowned Abbey', desc: 'A sunken monastery. Deep water slows you and the dead alike.', boss: 'drownking', col: '#4fd0e0', bg: '#04121a', fog: '#1aa0b0', water: true,
+    tile: ['#0b1d24', ['#0f2730', '#08171d', '#13303a', '#0d222b'], '#1d4650', '#2a7a80'], extra: [['drowned', 2, 1], ['eel', 1.4, 3]] },
   void: { name: 'The Void', desc: 'Beyond death. Everything hits harder and keeps coming.', boss: 'eye', col: '#6ef3ff', bg: '#04030a', fog: '#4b1fd6', hp: 1.35, dmg: 1.2, cnt: 1.15,
     tile: ['#07050f', ['#0b0818', '#05040b', '#0e0a1e', '#090714'], '#1a1430', '#2a1f55'], extra: [['voidling', 2, 2], ['icewraith', 0.6, 4], ['imp', 0.8, 4], ['cultist', 0.6, 6]] },
 };
@@ -485,13 +535,14 @@ const ARCANAS = {
   famine: { name: 'Famine', desc: 'No healing of any kind. +50% crit chance.', gold: 1.5, col: '#9dff6b', lock: 'nohit5' },
   swift:  { name: 'Swift Death', desc: 'Enemies move 30% faster.', gold: 1.3, col: '#ffd25e', lock: 'curse3' },
   lean:   { name: 'Lean Souls', desc: '-30% XP gain.', gold: 1.35, col: '#b685ff', lock: 'hard15' },
+  bloodmoon: { name: 'Blood Moon', desc: 'Elites appear twice as often.', gold: 1.4, col: '#ff2d55', lock: 'elite50' },
 };
 const arcanaUnlocked = id => !ARCANAS[id].lock || !!SAVE.ach[ARCANAS[id].lock];
 const CLOAKS = { default: { name: 'Default', col: null }, crimson: { name: 'Crimson', col: '#5a0a1a', ach: 'evo3' }, frost: { name: 'Frost', col: '#1e4a6a', ach: 'crypt10' }, ember: { name: 'Ember', col: '#6a2a0a', ach: 'cath10' },
-  void: { name: 'Void', col: '#05030a', ach: 'void10' }, gold: { name: 'Gilded', col: '#6a5010', ach: 'kill50k' }, bone: { name: 'Bone', col: '#c8c0b0', ach: 'rich' } };
+  void: { name: 'Void', col: '#05030a', ach: 'void10' }, gold: { name: 'Gilded', col: '#6a5010', ach: 'kill50k' }, bone: { name: 'Bone', col: '#c8c0b0', ach: 'rich' }, tide: { name: 'Tide', col: '#0c3a44', ach: 'abbey10' } };
 const cloakUnlocked = id => !CLOAKS[id].ach || !!SAVE.ach[CLOAKS[id].ach];
 const ENAME = { zombie: 'Zombie', bat: 'Bat', slime: 'Slime', slimelet: 'Slimelet', archer: 'Skeleton Archer', pumpkin: 'Jack-o-Bomb', ghost: 'Ghost', golem: 'Stone Golem', knight: 'Death Knight',
-  icewraith: 'Frost Wraith', frostling: 'Frostling', imp: 'Fire Imp', cultist: 'Ash Cultist', voidling: 'Voidling', necro: 'Necromancer', shield: 'Shield Bearer', charger: 'Bone Charger', nest: 'Spawner Nest' };
+  icewraith: 'Frost Wraith', frostling: 'Frostling', imp: 'Fire Imp', cultist: 'Ash Cultist', voidling: 'Voidling', necro: 'Necromancer', shield: 'Shield Bearer', charger: 'Bone Charger', nest: 'Spawner Nest', drowned: 'Drowned Sailor', eel: 'Grave Eel' };
 // test(g): g is the live run (or null at boot for retroactive checks on old saves)
 const ACH = [
   { id: 'blood100', name: 'First Blood', desc: 'Kill 100 enemies in one run.', test: g => (g ? g.kills : SAVE.best.kills) >= 100 },
@@ -504,9 +555,9 @@ const ACH = [
   { id: 't20', name: 'Face the Reaper', desc: 'Survive until The Reaper arrives (12:00).', test: g => (g ? g.time : SAVE.best.time) >= REAPER_T },
   { id: 'reaper', name: 'Deathslayer', desc: 'Kill The Reaper.', test: () => SAVE.reaperKills > 0, reward: ['stage', 'void'] },
   { id: 'titan', name: 'Titanfall', desc: 'Slay the Grave Titan.', test: () => !!SAVE.stats.bosses.titan },
-  { id: 'matriarch', name: 'Bat Hunter', desc: 'Slay the Bat Matriarch.', test: () => !!SAVE.stats.bosses.matriarch },
+  { id: 'matriarch', name: 'Bat Hunter', desc: 'Slay the Bat Matriarch (10:00).', test: () => !!SAVE.stats.bosses.matriarch, reward: ['stage', 'abbey'] },
   { id: 'lich', name: 'Lich Bane', desc: 'Slay the Lich Lord.', test: () => !!SAVE.stats.bosses.lichlord },
-  { id: 'midboss', name: 'Local Legend', desc: 'Slay any stage mid-boss.', test: () => ['gravekeeper', 'wyrm', 'bishop', 'eye'].some(b => SAVE.stats.bosses[b]) },
+  { id: 'midboss', name: 'Local Legend', desc: 'Slay any stage mid-boss.', test: () => ['gravekeeper', 'wyrm', 'bishop', 'eye', 'drownking'].some(b => SAVE.stats.bosses[b]) },
   { id: 'evo1', name: 'Evolution', desc: 'Evolve a weapon.', test: g => !!(g && g.evos >= 1) },
   { id: 'evo3', name: 'Apex Predator', desc: 'Evolve 3 weapons in one run.', test: g => !!(g && g.evos >= 3), reward: ['cloak', 'crimson'] },
   { id: 'union', name: 'Perfect Union', desc: 'Forge a Sigil Union.', test: g => !!(g && g.unions >= 1), reward: ['char', 'twins'] },
@@ -522,6 +573,9 @@ const ACH = [
   { id: 'combo500', name: 'Unstoppable', desc: 'Reach a 500 kill combo.', test: g => !!(g && g.maxCombo >= 500) },
   { id: 'nohit5', name: 'Untouchable', desc: 'Survive the first 5 minutes without being hit.', test: g => !!(g && g.time >= 300 && (g.hitT < 0 || g.hitT >= 300)), reward: ['arcana', 'famine'] },
   { id: 'hard15', name: 'Masochist', desc: 'Survive 15 minutes on Hard.', test: g => !!(g && g.diff === 'hard' && g.time >= 900), reward: ['arcana', 'lean'] },
+  { id: 'abbey10', name: 'Sea Legs', desc: 'Survive 10 minutes in the Drowned Abbey.', test: g => !!(g && g.stage === 'abbey' && g.time >= 600), reward: ['cloak', 'tide'] },
+  { id: 'drownking', name: 'Dethroned', desc: 'Slay the Drowned King.', test: () => !!SAVE.stats.bosses.drownking },
+  { id: 'sapper', name: 'Sapper', desc: 'Evolve Soul Mines into the Detonation Choir.', test: g => !!(g && g.weapons.some(w => w.id === 'mines' && w.evo)) },
   { id: 'daily', name: 'Daily Grind', desc: 'Finish a Daily Challenge run.', test: () => SAVE.stats.dailies > 0 },
 ];
 function rewardText(r) { return !r ? '' : r[0] === 'stage' ? 'Unlocks stage: ' + STAGES[r[1]].name : r[0] === 'char' ? 'Unlocks character: ' + CHARS[r[1]].name : r[0] === 'arcana' ? 'Unlocks arcana: ' + ARCANAS[r[1]].name : 'Unlocks cloak: ' + CLOAKS[r[1]].name; }
@@ -729,6 +783,33 @@ function drawEnemyArt(x, type, f) {
       x.fillStyle = '#ff4fa8'; for (const [a, b, r] of [[-7, -2, 3], [4, -6, 3.5], [8, 2, 2.5], [-2, 4, 2.5]]) { x.beginPath(); x.arc(a, b, r + k * 0.5, 0, TAU); x.fill(); }
       x.strokeStyle = '#2a0a20'; x.lineWidth = 2; x.beginPath(); x.moveTo(-16, 6); x.lineTo(-20, 12); x.moveTo(16, 6); x.lineTo(20, 12); x.stroke();
       break; }
+    case 'drowned': { // bloated sailor with seaweed hair and lantern eyes
+      x.fillStyle = '#2a4a50'; x.beginPath(); x.ellipse(0, 4, 9, 10, 0, 0, TAU); x.fill();
+      x.fillStyle = '#6a9a90'; x.beginPath(); x.arc(1, -7, 6.5, 0, TAU); x.fill();
+      x.strokeStyle = '#2f6a3a'; x.lineWidth = 2; x.beginPath(); x.moveTo(-5, -11); x.quadraticCurveTo(-9, -2, -6, 6 + k); x.moveTo(-1, -13); x.quadraticCurveTo(-5, -4, -3, 3 - k); x.stroke();
+      x.fillStyle = '#9fffe0'; x.fillRect(2, -9, 2, 2); x.fillRect(5, -9, 2, 2);
+      x.strokeStyle = '#6a9a90'; x.lineWidth = 3; x.beginPath(); x.moveTo(5, 1); x.lineTo(13, 3 - k * 3); x.stroke();
+      x.fillStyle = '#8a7a50'; x.fillRect(-8, 0, 16, 2);
+      x.fillStyle = '#1a3036'; x.fillRect(-6, 12, 4, 3 - k); x.fillRect(1, 12, 4, 2 + k);
+      break; }
+    case 'eel': { // wriggling grave eel
+      for (let i = 4; i >= 0; i--) { const sx = -i * 4.5, sy = Math.sin(i * 1.4 + k * 2) * 3; x.fillStyle = i % 2 ? '#1e5a5a' : '#2a7a70'; x.beginPath(); x.arc(sx, sy, 5.5 - i * 0.6, 0, TAU); x.fill(); }
+      x.fillStyle = '#3a9a88'; x.beginPath(); x.ellipse(4, 0, 7, 5, 0, 0, TAU); x.fill();
+      x.fillStyle = '#e8fff4'; x.beginPath(); x.moveTo(8, 1); x.lineTo(12, 0); x.lineTo(8, 3); x.fill();
+      x.fillStyle = '#ffe14a'; x.fillRect(5, -3, 2, 2);
+      break; }
+    case 'drownking': { // drowned king: barnacled crown, kelp robe, trident
+      x.scale(2.4, 2.4);
+      x.fillStyle = '#0e3a40'; x.beginPath(); x.moveTo(-13, 16); x.lineTo(-9, -4); x.quadraticCurveTo(0, -12, 9, -4); x.lineTo(13, 16); x.closePath(); x.fill();
+      x.strokeStyle = '#4fd0e0'; x.lineWidth = 1.2; x.stroke();
+      x.strokeStyle = '#2f6a3a'; x.lineWidth = 1.5; for (const a of [-8, -3, 3, 8]) { x.beginPath(); x.moveTo(a, 0); x.quadraticCurveTo(a + 2, 8, a - 1, 15 - k); x.stroke(); }
+      x.fillStyle = '#7aa8a0'; x.beginPath(); x.arc(0, -8, 6, 0, TAU); x.fill();
+      x.fillStyle = '#05141a'; x.beginPath(); x.ellipse(1, -7, 4, 3.5, 0, 0, TAU); x.fill();
+      x.fillStyle = '#4fd0e0'; x.fillRect(-1, -8, 2, 2); x.fillRect(2.5, -8, 2, 2);
+      x.fillStyle = '#c8a848'; x.beginPath(); x.moveTo(-6, -12); x.lineTo(-5, -19); x.lineTo(-2, -14); x.lineTo(0, -20); x.lineTo(2, -14); x.lineTo(5, -19); x.lineTo(6, -12); x.closePath(); x.fill();
+      x.fillStyle = '#d8e8e0'; x.fillRect(-4, -13, 1.5, 1.5); x.fillRect(3, -14, 1.5, 1.5);
+      x.strokeStyle = '#8a8a70'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(12, 15); x.lineTo(15, -18 + k); x.moveTo(11, -15 + k); x.lineTo(13, -22 + k); x.moveTo(15, -18 + k); x.lineTo(15, -24 + k); x.moveTo(19, -15 + k); x.lineTo(17, -22 + k); x.moveTo(11, -15 + k); x.lineTo(19, -15 + k); x.stroke();
+      break; }
     case 'gravekeeper': {
       x.scale(2.4, 2.4);
       x.fillStyle = '#2a2018'; x.beginPath(); x.moveTo(-12, 15); x.lineTo(-10, -4); x.quadraticCurveTo(0, -12, 10, -4); x.lineTo(12, 15); x.closePath(); x.fill();
@@ -831,6 +912,9 @@ function iconPaint(x, id, col) {
     case 'venom': P(); x.moveTo(32, 8); x.quadraticCurveTo(50, 36, 44, 46); x.arc(32, 42, 13, 0.3, Math.PI - 0.3); x.quadraticCurveTo(14, 36, 32, 8); x.fill(); break;
     case 'burst': for (let i = 0; i < 10; i++) { const a = i * TAU / 10, r = i % 2 ? 10 : 26; if (!i) { P(); x.moveTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } else x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.closePath(); x.fill(); break;
     case 'axe': x.lineWidth = 5; P(); x.moveTo(16, 52); x.lineTo(44, 18); x.stroke(); P(); x.moveTo(38, 10); x.quadraticCurveTo(58, 10, 54, 34); x.lineTo(42, 24); x.closePath(); x.fill(); break;
+    case 'mines': P(); x.arc(32, 36, 15, 0, TAU); x.fill(); x.lineWidth = 4; for (let i = 0; i < 6; i++) { const a = i * TAU / 6; P(); x.moveTo(32 + Math.cos(a) * 15, 36 + Math.sin(a) * 15); x.lineTo(32 + Math.cos(a) * 22, 36 + Math.sin(a) * 22); x.stroke(); } x.fillStyle = '#1a1030'; x.fillRect(25, 31, 5, 5); x.fillRect(34, 31, 5, 5); x.strokeStyle = '#ffd25e'; x.lineWidth = 3; P(); x.moveTo(32, 21); x.quadraticCurveTo(38, 12, 44, 10); x.stroke(); break;
+    case 'storm': P(); x.moveTo(12, 40); x.lineTo(16, 18); x.lineTo(24, 30); x.lineTo(32, 14); x.lineTo(40, 30); x.lineTo(48, 18); x.lineTo(52, 40); x.closePath(); x.fill(); x.fillStyle = '#ffffff'; P(); x.moveTo(34, 38); x.lineTo(26, 50); x.lineTo(32, 50); x.lineTo(28, 60); x.lineTo(40, 46); x.lineTo(34, 46); x.closePath(); x.fill(); break;
+    case 'bloom': for (let i = 0; i < 6; i++) { const a = i * TAU / 6; P(); x.ellipse(32 + Math.cos(a) * 11, 30 + Math.sin(a) * 11, 8, 5, a, 0, TAU); x.fill(); } x.fillStyle = '#ffd25e'; P(); x.arc(32, 30, 6, 0, TAU); x.fill(); x.strokeStyle = '#3dffc0'; x.lineWidth = 3; P(); x.moveTo(32, 40); x.quadraticCurveTo(30, 52, 34, 60); x.stroke(); break;
     case 'lantern': x.lineWidth = 3; P(); x.moveTo(32, 6); x.lineTo(32, 14); x.stroke(); x.strokeRect(20, 14, 24, 30); x.fillRect(18, 44, 28, 6); x.fillRect(22, 10, 20, 5); P(); x.moveTo(32, 20); x.quadraticCurveTo(40, 30, 32, 40); x.quadraticCurveTo(24, 30, 32, 20); x.fill(); break;
     case 'twin': x.lineWidth = 4; P(); x.arc(25, 32, 13, 0, TAU); x.stroke(); P(); x.arc(39, 32, 13, 0, TAU); x.stroke(); break;
     case 'overkill': x.lineWidth = 5; P(); x.moveTo(10, 32); x.lineTo(50, 32); x.stroke(); P(); x.moveTo(56, 32); x.lineTo(44, 22); x.lineTo(44, 42); x.fill(); P(); x.arc(22, 32, 8, 0, TAU); x.stroke(); P(); x.arc(38, 32, 6, 0, TAU); x.stroke(); break;
@@ -874,7 +958,7 @@ function makeUnionIcon(id) { // both weapon glyphs, framed in the sigil colour
   x.strokeStyle = PASSIVES[s].col; x.lineWidth = 4; rr(3); x.stroke(); x.strokeStyle = '#ffd25e'; x.lineWidth = 1.5; x.stroke();
   c.url = c.toDataURL(); return c;
 }
-const EVO_COL = { axe: '#ff2d55', lantern: '#ffffff', u_glacier: '#bff4ff', u_inferno: '#ff5a1d', u_legion: '#9dff3a', u_requiem: '#d39bff', spear: '#ffffff', orbit: '#c48bff', nova: '#ffd25e', hex: '#e8f6ff', bats: '#ff2d55', whip: '#ff2d55', coffin: '#ff7a2d', blades: '#6ef3ff', plague: '#c6ff3a', turret: '#b685ff' };
+const EVO_COL = { mines: '#ffd25e', axe: '#ff2d55', lantern: '#ffffff', u_glacier: '#bff4ff', u_inferno: '#ff5a1d', u_legion: '#9dff3a', u_requiem: '#d39bff', spear: '#ffffff', orbit: '#c48bff', nova: '#ffd25e', hex: '#e8f6ff', bats: '#ff2d55', whip: '#ff2d55', coffin: '#ff7a2d', blades: '#6ef3ff', plague: '#c6ff3a', turret: '#b685ff' };
 function buildIcons() {
   for (const id of WEAPON_IDS) { ICONS['w_' + id] = makeIcon(id, WEAPONS[id].col); ICONS['e_' + id] = makeIcon(id, EVO_COL[id], '#ffd25e', true); }
   for (const id of UNION_IDS) ICONS['w_' + id] = ICONS['e_' + id] = makeUnionIcon(id);
@@ -926,7 +1010,7 @@ const gems = new Pool(mkGem, 1200);
 const zones = new Pool(mkZone, 120);
 const ebul = new Pool(mkEB, 500);
 // short-lived effect lists (small, plain arrays)
-let novas = [], slashes = [], bolts = [], coffins = [], turrets = [], teles = [], pickups = [], shrines = [], bursts = [];
+let novas = [], slashes = [], bolts = [], coffins = [], turrets = [], teles = [], pickups = [], shrines = [], bursts = [], mines = [];
 
 // ============================================================ SPATIAL HASH
 const CELL = 48, HBITS = 13, HSIZE = 1 << HBITS, HMASK = HSIZE - 1, MAXR = 22;
@@ -996,11 +1080,11 @@ function recalcStats() {
   S.dmg = (G.arc.glass ? 1.6 : 1) * (1 + 0.06 * metaLv('might')) * Math.pow(1.15, lv('tome')) * (rl('blood') ? 3 : 1) * (rl('battery') ? 1 + Math.min(2, 0.02 * Math.floor(G.kills / 1000)) : 1);
   S.cd = Math.pow(0.92, lv('glass')) * (1 - 0.03 * metaLv('haste'));
   S.amount = lv('skull') + metaLv('amount') + (ch === 'ossian' ? 1 : 0);
-  S.area = Math.pow(1.12, lv('hood')) * (ch === 'ossian' ? 1.15 : 1);
+  S.area = Math.pow(1.12, lv('hood')) * (ch === 'ossian' ? 1.15 : 1) * (ch === 'silas' ? 1.2 : 1);
   S.dur = Math.pow(1.15, lv('candle'));
-  S.speed = 150 * (1 + 0.09 * lv('boots')) * (1 + 0.04 * metaLv('speed')) * (ch === 'grimsby' ? 0.92 : ch === 'nocturne' ? 1.15 : 1);
+  S.speed = 150 * (1 + 0.09 * lv('boots')) * (1 + 0.04 * metaLv('speed')) * (ch === 'grimsby' ? 0.92 : ch === 'nocturne' ? 1.15 : ch === 'silas' ? 1.1 : 1);
   S.magnet = 90 * (1 + 0.35 * lv('lode')) * (1 + 0.15 * metaLv('magnet'));
-  S.maxHp = (100 + 12 * metaLv('vital')) * (1 + 0.2 * lv('heart')) * (ch === 'grimsby' ? 1.4 : ch === 'lumen' ? 0.85 : 1) * (G.arc.glass ? 0.5 : 1) * (rl('chalice') ? 1.3 : 1);
+  S.maxHp = (100 + 12 * metaLv('vital')) * (1 + 0.2 * lv('heart')) * (ch === 'grimsby' ? 1.4 : ch === 'lumen' ? 0.85 : 1) * (G.arc.glass ? 0.5 : 1) * (rl('chalice') ? 1.3 : 1) * (rl('bloom') ? 1.1 : 1);
   S.regen = ch === 'ragna' ? 0 : 0.2 * metaLv('recov') + 0.4 * lv('heart');
   S.armor = metaLv('armor') + (ch === 'grimsby' ? 1 : 0);
   S.luck = 0.12 * lv('clover') + 0.06 * metaLv('luck');
@@ -1046,6 +1130,8 @@ function wstats(w) {
       : { dmg: 20 + (L >= 3 ? 6 : 0) + (L >= 8 ? 10 : 0), cd: L >= 7 ? 1.3 : 1.7, amt: 1 + (L >= 2) + (L >= 6) + (L >= 8), pierce: 3 + (L >= 4 ? 2 : 0), spd: 480, sz: L >= 5 ? 1.3 : 1, life: 1.8 }; break;
     case 'lantern': o = e ? { dmg: 30, cd: 0.7, amt: 4, spd: 210, life: 4, rad: 75 }
       : { dmg: 12 + (L >= 3 ? 4 : 0) + (L >= 7 ? 6 : 0) + (L >= 8 ? 8 : 0), cd: L >= 6 ? 1.4 : 1.8, amt: 1 + (L >= 2) + (L >= 5) + (L >= 8), spd: 170, life: 3.5, rad: 40 + (L >= 4 ? 12 : 0) }; break;
+    case 'mines': o = e ? { dmg: 72, cd: 0.55, amt: 3, rad: 100, life: 9 }
+      : { dmg: 26 + (L >= 3 ? 8 : 0) + (L >= 7 ? 12 : 0), cd: L >= 6 ? 0.95 : 1.25, amt: 1 + (L >= 2) + (L >= 5) + (L >= 8 ? 2 : 0), rad: 62 + (L >= 4 ? 14 : 0) + (L >= 8 ? 12 : 0), life: 7 }; break;
     case 'u_glacier': o = { dmg: 38, cd: 0.5, amt: 1, dirs: 16, pierce: 6, spd: 520, life: 1.1, chains: 6, range: 220 }; break;
     case 'u_inferno': o = { dmg: 120, cd: 0.9, amt: 4, rad: 150, maxR: 280 }; break;
     case 'u_legion': o = { dmg: 30, cd: 0.5, amt: 6, pierce: 10, life: 4, spd: 400, sz: 1.4, rad: 60 }; break;
@@ -1145,6 +1231,7 @@ function killEnemy(e, wid) {
     shake(8);
   }
   if (S.lifeOnKill) G.p.hp = Math.min(S.maxHp, G.p.hp + S.lifeOnKill);
+  if (G.relics.bloom && G.kills % 150 === 0 && pickups.length < 140) { const a = rnd() * TAU; dropPickup(G.p.x + Math.cos(a) * 90, G.p.y + Math.sin(a) * 90, 'heal'); }
   if (G.relics.battery && G.kills % 1000 === 0 && G.kills <= 100000) recalcStats();
   const col = e.type === 'slime' || e.type === 'slimelet' ? '#3dffc0' : e.type === 'pumpkin' ? '#ff7a2d' : e.type === 'ghost' ? '#cfe6ff' : e.boss ? '#ff2d55' : '#b685ff';
   burstParts(e.x, e.y, e.boss ? 60 : e.elite ? 20 : 4, col, e.boss ? 400 : 120, 0.5, e.boss ? 14 : 6);
@@ -1261,6 +1348,13 @@ function fireWeapon(w) {
     case 'lantern': {
       for (let i = 0; i < n; i++) { const b = shoot(K_WISP, p.x + p.face * 12, p.y - 16, rand(0, TAU), o.spd, w.dmg, 1, o.life * S.dur, 7, 'lantern', w.evo ? '#ffffff' : '#ffd25e'); if (b) { b.ex = o.rad * A; b.ms = o.spd * 1.6; } }
       break;
+    }
+    case 'mines': {
+      for (let i = 0; i < n && mines.length < 90; i++) {
+        const a = rnd() * TAU, r = i ? 14 + i * 12 : rand(0, 8);
+        mines.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r + 6, t: 0, arm: 0.35, life: o.life * S.dur, R: o.rad * A, dmg: w.dmg, evo: w.evo, gen: 0 });
+      }
+      sfx('tick'); break;
     }
     case 'u_glacier': {
       w.spin += 0.2;
@@ -1390,6 +1484,17 @@ function wispBoom(b) {
   const c = query(b.x, b.y, b.ex);
   for (let j = 0; j < c; j++) { const e = QR[j], d = Math.hypot(e.x - b.x, e.y - b.y) + 0.01; hurt(e, b.dmg, 'lantern', 120, (e.x - b.x) / d, (e.y - b.y) / d, 1); }
   G.ringFx.push({ x: b.x, y: b.y, r: 0, R: b.ex, life: 0.25, max: 0.25, col: '#ffd25e' }); burstParts(b.x, b.y, 6, '#ffd25e', 160, 0.35, 8);
+}
+function mineBoom(m) {
+  const c = query(m.x, m.y, m.R);
+  for (let j = 0; j < c; j++) { const e = QR[j], d = Math.hypot(e.x - m.x, e.y - m.y) + 0.01; hurt(e, m.dmg, 'mines', 210, (e.x - m.x) / d, (e.y - m.y) / d, m.evo ? 1 : 0); }
+  G.ringFx.push({ x: m.x, y: m.y, r: 0, R: m.R, life: 0.3, max: 0.3, col: m.evo ? '#ffd25e' : '#ff9a3d' });
+  burstParts(m.x, m.y, m.evo ? 14 : 8, m.evo ? '#ffd25e' : '#ff9a3d', m.R * 3, 0.45, m.evo ? 11 : 8);
+  shake(m.evo ? 2.2 : 1.2); sfx('boom');
+  if (m.evo && m.gen < 1) for (let k = 0; k < 4 && mines.length < 120; k++) { // Detonation Choir: a ring of child mines
+    const a = k * TAU / 4 + rnd(), r = m.R * 0.75;
+    mines.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r, t: 0, arm: 0.25, life: 2.4, R: m.R * 0.6, dmg: m.dmg * 0.55, evo: true, gen: 1 });
+  }
 }
 function unionReady() {
   for (const id of UNION_IDS) { const [a, b, s] = WEAPONS[id].union, wa = ownedW(a), wb = ownedW(b); if (wa && wb && wa.lvl >= 8 && wb.lvl >= 8 && G.passives[s]) return id; }
@@ -1545,6 +1650,11 @@ function updateEffects(dt) {
   }
   for (let i = bolts.length - 1; i >= 0; i--) { bolts[i].life -= dt; if (bolts[i].life <= 0) bolts.splice(i, 1); }
   for (let i = G.ringFx.length - 1; i >= 0; i--) { const r = G.ringFx[i]; r.life -= dt; if (r.life <= 0) G.ringFx.splice(i, 1); }
+  // soul mines: arm, then blow when something steps on them (or when they expire)
+  for (let i = mines.length - 1; i >= 0; i--) {
+    const m = mines[i]; m.t += dt;
+    if (m.t >= m.life || (m.t >= m.arm && query(m.x, m.y, 14) > 0)) { mines.splice(i, 1); mineBoom(m); }
+  }
   // deferred death effects: pumpkin blasts and overkill carry-over
   let pb = 20;
   while (pumpQ.length && pb-- > 0) {
@@ -1583,7 +1693,7 @@ function spawnEnemy(type, x, y, elite) {
   e.xp = Math.max(1, Math.round(d.xp * (1 + minutes() * 0.02) * (elite ? 12 : 1)));
   e.kb = elite ? d.kb * 0.3 : d.kb; e.kx = e.ky = 0; e.flash = 0; e.frz = 0; e.burnT = 0; e.burnD = 0; e.poison = 0; e.poisonT = 0; e.stT = rnd() * 0.5;
   e.uid = ++G.uid; e.face = 1; e.anim = rnd() * 10; e.imm = 0; e.novaId = 0; e.whipId = 0; e.beamId = 0; e.atk = rand(1, 3); e.fuse = -1; e.swarm = 0; e.ai = 0; e.aiT = 2.5; e.pull = 0;
-  e.aff = 0; e.shieldHp = 0; e.tpT = rand(2, 4);
+  e.aff = 0; e.shieldHp = 0; e.tpT = rand(2, 4); e.wet = false;
   if (elite && !d.boss) { for (let n = rnd() < 0.35 ? 2 : 1; n > 0;) { const bit = 1 << randi(0, 4); if (!(e.aff & bit)) { e.aff |= bit; n--; } } if (e.aff & 16) e.spd *= 1.6; if (e.aff & 4) e.shieldHp = e.maxhp * 0.4; }
   if (type === 'nest') G.nestN++;
   if (type === 'necro') G.necros.push(e);
@@ -1705,6 +1815,15 @@ function bossAI(e, dt, dx, dy, d) {
         if (enr > 1) for (let i = 0; i < 12; i++) ebShoot(e.x, e.y, i * TAU / 12, 170, e.dmg * 0.6, 7, '#ff7a2d');
       }
       return d > 260 ? 1 : -0.3;
+    case 'drownking':
+      if (e.aiT <= 0) {
+        e.aiT = 2.8 / enr; e.ai++;
+        const k = e.ai % 3;
+        if (k === 1) { const n = 24, gap = randi(0, n - 1); for (let i = 0; i < n; i++) if (Math.abs(i - gap) > 1 && Math.abs(i - gap) < n - 1) ebShoot(e.x, e.y, i * TAU / n, 160, e.dmg * 0.7, 8, '#4fd0e0', 5, 1); sfx('nova'); }
+        else if (k === 2) { for (let i = 0; i < (enr > 1 ? 6 : 4); i++) teles.push({ x: p.x + rand(-150, 150), y: p.y + rand(-150, 150), r: 80, t: 0, T: 1.1 + i * 0.15, dmg: e.dmg, col: '#4fd0e0' }); }
+        else { for (let i = 0; i < 6; i++) { const a = i * TAU / 6, x = p.x + Math.cos(a) * 200, y = p.y + Math.sin(a) * 200; spawnEnemy('drowned', x, y); burstParts(x, y, 5, '#4fd0e0', 120, 0.4, 6); } sfx('shrine'); }
+      }
+      return d > 220 ? 1 : 0.4;
     case 'eye':
       e.spA = (e.spA || 0) + dt * 1.4; e.spAcc = (e.spAcc || 0) + dt * 7 * enr;
       while (e.spAcc >= 1) { e.spAcc--; for (let k = 0; k < 3; k++) ebShoot(e.x, e.y, e.spA + k * TAU / 3, 160, e.dmg * 0.55, 7, '#6ef3ff'); }
@@ -1745,6 +1864,7 @@ function updateEnemies(dt) {
       e.stT = 0.5;
       if (e.burnT > 0) { e.burnT -= 0.5; hurt(e, e.burnD * 0.5 * S.statusMul, 'burn', 0, 0, 0, 32 | 16 | 1); if (parts.list.length < 1500) part(e.x + vrand(-5, 5), e.y - 4, 0, -50, 0.4, 7, '#ff7a2d', 0); }
       if (!e.dead && e.poison > 0) { hurt(e, e.poison * 1.0 * S.dmg * S.statusMul, 'poison', 0, 0, 0, 32 | 16 | 4); e.poisonT -= 0.5; if (e.poisonT <= 0) e.poison = 0; }
+      if (G.water) e.wet = lavaAt(e.x, e.y);
       if (G.lava && !e.dead && lavaAt(e.x, e.y)) hurt(e, e.boss ? e.maxhp * 0.004 : e.maxhp * 0.12 + 4, 'lava', 0, 0, 0, 8 | 16);
       if (e.aff & 1) e.hp = Math.min(e.maxhp, e.hp + e.maxhp * 0.015);
       if (e.dead) continue;
@@ -1765,6 +1885,7 @@ function updateEnemies(dt) {
         if (e.atk <= 0 && d < 460 && e.frz <= 0) { e.atk = rand(2.4, 3.4); ebShoot(e.x, e.y, Math.atan2(dy, dx), 250, e.dmg, 4, '#ffd9a0', 3); sfx('arrow'); }
         break;
       case 'icewraith': mx += Math.sin(e.anim * 0.4 + e.uid) * 0.4; break;
+      case 'eel': { const w = Math.sin(e.anim * 1.1 + e.uid) * 0.95, c = Math.cos(w), s = Math.sin(w); const nx = mx * c - my * s; my = mx * s + my * c; mx = nx; break; }
       case 'imp': { const w = Math.sin(e.anim * 0.9 + e.uid) * 0.6, c = Math.cos(w), s = Math.sin(w); const nx = mx * c - my * s; my = mx * s + my * c; mx = nx; break; }
       case 'frostling': case 'cultist': {
         if (d < (e.type === 'cultist' ? 260 : 200)) { mx = -mx * 0.5 + my * 0.6; my = -my * 0.5 - (dx / d) * 0.6; }
@@ -1791,7 +1912,7 @@ function updateEnemies(dt) {
         break;
       case 'nest':
         e.atk -= dt;
-        if (e.atk <= 0) { e.atk = 4.5; const t = G.stage === 'crypt' ? 'icewraith' : G.stage === 'cathedral' ? 'imp' : G.stage === 'void' ? 'voidling' : 'bat'; for (let k = 0; k < 3; k++) spawnEnemy(t, e.x + rand(-24, 24), e.y + rand(-24, 24)); burstParts(e.x, e.y, 6, '#ff4fa8', 120, 0.4, 6); }
+        if (e.atk <= 0) { e.atk = 4.5; const t = G.stage === 'crypt' ? 'icewraith' : G.stage === 'cathedral' ? 'imp' : G.stage === 'void' ? 'voidling' : G.stage === 'abbey' ? 'eel' : 'bat'; for (let k = 0; k < 3; k++) spawnEnemy(t, e.x + rand(-24, 24), e.y + rand(-24, 24)); burstParts(e.x, e.y, 6, '#ff4fa8', 120, 0.4, 6); }
         break;
       case 'pumpkin':
         if (e.fuse >= 0) { e.fuse -= dt; sp = 0; e.flash = (e.fuse * 10 | 0) % 2 ? 0.05 : 0; if (e.fuse <= 0) { e.dead = true; explodePumpkin(e, true); continue; } }
@@ -1800,6 +1921,7 @@ function updateEnemies(dt) {
     }
     if (e.aff & 2) { e.tpT -= dt; if (e.tpT <= 0) { e.tpT = rand(3, 5); if (d > 160) { burstParts(e.x, e.y, 8, '#6ef3ff', 160, 0.35, 7); e.x = p.x - dx / d * 150; e.y = p.y - dy / d * 150; burstParts(e.x, e.y, 8, '#6ef3ff', 160, 0.35, 7); } } }
     if (lumen && d2 < 19600 && !e.boss) sp *= 0.7;
+    if (e.wet && !e.boss) sp *= 0.55;
     if (e.boss) { const m = bossAI(e, dt, dx, dy, d); if (e.dead) continue; sp *= m; }
     if (e.swarm > 0) { e.swarm -= dt; mx = e.sx; my = e.sy; }
     e.x += (mx * sp + e.kx) * dt; e.y += (my * sp + e.ky) * dt;
@@ -1848,7 +1970,9 @@ function updatePlayer(dt) {
   if (joy.on) { mx = joy.dx; my = joy.dy; } else if (PAD.dx || PAD.dy) { mx = PAD.dx; my = PAD.dy; }
   const m = Math.hypot(mx, my);
   if (m > 1) { mx /= m; my /= m; }
-  const spd = S.speed * (p.chill > 0 ? 0.65 : 1);
+  const wet = G.water && lavaAt(p.x, p.y);
+  const spd = S.speed * (p.chill > 0 ? 0.65 : 1) * (wet ? 0.6 : 1);
+  if (wet && (mx || my) && Math.random() < 0.3) part(p.x + vrand(-8, 8), p.y + 10, vrand(-30, 30), vrand(-50, -10), 0.4, 6, '#4fd0e0', 3);
   if (G.ice) { const k = 1 - Math.exp(-3.5 * dt); p.vx += (mx * spd - p.vx) * k; p.vy += (my * spd - p.vy) * k; } // slidey ice
   else { p.vx = mx * spd; p.vy = my * spd; }
   if (p.chill > 0) p.chill -= dt;
@@ -1948,7 +2072,7 @@ function grantRelic(forced) {
 function updateEvents(dt) {
   const t = G.time, m = t / 60;
   // scheduled elites
-  if (t >= G.nextElite) { G.nextElite += m < 10 ? 55 : 40; const [x, y] = spawnRingPos(true); spawnEnemy(m < 2 ? 'zombie' : pickType() === 'bat' ? 'knight' : pickType(), x, y, true); }
+  if (t >= G.nextElite) { G.nextElite += (m < 10 ? 55 : 40) * (G.arc.bloodmoon ? 0.5 : 1); const [x, y] = spawnRingPos(true); spawnEnemy(m < 2 ? 'zombie' : pickType() === 'bat' ? 'knight' : pickType(), x, y, true); }
   if (t >= G.nextShrine) { G.nextShrine += 80; if (shrines.length < 2) { const a = rnd() * TAU, r = rand(500, 800); shrines.push({ x: G.p.x + Math.cos(a) * r, y: G.p.y + Math.sin(a) * r, t: 0 }); toast('A cursed shrine has risen…', '#ff4f7a', 20, 2); hint('shrine'); } }
   for (const ev of G.events) {
     if (ev.done || t < ev.t) continue;
@@ -2099,6 +2223,13 @@ const DECOR_SETS = {
     mkDecor(30, 16, y => { for (const [cx, cy, c] of [[-8, -4, '#ff2d55'], [0, -7, '#5fa8ff'], [8, -3, '#ffd25e'], [4, -2, '#9dff6b']]) { y.fillStyle = c + 'aa'; y.beginPath(); y.moveTo(cx, cy - 4); y.lineTo(cx + 4, cy + 2); y.lineTo(cx - 3, cy + 2); y.fill(); } }),
     mkDecor(28, 18, y => { y.fillStyle = '#d8cfa8'; for (const [a, b] of [[-6, -4], [0, -4], [6, -4], [-3, -9], [3, -9]]) { y.beginPath(); y.arc(a, b, 3.4, 0, TAU); y.fill(); } y.fillStyle = '#1a0a0a'; for (const [a, b] of [[-6, -4], [0, -4], [6, -4], [-3, -9], [3, -9]]) y.fillRect(a - 1.5, b - 1, 1.2, 1.2); }),
   ],
+  abbey: () => [
+    mkDecor(26, 56, y => { y.fillStyle = '#2a3a40'; y.fillRect(-8, -44, 16, 44); y.fillStyle = '#3a4c52'; y.fillRect(-10, -48, 20, 6); y.fillStyle = '#1a282c'; y.beginPath(); y.moveTo(-8, -44); y.lineTo(-2, -36); y.lineTo(3, -44); y.fill(); y.strokeStyle = '#2f6a3a'; y.lineWidth = 2; y.beginPath(); y.moveTo(-6, -30); y.quadraticCurveTo(-2, -18, -5, -4); y.moveTo(5, -26); y.quadraticCurveTo(8, -14, 4, -2); y.stroke(); }),
+    mkDecor(30, 40, y => { y.fillStyle = '#24363c'; y.beginPath(); y.moveTo(-11, 0); y.lineTo(-11, -24); y.arc(0, -24, 11, Math.PI, 0); y.lineTo(11, 0); y.fill(); y.fillStyle = '#2f6a3a'; y.fillRect(-11, -6, 22, 3); y.strokeStyle = '#4fd0e055'; y.lineWidth = 1; y.beginPath(); y.moveTo(-5, -24); y.lineTo(5, -24); y.moveTo(0, -29); y.lineTo(0, -16); y.stroke(); }),
+    mkDecor(30, 30, y => { y.strokeStyle = '#3a8a4a'; y.lineWidth = 2; for (const [a, h] of [[-6, 22], [-1, 28], [4, 20], [8, 16]]) { y.beginPath(); y.moveTo(a, 0); y.quadraticCurveTo(a + 4, -h / 2, a - 1, -h); y.stroke(); } y.fillStyle = '#6a4a2a'; y.fillRect(-2, -24, 3, 6); }),
+    mkDecor(34, 34, y => { y.strokeStyle = '#5a6a6a'; y.lineWidth = 3; y.beginPath(); y.moveTo(0, -28); y.lineTo(0, -4); y.moveTo(-8, -22); y.lineTo(8, -22); y.stroke(); y.beginPath(); y.arc(0, -10, 9, 0.2, Math.PI - 0.2); y.stroke(); y.beginPath(); y.arc(0, -30, 3, 0, TAU); y.stroke(); }),
+    mkDecor(24, 30, y => { y.fillStyle = '#3a4448'; y.beginPath(); y.ellipse(0, -5, 10, 6, 0, 0, TAU); y.fill(); y.fillStyle = '#d8cfa8'; y.fillRect(-1.5, -16, 3, 9); y.fillStyle = '#4fd0e0'; y.beginPath(); y.ellipse(0, -19, 1.8, 3, 0, 0, TAU); y.fill(); }, '#4fd0e0', -19),
+  ],
   void: () => [
     mkDecor(40, 40, y => { y.fillStyle = '#1a1430'; y.beginPath(); y.moveTo(-14, -16); y.lineTo(-4, -28); y.lineTo(12, -24); y.lineTo(16, -14); y.lineTo(4, -6); y.lineTo(-10, -8); y.closePath(); y.fill(); y.strokeStyle = '#7a3cff'; y.lineWidth = 1.5; y.stroke(); y.fillStyle = '#00000066'; y.beginPath(); y.ellipse(0, -1, 12, 3, 0, 0, TAU); y.fill(); }),
     mkDecor(24, 40, y => { y.fillStyle = '#b685ffaa'; for (const [a, h, b] of [[-8, 18, -2], [-3, 30, 4], [2, 22, 8]]) { y.beginPath(); y.moveTo(a, 0); y.lineTo((a + b) / 2, -h); y.lineTo(b, 0); y.fill(); } }, '#b685ff', -16),
@@ -2119,6 +2250,11 @@ function stageArt(id) {
     for (let i = 0; i < 16; i++) { let px = Math.random() * 256, py = Math.random() * 256; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 3; k++) { px += vrand(-18, 18); py += vrand(-18, 18); x.lineTo(px, py); } x.stroke(); }
   }
   if (id === 'cathedral') { x.globalAlpha = 0.6; for (let i = 0; i <= 256; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.moveTo(0, i); x.lineTo(256, i); x.stroke(); } x.globalAlpha = 1; }
+  if (id === 'abbey') { // wet flagstones with moss in the cracks
+    x.globalAlpha = 0.5; for (let yy = 0; yy < 256; yy += 32) for (let xx = (yy / 32 % 2) * 24; xx < 256; xx += 48) x.strokeRect(xx, yy, 48, 32); x.globalAlpha = 1;
+    x.fillStyle = '#2f6a3a55'; for (let i = 0; i < 30; i++) x.fillRect(Math.random() * 256, Math.random() * 256, vrand(3, 9), 2);
+    x.fillStyle = '#4fd0e014'; for (let i = 0; i < 8; i++) { x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, vrand(8, 20), vrand(4, 9), 0, 0, TAU); x.fill(); }
+  }
   if (id === 'void') for (let i = 0; i < 50; i++) { x.fillStyle = Math.random() < 0.5 ? '#ffffff' : '#b685ff'; x.globalAlpha = vrand(0.2, 0.8); x.fillRect(Math.random() * 256, Math.random() * 256, 1.3, 1.3); x.globalAlpha = 1; }
   for (let i = 0; i < 18; i++) { x.fillStyle = dot; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 1.2, 0, TAU); x.fill(); }
   return (STAGE_ART[id] = { tile: t, decor: DECOR_SETS[id](), pat: null });
@@ -2171,16 +2307,25 @@ const AFF = [['VAMPIRIC', '#ff2d55'], ['TELEPORTING', '#6ef3ff'], ['SHIELDED', '
 let K = 1, BX = 0, BY = 0;
 const setW = () => ctx.setTransform(K, 0, 0, K, BX, BY);
 function at(x, y, s = 1, fx = 1) { ctx.setTransform(K * s * fx, 0, 0, K * s, BX + x * K, BY + y * K); }
-const MENU_STATES = { title: 1, char: 1, shop: 1, stage: 1, ach: 1, codex: 1, settings: 1 };
+const MENU_STATES = { title: 1, char: 1, shop: 1, stage: 1, ach: 1, codex: 1, settings: 1, saves: 1, news: 1 };
 function viewStage() { return G && !MENU_STATES[STATE] ? G.stage : STATE === 'stage' ? SAVE.stage : 'graveyard'; }
 function drawGround(cx, cy, sid) {
   const A = stageArt(sid);
   if (!A.pat) A.pat = ctx.createPattern(A.tile, 'repeat');
   setW(); ctx.fillStyle = A.pat; ctx.fillRect(cx - HW - 20, cy - HH - 20, HW * 2 + 40, HH * 2 + 40);
-  if (STAGES[sid].lava) {
+  if (STAGES[sid].lava || STAGES[sid].water) {
     const lx0 = Math.floor((cx - HW - 100) / LC), lx1 = Math.floor((cx + HW + 100) / LC), ly0 = Math.floor((cy - HH - 100) / LC), ly1 = Math.floor((cy + HH + 100) / LC), pu = 1 + Math.sin(performance.now() * 0.003) * 0.05;
     for (let gy = ly0; gy <= ly1; gy++) for (let gx = lx0; gx <= lx1; gx++) {
       if (!lavaPool(gx, gy)) continue;
+      if (STAGES[sid].water) { // deep water: dark rim, teal water, slow ripples
+        ctx.fillStyle = '#04161c'; ctx.beginPath(); ctx.arc(LP.x, LP.y, LP.r + 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#0c4450'; ctx.beginPath(); ctx.arc(LP.x, LP.y, LP.r, 0, TAU); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3; const s = LP.r * 2.4 * pu;
+        ctx.drawImage(soft('#4fd0e0'), LP.x - s / 2, LP.y - s / 2, s, s);
+        ctx.globalAlpha = 0.35; ctx.strokeStyle = '#8fe3ff'; ctx.lineWidth = 1.5; const ph = (((performance.now() * 0.0004 + gx * 0.37 + gy * 0.71) % 1) + 1) % 1;
+        ctx.beginPath(); ctx.arc(LP.x, LP.y, LP.r * (0.2 + ph * 0.75), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; continue;
+      }
       ctx.fillStyle = '#2a0a04'; ctx.beginPath(); ctx.arc(LP.x, LP.y, LP.r + 6, 0, TAU); ctx.fill();
       ctx.fillStyle = '#d8400e'; ctx.beginPath(); ctx.arc(LP.x, LP.y, LP.r, 0, TAU); ctx.fill();
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; const s = LP.r * 2.8 * pu;
@@ -2193,7 +2338,7 @@ function drawGround(cx, cy, sid) {
     const u = hashU(gx, gy); if (u > 0.42) continue;
     const d = D[Math.floor(hashU(gx + 911, gy - 37) * D.length)];
     const px = gx * C + hashU(gx, gy + 5) * C, py = gy * C + hashU(gx - 3, gy) * C;
-    if (STAGES[sid].lava && lavaAt(px, py)) continue;
+    if ((STAGES[sid].lava || STAGES[sid].water) && lavaAt(px, py)) continue;
     at(px, py, 1, hashU(gx, gy * 7) > 0.5 ? 1 : -1); ctx.drawImage(d, -d.w / 2, -d.h, d.w, d.h);
     if (d.glow) candles.push(px, py + d.gy, d.glow);
   }
@@ -2416,6 +2561,17 @@ function render(rdt) {
     }
   }
   // ring fx
+  // soul mines: soft glow + dark shell that blinks once armed
+  for (const m of mines) {
+    if (!vis(m.x, m.y)) continue;
+    const armed = m.t >= m.arm, bl = armed && ((m.t * (m.life - m.t < 1.5 ? 10 : 3)) | 0) % 2, sz = m.evo ? 1.5 : 1;
+    ctx.globalAlpha = armed ? (bl ? 0.9 : 0.45) : 0.25; ctx.drawImage(glow(m.evo ? '#ffd25e' : '#ff7a2d'), m.x - 18 * sz, m.y - 18 * sz, 36 * sz, 36 * sz);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#2a1408'; ctx.beginPath(); ctx.arc(m.x, m.y, 6 * sz, 0, TAU); ctx.fill();
+    ctx.strokeStyle = m.evo ? '#ffd25e' : '#ffb070'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = bl ? '#ffffff' : '#ff7a2d'; ctx.fillRect(m.x - 2.5 * sz, m.y - 1.5 * sz, 1.6 * sz, 1.6 * sz); ctx.fillRect(m.x + 0.9 * sz, m.y - 1.5 * sz, 1.6 * sz, 1.6 * sz);
+    ctx.globalCompositeOperation = 'lighter';
+  }
   for (const r of G.ringFx) {
     const f = 1 - r.life / r.max, x = r.x === undefined ? p.x : r.x, y = r.x === undefined ? p.y : r.y;
     ctx.globalAlpha = 1 - f; ctx.strokeStyle = r.col; ctx.lineWidth = 6 * (1 - f) + 1;
@@ -2562,9 +2718,9 @@ function newRun(ch, stage = SAVE.stage, opts = {}) {
   RNG = mulberry32(opts.seed || (Math.random() * 4294967296) >>> 0);
   const SG = STAGES[stage];
   [enemies, projs, parts, nums, gems, zones, ebul].forEach(pl => pl.clear());
-  overQ.length = 0; pumpQ.length = 0; novas = []; slashes = []; bolts = []; coffins = []; turrets = []; teles = []; pickups = []; shrines = []; bursts = [];
+  overQ.length = 0; pumpQ.length = 0; novas = []; slashes = []; bolts = []; coffins = []; turrets = []; teles = []; pickups = []; shrines = []; bursts = []; mines = [];
   G = {
-    char: ch, stage, ice: !!SG.ice, lava: !!SG.lava, hpK: (SG.hp || 1) * D.hp, dmgK: (SG.dmg || 1) * D.dmg, cntK: (SG.cnt || 1) * (arc.horde ? 2 : 1), spdK: arc.swift ? 1.3 : 1, goldK: runGoldK(diff, Object.keys(arc)), arc, diff, daily: opts.daily || 0,
+    char: ch, stage, ice: !!SG.ice, lava: !!SG.lava, water: !!SG.water, hpK: (SG.hp || 1) * D.hp, dmgK: (SG.dmg || 1) * D.dmg, cntK: (SG.cnt || 1) * (arc.horde ? 2 : 1), spdK: arc.swift ? 1.3 : 1, goldK: runGoldK(diff, Object.keys(arc)), arc, diff, daily: opts.daily || 0,
     cloak: CLOAKS[SAVE.cloak] && cloakUnlocked(SAVE.cloak) ? CLOAKS[SAVE.cloak].col : null, evos: 0, eliteKills: 0, necroKills: 0, combo: 0, comboT: 0, comboNext: COMBO_MS[0], comboPop: 0, hist: [{ t: 0, dps: 0, k: 0 }], histT: 10, hitT: -1, maxCombo: 0, achT: 1, clockT: 30, stopT: 0, hpLock: 0, relicOpts: [], rage: 1, corpses: [], necros: [], nestN: 0, lavaT: 0, unions: 0,
     time: 0, kills: 0, level: 1, xp: 0, xpNeed: xpReq(1) * (ch === 'twins' ? 1.25 : 1), pending: 0, gold: 0,
     p: { x: 0, y: 0, r: 10, hp: 100, vx: 0, vy: 0, face: 1, aim: 0, inv: 1, t: 0, moving: false, chill: 0 },
@@ -2624,6 +2780,18 @@ function update(dt, rdt) {
   for (const n of nums.list) { if (n.dead) continue; n.life -= rdt; if (n.life <= 0) { n.dead = true; continue; } n.y += n.vy * rdt; n.vy *= 0.93; }
   enemies.sweep(); projs.sweep(); parts.sweep(); nums.sweep(); gems.sweep(); zones.sweep(); ebul.sweep();
   G.maxEnemies = Math.max(G.maxEnemies, enemies.list.length);
+  if (G.relics.storm) {
+    G.stormT = (G.stormT ?? 2) - dt;
+    if (G.stormT <= 0) {
+      G.stormT = 2; let hit = 0;
+      for (let k = 0; k < 3; k++) {
+        const e = randomEnemyNear(p.x, p.y, 430); if (!e || e.dead) continue; hit++;
+        bolts.push({ x1: e.x + rand(-50, 50), y1: e.y - 460, x2: e.x, y2: e.y, life: 0.22, max: 0.22, col: '#8fe3ff', w: 3, seg: 7 });
+        hurt(e, 40 * S.dmg * (1 + minutes() * 0.3), 'storm', 60, 0, 0, 0); burstParts(e.x, e.y, 5, '#8fe3ff', 160, 0.3, 7);
+      }
+      if (hit) { sfx('zap'); shake(1.5); }
+    }
+  }
   if (G.relics.clock) { G.clockT -= dt; if (G.clockT <= 0) { G.clockT = 30; G.stopT = 3; sfx('shrine'); G.ringFx.push({ r: 0, R: 900, life: 0.7, max: 0.7, col: '#e8f6ff' }); } }
   if (G.stopT > 0) G.stopT -= dt;
   if (G.arc.famine) { if (p.hp > G.hpLock) p.hp = G.hpLock; G.hpLock = p.hp; } // Famine: undo any healing this frame
@@ -2651,7 +2819,7 @@ function resumePlay() {
 }
 
 // ============================================================ SCREENS
-const SCREENS = ['sTitle', 'sChar', 'sShop', 'sStage', 'sRelic', 'sAch', 'sCodex', 'sSettings', 'sLevel', 'sChest', 'sPause', 'sOver', 'sWin'];
+const SCREENS = ['sTitle', 'sChar', 'sShop', 'sStage', 'sRelic', 'sAch', 'sCodex', 'sSettings', 'sSaves', 'sNews', 'sLevel', 'sChest', 'sPause', 'sOver', 'sWin'];
 function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('on', s === id); if (id) $('hint').classList.remove('on'); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function optToggles() {
@@ -2679,7 +2847,9 @@ function showTitle() {
     '<button class="btn" id="tDaily">☀ DAILY · ' + CHARS[dl.ch].name + ' · ' + STAGES[dl.stage].name + ' · ' + ARCANAS[dl.arcana].name + (SAVE.daily.key === dl.key && SAVE.daily.best ? '<br><span class="tiny">Today\'s best: ' + SAVE.daily.best.toLocaleString() + '</span>' : '') + '</button>' +
     '<button class="btn gold" id="tShop">SOUL SHOP · <span class="goldtxt">' + SAVE.gold.toLocaleString() + ' gold</span></button>' +
     '<div class="row"><button class="btn small" id="tAch">🏆 Achievements ' + ACH.filter(a => SAVE.ach[a.id]).length + '/' + ACH.length + '</button><button class="btn small" id="tCodex">📖 Codex</button></div>' +
+    '<div class="row"><button class="btn small" id="tSaves">💾 Save Files · Slot ' + SLOTS.active + '</button><button class="btn small" id="tNews">📜 What\'s new</button></div>' +
     '<div class="row"><button class="btn small" id="tSet">⚙ Settings</button>' + (document.fullscreenEnabled ? '<button class="btn small" id="tFS">⛶ Fullscreen</button>' : '') + '</div>' +
+    '<div class="tiny" style="text-align:center;color:#4fd0e0;margin-top:4px">NEW · THE DROWNED UPDATE: Drowned Abbey · Soul Mines · Silas · 2 relics · save slots</div>' +
     '<div class="tiny" style="margin-top:16px;text-align:center">Best: ' + fmtTime(b.time) + ' · ' + b.kills.toLocaleString() + ' kills · Lv ' + b.level + (SAVE.reaperKills ? ' · Reaper slain ×' + SAVE.reaperKills : '') +
     '<br>WASD / Arrows to move (touch: drag anywhere) · attacks are automatic · Esc to pause · M to mute · controller supported</div></div>';
   showScreen('sTitle'); bindToggles();
@@ -2687,6 +2857,8 @@ function showTitle() {
   $('tShop').onclick = () => { audioInit(); sfx('click'); showShop(); };
   $('tDaily').onclick = startDaily;
   $('tSet').onclick = () => { audioInit(); sfx('click'); showSettings(); };
+  $('tSaves').onclick = () => { audioInit(); sfx('click'); showSaves(); };
+  $('tNews').onclick = () => { audioInit(); sfx('click'); showNews(); };
   if ($('tFS')) $('tFS').onclick = toggleFS;
   $('tAch').onclick = () => { audioInit(); sfx('click'); showAch(); };
   $('tCodex').onclick = () => { audioInit(); sfx('click'); showCodex(); };
@@ -2717,7 +2889,7 @@ function showChars() {
   $('cBack').onclick = () => { sfx('click'); showTitle(); };
   $('cGo').onclick = () => { if (!charUnlocked(SAVE.char)) SAVE.char = 'morwen'; sfx('click'); showStages(); };
 }
-const STAGE_ACH = { crypt: 't10', cathedral: 't15', void: 'reaper' };
+const STAGE_ACH = { crypt: 't10', cathedral: 't15', abbey: 'matriarch', void: 'reaper' };
 function stageUnlocked(id) { return !STAGE_ACH[id] || !!SAVE.ach[STAGE_ACH[id]]; }
 const runGoldK = (diff, arcs) => arcs.reduce((m, a) => m * ARCANAS[a].gold, DIFFS[diff].gold);
 function showStages() {
@@ -2739,6 +2911,7 @@ function showStages() {
     const x = c.getContext('2d'), A = stageArt(c.dataset.s);
     x.fillStyle = x.createPattern(A.tile, 'repeat'); x.fillRect(0, 0, 200, 100);
     if (STAGES[c.dataset.s].lava) { x.fillStyle = '#d8400e'; x.beginPath(); x.ellipse(150, 70, 34, 16, 0, 0, TAU); x.fill(); }
+    if (STAGES[c.dataset.s].water) { x.fillStyle = '#0c4450'; x.beginPath(); x.ellipse(150, 70, 34, 16, 0, 0, TAU); x.fill(); x.strokeStyle = '#8fe3ff88'; x.beginPath(); x.ellipse(150, 70, 18, 8, 0, 0, TAU); x.stroke(); }
     A.decor.slice(0, 4).forEach((d, i) => x.drawImage(d, 28 + i * 46 - d.w / 2, 86 - d.h, d.w, d.h));
   });
   $('sStage').querySelectorAll('.ch').forEach(el => el.onclick = () => { if (stageUnlocked(el.dataset.id)) { SAVE.stage = el.dataset.id; persist(); sfx('click'); showStages(); } });
@@ -2827,7 +3000,7 @@ function vibe(p) { if (SAVE.opt.vibe && navigator.vibrate) try { navigator.vibra
 
 // ============================================================ GAMEPAD (movement, pause, menus)
 const PAD = { dx: 0, dy: 0, prev: [], navT: 0, focus: null };
-const BACK_IDS = ['pRes', 'cBack', 'stBack', 'aBack', 'cxBack', 'shBack', 'sgBack', 'oMenu', 'wStop'];
+const BACK_IDS = ['pRes', 'cBack', 'stBack', 'aBack', 'cxBack', 'shBack', 'sgBack', 'svBack', 'nwBack', 'oMenu', 'wStop'];
 function pollPad(rdt) {
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
   let gp = null; for (const g of gps) if (g && g.connected) { gp = g; break; }
@@ -2982,7 +3155,7 @@ function statRows() {
     ['XP gain', pct(S.xp)], ['Gold gain', pct(S.goldMul)], ['Curses', G.curses]]
     .map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
 }
-const SRC_NAMES = { thorns: ['Thornmail', 'r_thorns'], phoenix: ['Phoenix Fire', 'r_phoenix'], lava: ['Lava', 'p_ember'], burn: ['Burn', 'p_ember'], poison: ['Poison', 'p_venom'], soulburst: ['Soulburst', 'p_burst'], pumpkin: ['Pumpkin Blast', 'p_ember'], revive: ['Revival Blast', 'heal'] };
+const SRC_NAMES = { storm: ['Storm Crown', 'r_storm'], thorns: ['Thornmail', 'r_thorns'], phoenix: ['Phoenix Fire', 'r_phoenix'], lava: ['Lava', 'p_ember'], burn: ['Burn', 'p_ember'], poison: ['Poison', 'p_venom'], soulburst: ['Soulburst', 'p_burst'], pumpkin: ['Pumpkin Blast', 'p_ember'], revive: ['Revival Blast', 'heal'] };
 function dmgTable() {
   const ent = Object.entries(G.dmgBy).sort((a, b) => b[1] - a[1]);
   const total = ent.reduce((a, b) => a + b[1], 0) || 1, mx = ent.length ? ent[0][1] : 1;
@@ -3072,7 +3245,8 @@ const exportSave = () => btoa(unescape(encodeURIComponent(JSON.stringify(SAVE)))
 function importSave(code) { // trust boundary: pasted text
   let s; try { s = JSON.parse(decodeURIComponent(escape(atob(code.trim())))); } catch (e) { return 'That code is not valid.'; }
   if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.gold !== 'number' || !isFinite(s.gold) || s.gold < 0 || (s.meta != null && typeof s.meta !== 'object') || (s.opt != null && typeof s.opt !== 'object')) return 'That code is not a Soul Overload save.';
-  if (!confirm('Replace ALL your current progress with this save?')) return 'Import cancelled.';
+  if (!confirm('Replace ALL progress in slot ' + SLOTS.active + ' with this save?')) return 'Import cancelled.';
+  SLOTS.slots[SLOTS.active] = s; writeSlots();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { return 'Could not write the save (storage blocked?).'; }
   location.reload(); return 'Imported. Reloading…';
 }
@@ -3083,7 +3257,9 @@ function showSettings() {
     '<div class="toggle"><label><input type="checkbox" id="oVibe" ' + (o.vibe ? 'checked' : '') + '> Vibration (mobile)</label></div>' +
     '<h3>SAVE DATA</h3><div class="tiny">Export: copy this code to back up or move your progress.</div><textarea id="sExp" readonly rows="3"></textarea><div class="row"><button class="btn small" id="sCopy">📋 Copy code</button></div>' +
     '<div class="tiny" style="margin-top:8px">Import: paste a code. This <b>replaces</b> your current progress.</div><textarea id="sImp" rows="3" placeholder="Paste save code here"></textarea><div class="row"><button class="btn small" id="sImpB" style="border-color:#ff4f7a">Import save</button></div><div class="tiny" id="sMsg" style="text-align:center;color:var(--gold)"></div>' +
-    '<div class="row"><button class="btn" id="sgBack">◀ Back</button></div></div>';
+    '<div class="tiny" style="margin-top:6px">Want 3 separate profiles or a backup file? Use <b>💾 Save Files</b> on the title screen.</div>' +
+    '<div class="row"><button class="btn" id="sgBack">◀ Back</button></div>' +
+    '<div class="tiny" style="text-align:center;margin-top:10px;opacity:.8">hi luca 👋</div></div>';
   showScreen('sSettings'); bindToggles();
   $('sExp').value = exportSave();
   for (const [id, k] of [['sMus', 'musVol'], ['sSfx', 'sfxVol']]) { const r = $(id); r.oninput = () => { o[k] = r.value / 100; $(id + 'V').textContent = r.value + '%'; audioLevels(); }; r.onchange = () => { persist(); if (k === 'sfxVol') sfx('coin'); }; }
@@ -3091,6 +3267,65 @@ function showSettings() {
   $('sCopy').onclick = () => copyText($('sExp').value, $('sCopy'));
   $('sImpB').onclick = () => { $('sMsg').textContent = importSave($('sImp').value); };
   $('sgBack').onclick = () => { sfx('click'); showTitle(); };
+}
+// ---------------------------------------------------------------- save files (3 slots + .soulsave files)
+let slotConfirm = '';
+function slotCard(n) {
+  const s = SLOTS.slots[n], on = n === SLOTS.active;
+  let body = '<div class="ds">Empty</div>';
+  if (s && typeof s === 'object') {
+    const b = s.best || {}, ach = Object.keys(s.ach || {}).length, chars = Object.keys(s.chars || {}).filter(k => s.chars[k]).length;
+    body = '<div class="ds">Gold <span class="goldtxt">' + Math.floor(s.gold || 0).toLocaleString() + '</span> · Runs ' + (s.runs || 0) + '</div>' +
+      '<div class="ds">Best ' + fmtTime(b.time || 0) + ' · ' + (b.kills || 0).toLocaleString() + ' kills · Lv ' + (b.level || 0) + '</div>' +
+      '<div class="ds">🏆 ' + ach + '/' + ACH.length + ' · heroes ' + chars + (s.reaperKills ? ' · Reaper ×' + s.reaperKills : '') + '</div>';
+  }
+  return '<div class="si' + (on ? ' got' : '') + '" data-slot="' + n + '" style="cursor:pointer;' + (on ? 'border-color:#ffd25e' : '') + '"><div class="nm">' + (on ? '▶ ' : '') + 'SLOT ' + n + (on ? ' · playing' : '') + '</div>' + body + '</div>';
+}
+function showSaves(msg) {
+  STATE = 'saves';
+  $('sSaves').innerHTML = '<div class="panel"><h2>SAVE FILES</h2><div class="sub" style="margin:0 0 8px">Each slot is a separate profile with its own gold, heroes, upgrades and achievements. Click a slot to play on it. Export a slot to keep a backup or move it to another computer.</div>' +
+    '<div class="shopgrid">' + [1, 2, 3].map(slotCard).join('') + '</div>' +
+    '<div class="tiny" id="svMsg" style="text-align:center;color:var(--gold);min-height:1.2em;margin:6px 0">' + esc(msg || '') + '</div>' +
+    '<div class="row"><button class="btn small" id="svExp">⬇ Export slot ' + SLOTS.active + '</button><button class="btn small" id="svImp">⬆ ' + (slotConfirm === 'imp' ? 'Click again: overwrite slot ' + SLOTS.active : 'Import into slot ' + SLOTS.active) + '</button>' +
+    '<button class="btn small" id="svReset" style="border-color:#ff4f7a">✕ ' + (slotConfirm === 'reset' ? 'Click again: wipe slot ' + SLOTS.active : 'Reset slot ' + SLOTS.active) + '</button></div>' +
+    '<div class="row"><button class="btn" id="svBack">◀ Back</button></div><input type="file" id="svFile" accept=".soulsave,text/plain" style="display:none"></div>';
+  showScreen('sSaves');
+  $('sSaves').querySelectorAll('[data-slot]').forEach(el => el.onclick = () => { const n = +el.dataset.slot; if (n !== SLOTS.active) { sfx('chest'); switchSlot(n); } });
+  $('svExp').onclick = () => { slotConfirm = ''; exportSlotFile(SLOTS.active); sfx('coin'); showSaves('Slot ' + SLOTS.active + ' exported. Keep the .soulsave file somewhere safe.'); };
+  $('svImp').onclick = () => {
+    const used = (SAVE.runs || 0) > 0 || SAVE.gold > 0;
+    if (used && slotConfirm !== 'imp') { slotConfirm = 'imp'; sfx('click'); showSaves('Slot ' + SLOTS.active + ' has progress. Click again to replace it with a file.'); return; }
+    slotConfirm = ''; $('svFile').value = ''; $('svFile').click();
+  };
+  $('svFile').onchange = ev => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { try { const sv = parseSlotFile(rd.result); SLOTS.slots[SLOTS.active] = sv; if (sv.opt) SLOTS.opt = sv.opt; writeSlots(); location.reload(); } catch (e) { sfx('hurt'); showSaves('Could not load that file: ' + e.message); } };
+    rd.readAsText(f);
+  };
+  $('svReset').onclick = () => {
+    if (slotConfirm !== 'reset') { slotConfirm = 'reset'; sfx('click'); showSaves('Click again to wipe slot ' + SLOTS.active + ' for good.'); return; }
+    slotConfirm = ''; SLOTS.slots[SLOTS.active] = null; writeSlots(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload();
+  };
+  $('svBack').onclick = () => { slotConfirm = ''; sfx('click'); showTitle(); };
+}
+// ---------------------------------------------------------------- what's new
+function showNews() {
+  STATE = 'news';
+  const li = a => '<li style="margin:5px 0">' + a + '</li>';
+  $('sNews').innerHTML = '<div class="panel narrow"><h2>WHAT\'S NEW</h2><h3 style="color:#4fd0e0">THE DROWNED UPDATE</h3><ul style="text-align:left;padding-left:20px;line-height:1.35">' +
+    li('<b>New stage: Drowned Abbey.</b> A flooded monastery. Deep water slows you <i>and</i> the dead, so use it to escape. Unlock it by slaying the <b>Bat Matriarch</b> (10:00).') +
+    li('<b>New enemies:</b> the <b>Drowned Sailor</b> (slow, tough, chills you on touch) and the <b>Grave Eel</b> (fast and wriggly).') +
+    li('<b>New boss: THE DROWNED KING.</b> Tidal rings with a gap to slip through, whirlpools and drowned guards.') +
+    li('<b>New weapon: Soul Mines.</b> Drops mines as you move. Evolves with <b>Shade Boots</b> into the <b>Detonation Choir</b>: huge mines that burst into more mines.') +
+    li('<b>New hero: Silas the Sapper</b> (2,800 gold). Starts with Soul Mines. +20% area, +10% speed.') +
+    li('<b>New relics:</b> <b>Storm Crown</b> (lightning every 2 seconds) and <b>Grave Bloom</b> (healing hearts every 150 kills).') +
+    li('<b>New arcana: Blood Moon</b> (elites twice as often, ×1.4 gold). Unlocked by Elite Hunter.') +
+    li('<b>3 new achievements</b> and the <b>Tide</b> cloak.') +
+    li('<b>Save Files:</b> 3 save slots, plus export / import as a <b>.soulsave</b> file. Your old progress is in Slot 1.') +
+    '</ul><div class="row"><button class="btn" id="nwBack">◀ Back</button></div></div>';
+  showScreen('sNews');
+  $('nwBack').onclick = () => { sfx('click'); showTitle(); };
 }
 function showWin() {
   STATE = 'win';
@@ -3185,7 +3420,7 @@ resize(); buildSprites(); buildIcons(); buildArt(); setMute(SAVE.opt.mute);
 checkAch(null, true);
 showTitle();
 requestAnimationFrame(frame);
-window.__SO = { get G() { return G; }, S, showTitle, HS, PAD, hitStop, showSettings, importSave, exportSave, runSummary, padMenu, ACH, ARCANAS, checkAch, dailyInfo, openRelicChoice, chooseRelic, showAch, showCodex, startDaily, gameOver, persist, lavaAt, STAGES, WEAPONS, UNION_IDS, spawnEnemy, spawnBoss, unionReady, killEnemy, showStages, MUS, AU, SAVE, CHARS, chestRewards, newRun, enemies, projs, parts, gems, get STATE() { return STATE; }, chooseCard, openChest, grantRelic, gainXP, xpReq, applyChoice, genChoices, update, render, resumePlay };
+window.__SO = { get G() { return G; }, SLOTS, switchSlot, exportSlotFile, parseSlotFile, showSaves, showNews, get mines() { return mines; }, S, showTitle, HS, PAD, hitStop, showSettings, importSave, exportSave, runSummary, padMenu, ACH, ARCANAS, checkAch, dailyInfo, openRelicChoice, chooseRelic, showAch, showCodex, startDaily, gameOver, persist, lavaAt, STAGES, WEAPONS, UNION_IDS, spawnEnemy, spawnBoss, unionReady, killEnemy, showStages, MUS, AU, SAVE, CHARS, chestRewards, newRun, enemies, projs, parts, gems, get STATE() { return STATE; }, chooseCard, openChest, grantRelic, gainXP, xpReq, applyChoice, genChoices, update, render, resumePlay };
 </script>
 </body>
 </html>
