@@ -47,7 +47,8 @@ h2.px{font-size:calc(var(--u)*1.1);color:#e8dcc0}
 #scrTitle{background:radial-gradient(ellipse at center,#0000 20%,#000c 100%)}
 #logo{font-size:clamp(26px,7.5vmin,72px);color:#c8b89a;text-shadow:0 0 2px #000,3px 3px 0 #3a0c0c,0 0 18px #6f1a1a;animation:flick 3.7s infinite;text-align:center;margin:0}
 #logo span{color:#b3261e}
-.tag{color:var(--dim);text-align:center;margin:.6em 0 1.2em}
+.tag{color:var(--dim);text-align:center;margin:.6em 0 .5em}
+.newtag{color:var(--soul);text-align:center;margin:0 0 1em;font-size:.85em;max-width:90vw}
 @keyframes flick{0%,19%,21%,62%,64%,100%{opacity:1}20%{opacity:.35}63%{opacity:.6}70%{text-shadow:0 0 2px #000,3px 3px 0 #3a0c0c,0 0 30px #a02020}}
 .diffs{display:flex;gap:.4em;flex-wrap:wrap;justify-content:center;margin:.3em 0}
 /* HUD */
@@ -130,7 +131,7 @@ input[type=range]{accent-color:#b3261e;width:50%}
   <div id="topbar">
     <div class="stat" title="Gate lives">♥ <span id="sLives" class="red">20</span></div>
     <div class="stat" title="Gold">◆ <span id="sGold" class="gold">0</span></div>
-    <div class="stat">WAVE <span id="sWave">0</span>/20</div>
+    <div class="stat">WAVE <span id="sWave">0</span><span id="sWaveMax">/20</span></div>
     <div class="spacer"></div>
     <button id="bSpeed" title="Game speed (F)">1x</button>
     <button id="bPause" title="Pause (Esc)">II</button>
@@ -151,10 +152,12 @@ input[type=range]{accent-color:#b3261e;width:50%}
 <div id="scrTitle" class="screen hidden">
   <h1 id="logo" class="px">GRAVE<span>WARD</span></h1>
   <div class="tag">hold the castle gate against the restless dead</div>
+  <div class="newtag">NEW: saving · elite undead · 3 new enemies · Spirit Lantern · Abyssal difficulty · Endless</div>
   <div class="win" style="max-width:380px">
     <div class="dim" style="text-align:center">DIFFICULTY</div>
     <div class="diffs" id="diffs"></div>
     <div class="menu">
+      <button id="mCont" class="hidden">CONTINUE</button>
       <button id="mPlay">BEGIN THE VIGIL</button>
       <button id="mCrypt">THE CRYPT <span class="soul" id="tSouls"></span></button>
       <button id="mSettings">SETTINGS</button>
@@ -162,13 +165,13 @@ input[type=range]{accent-color:#b3261e;width:50%}
   </div>
   <div class="dim" style="margin-top:1em;font-size:.8em;text-align:center">drag to pan · pinch/wheel to zoom · Q/E or right-drag to turn</div>
 </div>
-<div id="scrPause" class="screen hidden"><div class="win" style="max-width:340px"><h2 class="px">PAUSED</h2>
-  <div class="menu"><button id="pResume">RESUME</button><button id="pSettings">SETTINGS</button><button id="pRestart">RESTART RUN</button><button id="pQuit">ABANDON RUN</button></div></div></div>
+<div id="scrPause" class="screen hidden"><div class="win" style="max-width:340px"><h2 class="px">PAUSED</h2><div class="dim" id="pNote" style="font-size:.85em"></div>
+  <div class="menu"><button id="pResume">RESUME</button><button id="pSave">SAVE &amp; QUIT</button><button id="pSettings">SETTINGS</button><button id="pRestart">RESTART RUN</button><button id="pQuit">ABANDON RUN</button></div></div></div>
 <div id="scrCards" class="screen hidden"><div class="win" style="max-width:640px;text-align:center"><h2 class="px" id="cardsTitle">CHOOSE A BOON</h2>
   <div id="cards"></div><button id="bReroll">REROLL</button></div></div>
 <div id="scrEnd" class="screen hidden"><div class="win" style="max-width:420px"><h2 class="px" id="endTitle"></h2><div id="endText" class="dim"></div>
   <div class="stats" id="endStats"></div>
-  <div class="menu"><button id="eAgain">RISE AGAIN</button><button id="eCrypt">THE CRYPT</button><button id="eTitle">TITLE</button></div></div></div>
+  <div class="menu"><button id="eEndless" class="hidden">CONTINUE INTO ENDLESS</button><button id="eAgain">RISE AGAIN</button><button id="eCrypt">THE CRYPT</button><button id="eTitle">TITLE</button></div></div></div>
 <div id="scrCrypt" class="screen hidden"><div class="win"><h2 class="px">THE CRYPT</h2>
   <div>Souls: <span class="soul" id="cSouls">0</span></div><p class="dim" style="margin:.3em 0 .7em">Souls are earned by every run. Spend them on dark bargains that last forever.</p>
   <div class="list" id="cryptList"></div><div class="menu"><button id="cBack">BACK</button></div></div></div>
@@ -200,14 +203,24 @@ const CONFIG = {
   sellRefund: 0.7,
   baseRerolls: 1,                                     // card rerolls per run (crypt adds more)
   waveBonus: w => 25 + w * 5,                         // gold for clearing wave w
-  hpScale: w => 1 + 0.08 * (w - 1) + 0.025 * (w - 1) ** 2, // non-boss enemy HP multiplier on wave w
+  hpScale: w => 1 + 0.09 * (w - 1) + 0.03 * (w - 1) ** 2,  // non-boss enemy HP multiplier on wave w (keeps climbing in Endless)
   corpseTime: 3.5,                                    // seconds a corpse lies on the ground
   souls: { perWave: 2, perBoss: 8, win: 40 },
+  // bossHp: extra boss health. elite: chance a regular enemy spawns as an Elite, eliteFrom: first wave elites can appear
   difficulties: {
-    normal:    { name: 'MORTAL',    hp: 1,    speed: 1,    gold: 1,    lives: 20, souls: 1 },
-    nightmare: { name: 'NIGHTMARE', hp: 1.35, speed: 1.08, gold: 0.92, lives: 15, souls: 1.6, needs: 'normal' },
-    damned:    { name: 'DAMNED',    hp: 1.75, speed: 1.15, gold: 0.85, lives: 10, souls: 2.4, needs: 'nightmare' },
+    normal:    { name: 'MORTAL',    hp: 1,    speed: 1,    gold: 1,    lives: 20, souls: 1,   bossHp: 1.05, elite: 0.04, eliteFrom: 7 },
+    nightmare: { name: 'NIGHTMARE', hp: 1.45, speed: 1.1,  gold: 0.9,  lives: 15, souls: 1.7, bossHp: 1.25, elite: 0.08, eliteFrom: 5, needs: 'normal' },
+    damned:    { name: 'DAMNED',    hp: 1.9,  speed: 1.17, gold: 0.86, lives: 10, souls: 2.6, bossHp: 1.4,  elite: 0.12, eliteFrom: 3, needs: 'nightmare' },
+    abyssal:   { name: 'ABYSSAL',   hp: 2.5,  speed: 1.24, gold: 0.82, lives: 6,  souls: 3.6, bossHp: 1.65, elite: 0.18, eliteFrom: 1, needs: 'damned' },
   },
+  // Elite affixes: tougher, bigger, glowing versions of normal enemies (x2.4 HP, x3 gold, +1 life if they reach the gate)
+  elite: { hp: 2.4, gold: 3, scale: 1.3,
+    affixes: {
+      swift:    { name: 'SWIFT',    color: 0xffe040, text: 'moves 45% faster' },
+      ironclad: { name: 'IRONCLAD', color: 0xd0d8e8, text: 'takes 35% less damage' },
+      undying:  { name: 'UNDYING',  color: 0x50ff70, text: 'regenerates health' },
+      warded:   { name: 'WARDED',   color: 0xc060ff, text: 'immune to slow, stun and freeze' },
+    } },
   // Path waypoints (x,z) from the crypt to the castle gate, and the build plots beside it
   path: [[-10, -5], [-3, -5], [-3, 0], [-7, 0], [-7, 5], [1, 5], [1, -2], [6, -2], [6, 4], [10.5, 4]],
   plots: [[-6, -2.5], [-1, -3.5], [-5, 2.5], [-1, 2.5], [-9, 2], [-4, 7], [3, 1], [3.5, -4], [8, 1], [3.5, 4.5], [8, 6.5], [-7, -7], [-9, -2.5], [8.2, -4], [-1, 7]],
@@ -235,14 +248,18 @@ const CONFIG = {
       levels: [{ count: 3, hp: 60, dmg: 6, rate: 1.2, respawn: 9, rally: 2.6, armor: 0 }, { cost: 70, count: 3, hp: 100, dmg: 10, rate: 1.25, respawn: 8, rally: 2.8, armor: 0.1 }],
       paths: { A: { name: 'Death Knights', blurb: 'Armoured knights that refuse to fall.', cost: 170, count: 3, hp: 260, dmg: 16, rate: 1.25, respawn: 8, rally: 3, armor: 0.4 },
                B: { name: 'Ghoul Pack', blurb: 'Fast ghouls that heal by biting.', cost: 160, count: 3, hp: 130, dmg: 14, rate: 2, respawn: 6, rally: 3.2, armor: 0, lifesteal: 0.5, fast: true } } },
+    lantern: { name: 'Spirit Lantern', short: 'LANTERN', blurb: 'Marks nearby enemies so every tower hits them harder.', cost: 85,
+      levels: [{ range: 3.2, rate: 1, mark: 0.2, markDur: 1.6 }, { cost: 70, range: 3.6, rate: 1, mark: 0.27, markDur: 1.7 }],
+      paths: { A: { name: 'Soul Brand', blurb: 'Brands +40% damage taken. Branded kills drop +3 gold.', cost: 160, range: 3.8, rate: 1, mark: 0.4, markDur: 1.8, brand: 3 },
+               B: { name: 'Will-o\'-Wisps', blurb: 'Fires homing wisps and reveals ghosts.', cost: 170, range: 4.2, rate: 1, mark: 0.27, markDur: 1.8, wisps: 3, wispDmg: 26, wispEvery: 1.1, reveal: true } } },
     bell: { locked: true, name: 'Bell Tower', short: 'BELL', blurb: 'Tolls a deafening bell that stuns nearby enemies.', cost: 120,
       levels: [{ dmg: 8, rate: 0.25, range: 3, stun: 0.9 }, { cost: 90, dmg: 14, rate: 0.28, range: 3.4, stun: 1.1 }],
       paths: { A: { name: 'Death Knell', blurb: 'Crushing tolls with long stuns.', cost: 180, dmg: 45, rate: 0.28, range: 3.6, stun: 1.7 },
                B: { name: 'Requiem', blurb: 'Rings twice as often and reveals ghosts.', cost: 170, dmg: 16, rate: 0.55, range: 3.6, stun: 1, reveal: true } } },
     altar: { locked: true, name: 'Blood Altar', short: 'ALTAR', blurb: 'Sacrifices gold on every strike for huge damage.', cost: 100,
-      levels: [{ dmg: 110, rate: 0.45, range: 4, goldCost: 3 }, { cost: 90, dmg: 190, rate: 0.5, range: 4.3, goldCost: 3 }],
-      paths: { A: { name: 'Crimson Pact', blurb: 'Devastating strikes for 5 gold each.', cost: 190, dmg: 480, rate: 0.5, range: 4.6, goldCost: 5 },
-               B: { name: 'Blood Rite', blurb: 'Each strike chains to 3 extra victims.', cost: 180, dmg: 200, rate: 0.55, range: 4.6, goldCost: 4, chain: 3 } } },
+      levels: [{ dmg: 110, rate: 0.45, range: 4, goldCost: 3 }, { cost: 90, dmg: 180, rate: 0.5, range: 4.3, goldCost: 4 }],
+      paths: { A: { name: 'Crimson Pact', blurb: 'Devastating strikes for 7 gold each.', cost: 200, dmg: 430, rate: 0.5, range: 4.6, goldCost: 7 },
+               B: { name: 'Blood Rite', blurb: 'Each strike chains to 3 extra victims.', cost: 190, dmg: 190, rate: 0.55, range: 4.6, goldCost: 5, chain: 3 } } },
     gargoyle: { locked: true, name: 'Gargoyle Roost', short: 'ROOST', blurb: 'Stone gargoyles swoop on anything, even flyers.', cost: 130,
       levels: [{ count: 2, dmg: 12, rate: 0.8, range: 5 }, { cost: 100, count: 3, dmg: 16, rate: 0.9, range: 5.5 }],
       paths: { A: { name: 'Stone Swarm', blurb: 'Five gargoyles hunt at once.', cost: 200, count: 5, dmg: 18, rate: 1, range: 6 },
@@ -259,6 +276,10 @@ const CONFIG = {
     giant:    { name: 'Bone Giant', hp: 270, speed: 0.6, gold: 22, lives: 3, atk: 25, gore: 'bone', resist: { pierce: 0.25 } },
     necro:    { name: 'Necromancer', hp: 75, speed: 0.9, gold: 14, lives: 2, atk: 6, gore: 'flesh', raise: { every: 6, radius: 3.5, count: 2 } },
     bat:      { name: 'Bat Swarm', hp: 13, speed: 2.3, gold: 2, lives: 1, atk: 0, gore: 'flesh', flying: true, swarm: 3 },
+    // NEW undead that fight back
+    wight:    { name: 'Barrow Wight', hp: 64, speed: 1.0, gold: 9, lives: 1, atk: 8, gore: 'bone', resist: { magic: 0.3 }, chill: { every: 7, radius: 3.4, dur: 2.6 } },
+    bloat:    { name: 'Plague Bloat', hp: 130, speed: 0.7, gold: 10, lives: 2, atk: 10, gore: 'flesh', burst: { radius: 2.4, heal: 0.35, soldierDmg: 45 } },
+    shieldbearer: { name: 'Bone Shieldwall', hp: 150, speed: 0.85, gold: 12, lives: 1, atk: 9, gore: 'bone', resist: { pierce: 0.6, blast: 0.3 }, aura: { radius: 2.4, reduce: 0.35 } },
     // Bosses: HP is NOT scaled by wave (only by difficulty and cards)
     gravedigger: { name: 'THE GRAVEDIGGER', title: 'He buries what he does not eat.', boss: true, hp: 800, speed: 0.75, gold: 120, lives: 6, atk: 30, gore: 'flesh',
       burrow: { every: 6, dur: 2.2, speedMul: 3.5 } },
@@ -277,21 +298,21 @@ const CONFIG = {
     { name: 'VERMIN TIDE', groups: [['zombie', 8, 1.4, 0], ['rat', 2, 6, 3], ['ghoul', 6, 1, 10]] },
     { name: 'RATTLING BONES', groups: [['skeleton', 6, 2, 0], ['zombie', 8, 1.3, 2], ['bat', 2, 5, 6]] },
     { name: 'THE GRAVEDIGGER', groups: [['zombie', 8, 1.5, 0], ['gravedigger', 1, 0, 5], ['ghoul', 6, 1, 12]] },
-    { name: 'WHISPERS IN THE FOG', groups: [['ghoul', 10, 0.9, 0], ['ghost', 4, 2, 4], ['skeleton', 6, 1.8, 8]] },
-    { name: 'THE DEAD RISE', groups: [['zombie', 16, 0.9, 0], ['necro', 2, 6, 4], ['rat', 3, 4, 8]] },
-    { name: 'GIANTS STIR', groups: [['skeleton', 8, 1.4, 0], ['giant', 2, 8, 4], ['bat', 3, 4, 6]] },
-    { name: 'PALE PROCESSION', groups: [['ghost', 8, 1.4, 0], ['ghoul', 12, 0.7, 4], ['necro', 2, 5, 8]] },
+    { name: 'WHISPERS IN THE FOG', groups: [['ghoul', 10, 0.9, 0], ['ghost', 4, 2, 4], ['skeleton', 6, 1.8, 8], ['wight', 2, 5, 6]] },
+    { name: 'THE DEAD RISE', groups: [['zombie', 16, 0.9, 0], ['necro', 2, 6, 4], ['rat', 3, 4, 8], ['bloat', 2, 6, 10]] },
+    { name: 'GIANTS STIR', groups: [['skeleton', 8, 1.4, 0], ['giant', 2, 8, 4], ['bat', 3, 4, 6], ['shieldbearer', 2, 4, 2]] },
+    { name: 'PALE PROCESSION', groups: [['ghost', 8, 1.4, 0], ['ghoul', 12, 0.7, 4], ['necro', 2, 5, 8], ['wight', 3, 4, 6]] },
     { name: 'BONE COLOSSUS', groups: [['skeleton', 10, 1.2, 0], ['colossus', 1, 0, 5], ['zombie', 12, 1, 10]] },
-    { name: 'CARRION MARCH', groups: [['zombie', 20, 0.6, 0], ['giant', 3, 5, 4], ['rat', 4, 3, 6]] },
-    { name: 'WINGS OVER THE CHAPEL', groups: [['bat', 5, 2.5, 0], ['ghost', 8, 1.2, 3], ['ghoul', 12, 0.7, 6]] },
-    { name: 'THE NECROMANCERS', groups: [['skeleton', 14, 0.9, 0], ['necro', 4, 4, 3], ['zombie', 14, 0.7, 6]] },
-    { name: 'STAMPEDE OF BONE', groups: [['giant', 5, 4, 0], ['ghoul', 16, 0.6, 2], ['rat', 5, 3, 5]] },
+    { name: 'CARRION MARCH', groups: [['zombie', 20, 0.6, 0], ['giant', 3, 5, 4], ['rat', 4, 3, 6], ['bloat', 4, 3, 8]] },
+    { name: 'WINGS OVER THE CHAPEL', groups: [['bat', 5, 2.5, 0], ['ghost', 8, 1.2, 3], ['ghoul', 12, 0.7, 6], ['wight', 3, 4, 8]] },
+    { name: 'THE NECROMANCERS', groups: [['skeleton', 14, 0.9, 0], ['necro', 4, 4, 3], ['zombie', 14, 0.7, 6], ['shieldbearer', 4, 3, 4]] },
+    { name: 'STAMPEDE OF BONE', groups: [['giant', 5, 4, 0], ['ghoul', 16, 0.6, 2], ['rat', 5, 3, 5], ['bloat', 3, 3, 8]] },
     { name: 'THE BANSHEE QUEEN', groups: [['ghost', 8, 1, 0], ['banshee', 1, 0, 4], ['bat', 4, 3, 6], ['skeleton', 10, 1, 10]] },
-    { name: 'IRON AND MARROW', groups: [['skeleton', 20, 0.7, 0], ['giant', 4, 4, 4], ['necro', 3, 5, 6]] },
-    { name: 'THE HUNGER', groups: [['ghoul', 25, 0.45, 0], ['bat', 6, 2, 3], ['rat', 6, 2, 6]] },
-    { name: 'OSSUARY', groups: [['giant', 10, 2.2, 0], ['ghost', 12, 0.9, 2], ['necro', 4, 4, 6]] },
-    { name: 'THE LAST VIGIL', groups: [['zombie', 26, 0.45, 0], ['skeleton', 20, 0.5, 3], ['giant', 8, 2.5, 6], ['ghost', 12, 0.9, 8], ['bat', 8, 1.6, 10], ['necro', 3, 5, 12]] },
-    { name: 'THE LICH KING', groups: [['skeleton', 16, 0.7, 0], ['lich', 1, 0, 6], ['ghoul', 20, 0.5, 10], ['giant', 6, 4, 14], ['necro', 3, 6, 18]] },
+    { name: 'IRON AND MARROW', groups: [['skeleton', 20, 0.7, 0], ['giant', 4, 4, 4], ['necro', 3, 5, 6], ['shieldbearer', 6, 2, 2]] },
+    { name: 'THE HUNGER', groups: [['ghoul', 25, 0.45, 0], ['bat', 6, 2, 3], ['rat', 6, 2, 6], ['wight', 4, 3, 6]] },
+    { name: 'OSSUARY', groups: [['giant', 10, 2.2, 0], ['ghost', 12, 0.9, 2], ['necro', 4, 4, 6], ['bloat', 5, 2.5, 4], ['shieldbearer', 4, 3, 8]] },
+    { name: 'THE LAST VIGIL', groups: [['zombie', 26, 0.45, 0], ['skeleton', 20, 0.5, 3], ['giant', 8, 2.5, 6], ['ghost', 12, 0.9, 8], ['bat', 8, 1.6, 10], ['necro', 3, 5, 12], ['wight', 4, 3, 6], ['shieldbearer', 5, 2.5, 9]] },
+    { name: 'THE LICH KING', groups: [['skeleton', 16, 0.7, 0], ['lich', 1, 0, 6], ['ghoul', 20, 0.5, 10], ['giant', 6, 4, 14], ['necro', 3, 6, 18], ['shieldbearer', 4, 3, 12], ['wight', 3, 4, 16]] },
   ],
 
   // Crypt unlocks bought with Souls between runs
@@ -299,7 +320,7 @@ const CONFIG = {
     bell:      { name: 'Bell Tower', desc: 'Unlock the Bell Tower: stuns everything nearby.', cost: 40 },
     altar:     { name: 'Blood Altar', desc: 'Unlock the Blood Altar: spend gold for huge hits.', cost: 60 },
     gargoyle:  { name: 'Gargoyle Roost', desc: 'Unlock the Gargoyle Roost: flying attackers.', cost: 80 },
-    startGold: { name: 'Grave Goods', desc: '+40 starting gold per rank.', costs: [20, 40, 70, 100], per: 40 },
+    startGold: { name: 'Grave Goods', desc: '+30 starting gold per rank.', costs: [20, 40, 70, 100], per: 30 },
     rerolls:   { name: 'Fortune Teller', desc: '+1 card reroll per run per rank.', costs: [25, 55, 90] },
   },
   cardWeights: { common: 64, rare: 26, cursed: 10 },
@@ -316,7 +337,7 @@ const CARDS = [
   { id: 'eye', name: "Watchman's Eye", text: 'All towers +10% range.', r: 'common', max: 3, apply: m => add(m.range, 'all', 0.1) },
   { id: 'robber', name: 'Grave Robber', text: 'Kills drop +1 gold.', r: 'common', max: 3, apply: m => { m.killGold += 1; } },
   { id: 'mason', name: "Mason's Guild", text: 'Towers and upgrades cost 15% less.', r: 'common', max: 2, apply: m => { m.cost -= 0.15; } },
-  { id: 'brick', name: 'Bricked Gate', text: '+3 gate lives.', r: 'common', apply: (m, g) => { g.lives += 3; } },
+  { id: 'brick', name: 'Bricked Gate', text: '+3 gate lives (and max lives).', r: 'common', apply: (m, g) => { g.lives += 3; g.maxLives += 3; } },
   { id: 'tithe', name: 'Church Tithe', text: 'Gain 120 gold now.', r: 'common', apply: (m, g) => { g.gold += 120; } },
   { id: 'iron', name: 'Iron Bolts', text: 'Bolts ignore skeleton armour.', r: 'common', max: 1, apply: m => { m.ironBolts = true; } },
   { id: 'marrow', name: 'Marrow Broth', text: 'Barracks soldiers +40% health.', r: 'common', apply: m => add(m, 'soldierHp', 0.4) },
@@ -328,7 +349,9 @@ const CARDS = [
   { id: 'candles', name: 'Blessed Candles', text: 'All towers can see ghosts.', r: 'rare', max: 1, apply: m => { m.seeGhosts = true; } },
   { id: 'twin', name: 'Twin Quarrels', text: 'Crossbows and Repeaters fire 2 bolts.', r: 'rare', max: 1, apply: m => { m.doubleShot = true; } },
   { id: 'bounty', name: "Gravekeeper's Bounty", text: 'Wave clear gold +50%.', r: 'rare', apply: m => { m.waveGold += 0.5; } },
-  { id: 'vamp', name: 'Vampiric Gate', text: 'Every 30 kills restores 1 gate life.', r: 'rare', max: 1, apply: m => { m.vampGate = true; } },
+  { id: 'vamp', name: 'Vampiric Gate', text: 'Every 30 kills restores 1 gate life (up to your max).', r: 'rare', max: 1, apply: m => { m.vampGate = true; } },
+  { id: 'lamplight', name: 'Lamplighter', text: 'Lantern marks are 10% stronger.', r: 'common', max: 2, apply: m => add(m, 'markBonus', 0.1) },
+  { id: 'headhunter', name: 'Headhunter', text: 'Elites take 25% more damage and drop +15 gold.', r: 'rare', max: 1, apply: m => { m.headhunter = true; } },
   { id: 'exec', name: "Executioner's Mark", text: 'Non-boss enemies below 12% health die instantly.', r: 'rare', max: 1, apply: m => { m.execute = 0.12; } },
   { id: 'wrath', name: 'Wrath of Saints', text: 'All towers attack 15% faster.', r: 'rare', apply: m => add(m.rate, 'all', 0.15) },
   { id: 'pact', name: 'Blood Pact', text: 'All towers +35% damage. Lose 5 gate lives.', r: 'cursed', apply: (m, g) => { add(m.dmg, 'all', 0.35); g.lives = Math.max(1, g.lives - 5); } },
@@ -336,6 +359,7 @@ const CARDS = [
   { id: 'frenzy', name: 'Frenzy', text: 'Towers attack 30% faster. Enemies move 15% faster.', r: 'cursed', max: 1, apply: m => { add(m.rate, 'all', 0.3); m.enemySpeed += 0.15; } },
   { id: 'massgrave', name: 'Mass Grave', text: 'Wave gold doubled. Enemies have 20% more health.', r: 'cursed', max: 1, apply: m => { m.waveGold += 1; m.enemyHp += 0.2; } },
   { id: 'glass', name: 'Glass Cannon', text: 'All towers +50% damage but -20% range.', r: 'cursed', max: 1, apply: m => { add(m.dmg, 'all', 0.5); add(m.range, 'all', -0.2); } },
+  { id: 'omen', name: 'Ill Omen', text: '+1 reroll after every wave. Elites are twice as common.', r: 'cursed', max: 1, apply: m => { m.rerollPerWave = 1; m.eliteMul = 2; } },
   { id: 'hollow', name: 'Hollow Crown', text: 'Gain 300 gold now. Lose all card rerolls.', r: 'cursed', max: 1, apply: (m, g) => { g.gold += 300; g.rerolls = 0; } },
 ];
 
@@ -344,7 +368,7 @@ const CARDS = [
 // ============================================================
 const SAVE_KEY = 'graveward_save_v1';
 function defaultSave() {
-  return { souls: 0, unlocked: {}, ranks: {}, wins: {}, best: 0, runs: 0,
+  return { souls: 0, unlocked: {}, ranks: {}, wins: {}, best: 0, runs: 0, kills: 0, bestEndless: {},
     settings: { vol: 0.7, music: 0.55, ps1: 1, shake: true, muted: false } };
 }
 function loadSave() {
@@ -352,13 +376,30 @@ function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (s && typeof s === 'object') {
-      return { ...d, ...s, unlocked: { ...s.unlocked }, ranks: { ...s.ranks }, wins: { ...s.wins }, settings: { ...d.settings, ...s.settings } };
+      return { ...d, ...s, unlocked: { ...s.unlocked }, ranks: { ...s.ranks }, wins: { ...s.wins }, bestEndless: { ...s.bestEndless }, settings: { ...d.settings, ...s.settings } };
     }
   } catch (e) { /* corrupt or blocked storage: start fresh */ }
   return d;
 }
 const save = loadSave();
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage blocked */ } }
+
+// ---- run save: the current vigil is checkpointed at the start of every wave and after every build/boon,
+//      so closing the tab (or the bell ringing) never loses a run. Mid-wave it resumes from that wave's start.
+const RUN_KEY = 'graveward_run_v1';
+function saveRun() {
+  if (!G || G.demo || G.ended || G.state !== 'build') return;
+  const snap = { v: 1, diffKey: G.diffKey, wave: G.wave, gold: G.gold, lives: G.lives, maxLives: G.maxLives, kills: G.kills, bossKills: G.bossKills,
+    goldEarned: G.goldEarned, leaked: G.leaked, cards: [...G.cards], rerolls: G.rerolls, killCount10: G.killCount10, vampN: G.vampN, fallen: [...G.fallen],
+    endless: G.endless, endlessFrom: G.endlessFrom, endlessBossFrom: G.endlessBossFrom, seenElite: !!G.seenElite, elites: G.elites, hand: G.hand,
+    towers: G.towers.map(t => ({ k: t.key, p: t.plot.i, l: t.level, a: t.path, s: t.spent, n: t.kills })), at: Date.now() };
+  try { localStorage.setItem(RUN_KEY, JSON.stringify(snap)); } catch (e) { /* storage blocked */ }
+}
+function loadRun() {
+  try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); if (r && r.v === 1 && CONFIG.difficulties[r.diffKey] && r.lives > 0) return r; } catch (e) { /* corrupt */ }
+  return null;
+}
+function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) { /* storage blocked */ } }
 
 // ============================================================
 // 3. AUDIO — everything synthesised with Web Audio
@@ -969,6 +1010,44 @@ const ENEMY_MODELS = {
     p.wingR = new THREE.Group(); p.wingR.position.x = 0.08; r.add(p.wingR); P(p.wingR, 'box', M('cloth', 0x3a2a30), 0.4, 0.02, 0.22, 0.2, 0, 0);
     return { root: r, parts: p, height: 0.2, skin: 0x3a2e28, pose: 'fly' };
   },
+  wight() { // gaunt barrow-king in grave rags, iron crown, frost-blue eyes
+    const r = new THREE.Group(), p = {}, sk = M('pale', 0x8a94a0), rag = M('cloth', 0x5a6470);
+    p.legL = L(r, sk, 0.08, 0.55, 0.08, -0.1, 0.55, 0); p.legR = L(r, sk, 0.08, 0.55, 0.08, 0.1, 0.55, 0);
+    p.body = P(r, 'taper', rag, 0.42, 0.75, 0.3, 0, 0.88, 0);
+    P(r, 'box', rag, 0.5, 0.5, 0.06, 0, 0.62, -0.14, 0.15);
+    p.head = P(r, 'box', sk, 0.22, 0.28, 0.22, 0, 1.38, 0.02);
+    P(p.head, 'box', M(null, 0x60d0ff, { emissive: 0x40b0ff }), 0.7, 0.12, 0.1, 0, 0.05, 0.5);
+    P(p.head, 'cyl8', M('rust', 0x707880), 1.25, 0.3, 1.25, 0, 0.6, 0);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; P(p.head, 'pyr', M('rust', 0x707880), 0.2, 0.45, 0.2, Math.cos(a) * 0.5, 0.9, Math.sin(a) * 0.5); }
+    p.armL = L(r, sk, 0.07, 0.6, 0.07, -0.28, 1.18, 0); p.armR = L(r, sk, 0.07, 0.6, 0.07, 0.28, 1.18, 0);
+    P(p.armR, 'oct', glowMat(0x70d8ff), 0.14, 0.14, 0.14, 0, -0.62, 0.05);
+    return { root: r, parts: p, height: 1.6, skin: 0x8a94a0, pose: 'march' };
+  },
+  bloat() { // swollen plague corpse that bursts
+    const r = new THREE.Group(), p = {}, sk = M('rot', 0x9ab070);
+    p.legL = L(r, sk, 0.16, 0.38, 0.16, -0.18, 0.38, 0); p.legR = L(r, sk, 0.16, 0.38, 0.16, 0.18, 0.38, 0);
+    p.body = P(r, 'oct', sk, 0.95, 0.95, 0.85, 0, 0.82, 0);
+    for (let i = 0; i < 5; i++) P(p.body, 'box', M(null, 0x70ff40, { emissive: 0x40c020 }), 0.12, 0.12, 0.12, Math.cos(i * 1.3) * 0.38, Math.sin(i * 2.1) * 0.25, 0.32);
+    P(p.body, 'box', M(null, 0x401010), 0.35, 0.12, 0.1, 0, -0.15, 0.42);
+    p.head = P(r, 'box', sk, 0.24, 0.22, 0.24, 0, 1.36, 0.08);
+    P(p.head, 'box', M(null, 0xd0ff40, { emissive: 0x90c020 }), 0.6, 0.12, 0.1, 0, 0.1, 0.5);
+    p.armL = L(r, sk, 0.14, 0.4, 0.14, -0.5, 1.0, 0); p.armR = L(r, sk, 0.14, 0.4, 0.14, 0.5, 1.0, 0);
+    return { root: r, parts: p, height: 1.5, skin: 0x9ab070, pose: 'zombie' };
+  },
+  shieldbearer() { // armoured skeleton carrying a tall bone tower-shield
+    const r = new THREE.Group(), p = {}, b = M('bone'), mt = M('metal', 0x8a90a0);
+    p.legL = L(r, b, 0.09, 0.5, 0.09, -0.12, 0.5, 0); p.legR = L(r, b, 0.09, 0.5, 0.09, 0.12, 0.5, 0);
+    p.body = P(r, 'box', mt, 0.48, 0.48, 0.3, 0, 0.8, 0);
+    P(p.body, 'box', mt, 1.4, 0.3, 1.2, 0, 0.55, 0);
+    p.head = P(r, 'box', b, 0.24, 0.26, 0.24, 0, 1.18, 0);
+    P(p.head, 'box', mt, 1.2, 0.8, 1.2, 0, 0.2, 0); P(p.head, 'box', M(null, 0x80b0ff, { emissive: 0x4070ff }), 0.7, 0.12, 0.1, 0, 0.05, 0.62);
+    p.armL = L(r, b, 0.09, 0.45, 0.09, -0.32, 1.0, 0); p.armR = L(r, b, 0.09, 0.45, 0.09, 0.32, 1.0, 0);
+    P(p.armL, 'box', M('bone', 0xb8b098), 0.12, 1.3, 0.75, -0.05, -0.2, 0.3);
+    P(p.armL, 'box', M('metal', 0x606878), 0.14, 0.2, 0.2, -0.06, 0.05, 0.3);
+    P(p.armL, 'box', M(null, 0x6090ff, { emissive: 0x3060ff }), 0.14, 0.3, 0.06, -0.06, -0.3, 0.3);
+    P(p.armR, 'box', mt, 0.05, 0.06, 0.75, 0, -0.42, 0.3);
+    return { root: r, parts: p, height: 1.35, skin: 0xd8d0b8, pose: 'march' };
+  },
   // ---- bosses ----
   gravedigger() {
     const r = new THREE.Group(), p = {}, coat = M('cloth', 0x6a5a40), sk = M('pale', 0xa09080);
@@ -1082,13 +1161,14 @@ function newRun(diffKey, demo = false) {
     enemies: [], towers: [], projectiles: [], queue: [], spawnT: 0,
     kills: 0, bossKills: 0, goldEarned: 0, leaked: 0, mods: freshMods(), cards: [], rerolls: CONFIG.baseRerolls + (save.ranks.rerolls || 0),
     killCount10: 0, vampN: 0, fallen: [], corpseMul: 1, demoT: 0, boss: null,
+    endless: false, endlessFrom: 0, endlessBossFrom: 0, hand: null, elites: 0,
   };
 }
-function freshMods() { return { dmg: {}, rate: {}, range: {}, cost: 0, killGold: 0, waveGold: 0, splash: 0, slow: 0, enemySpeed: 0, enemyHp: 0 }; }
+function freshMods() { return { dmg: {}, rate: {}, range: {}, cost: 0, killGold: 0, waveGold: 0, splash: 0, slow: 0, enemySpeed: 0, enemyHp: 0, markBonus: 0, eliteMul: 1, rerollPerWave: 0 }; }
 function modOf(table, key) { return (table.all || 0) + (table[key] || 0); }
 
 // ---------- enemies ----------
-function spawnEnemy(type, d = 0, off = null, hpMul = 1) {
+function spawnEnemy(type, d = 0, off = null, hpMul = 1, elite = null) {
   const cfg = CONFIG.enemies[type];
   const pool = enemyPool[type] || (enemyPool[type] = []);
   let e = pool.pop();
@@ -1100,9 +1180,12 @@ function spawnEnemy(type, d = 0, off = null, hpMul = 1) {
   scene.add(e.root); e.root.visible = true; e.ghostA = 0;
   for (const k in e.parts) partOff(e, e.parts[k], false);
   const wscale = cfg.boss ? 1 : CONFIG.hpScale(Math.max(1, G.wave));
-  e.maxHp = e.hp = Math.round(cfg.hp * wscale * G.diff.hp * (1 + G.mods.enemyHp) * hpMul);
+  const eliteHp = elite ? CONFIG.elite.hp : 1, bossHp = cfg.boss ? (G.diff.bossHp || 1) : 1;
+  e.maxHp = e.hp = Math.round(cfg.hp * wscale * G.diff.hp * (1 + G.mods.enemyHp) * hpMul * eliteHp * bossHp);
   Object.assign(e, { id: ++uid, d, off: off ?? (Math.random() - 0.5) * 0.7, state: 'walk', slowF: 0, slowT: 0, freezeT: 0, stunT: 0, burnDps: 0, burnT: 0, poisonDps: 0, poisonT: 0,
-    drainDps: 0, drainT: 0, revealT: 0, blocker: null, atkCd: 1, anim: Math.random() * 6, riseT: 0.6, deathT: 0, noGold: false, under: false, abilityT: 3, isBoss: !!cfg.boss, phase: 0, invulnT: 0, speedMul: 1, stompT: 0, summonT: undefined, under: false, seen: !cfg.ghost, flashT: 0, scl: cfg.boss ? 1 : 0.92 + Math.random() * 0.16 });
+    drainDps: 0, drainT: 0, revealT: 0, blocker: null, atkCd: 1, anim: Math.random() * 6, riseT: 0.6, deathT: 0, noGold: false, under: false, abilityT: 3, isBoss: !!cfg.boss, phase: 0, invulnT: 0, speedMul: 1, stompT: 0, summonT: undefined, under: false, seen: !cfg.ghost, flashT: 0, scl: cfg.boss ? 1 : 0.92 + Math.random() * 0.16,
+    elite: elite || null, markT: 0, markF: 0, brandT: 0, shieldT: 0, chillT: 4 + Math.random() * 3 });
+  if (elite) { e.scl *= CONFIG.elite.scale; if (elite === 'swift') e.speedMul = 1.45; G.elites++; }
   e.root.scale.setScalar(e.scl); e.root.rotation.set(0, 0, 0);
   placeEnemy(e);
   G.enemies.push(e);
@@ -1141,7 +1224,14 @@ function updateEnemy(e, dt) {
     return;
   }
   // status timers + damage over time
-  e.slowT -= dt; e.freezeT -= dt; e.stunT -= dt; e.revealT -= dt; e.invulnT -= dt; e.flashT -= dt;
+  e.slowT -= dt; e.freezeT -= dt; e.stunT -= dt; e.revealT -= dt; e.invulnT -= dt; e.flashT -= dt; e.markT -= dt; e.brandT -= dt; e.shieldT -= dt;
+  if (e.elite) {
+    if (e.elite === 'warded') { e.slowT = e.freezeT = e.stunT = 0; }
+    if (e.elite === 'undying' && e.hp > 0) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt);
+    if (Math.random() < dt * 9) glow.spawn(e.x + (Math.random() - 0.5) * 0.6, 0.2 + Math.random() * e.height * e.scl, e.z + (Math.random() - 0.5) * 0.6, 0, 1, 0, 0.11, CONFIG.elite.affixes[e.elite].color, 0.5, -0.5);
+  }
+  if (e.markT > 0 && Math.random() < dt * 4) glow.spawn(e.x, e.root.position.y + e.height * e.scl + 0.35, e.z, 0, 0.4, 0, 0.09, e.brandT > 0 ? 0xff9a3a : 0xffe08a, 0.4, 0);
+  if (e.shieldT > 0 && Math.random() < dt * 3) glow.spawn(e.x + (Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.6, e.z + (Math.random() - 0.5) * 0.5, 0, 0.3, 0, 0.08, 0x6090ff, 0.4, 0);
   if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burnDps * dt, 'fire', { num: false }); if (Math.random() < dt * 10) glow.spawn(e.x, e.root.position.y + e.height * 0.6, e.z, 0, 1.5, 0, 0.1, 0xff7020, 0.4, -1); }
   if (e.poisonT > 0) { e.poisonT -= dt; hurt(e, e.poisonDps * dt, 'magic', { num: false }); }
   if (e.drainT > 0) { e.drainT -= dt; if (e.slowT > 0) hurt(e, e.drainDps * dt, 'magic', { num: false }); }
@@ -1154,6 +1244,7 @@ function updateEnemy(e, dt) {
   if (e.riseT > 0) { e.riseT -= dt; e.root.position.y = -Math.max(0, e.riseT) * 1.5 * (cfg.flying ? 0 : 1); if (cfg.flying) e.root.position.y = 1.6; return; }
   if (BOSS_AI[e.type]) BOSS_AI[e.type](e, dt);
   if (cfg.raise) necroRaise(e, dt);
+  if (cfg.chill) wightChill(e, dt);
   if (e.state !== 'walk') return;
   const frozen = e.freezeT > 0 || e.stunT > 0;
   let moving = false;
@@ -1191,6 +1282,37 @@ function necroRaise(e, dt) {
   for (const c of G.enemies) if (c.state === 'dying' && !c.isBoss && !c.cfg.flying && !c.cfg.ghost && c.deathT > 0.4 && Math.hypot(c.x - e.x, c.z - e.z) < e.cfg.raise.radius) { resurrect(c); if (++n >= e.cfg.raise.count) break; }
   if (n) { Sound.play('raise'); ringFx(e.x, e.z, e.cfg.raise.radius, 0x40ff80, 0.8); }
 }
+// Barrow Wight: freezes the nearest tower solid for a few seconds
+function wightChill(e, dt) {
+  if (G.demo) return;
+  e.chillT -= dt; if (e.chillT > 0 || e.freezeT > 0 || e.stunT > 0) return;
+  const ch = e.cfg.chill; let best = null, bd = ch.radius;
+  for (const t of G.towers) { if (t.stunT > 0.3 || t.buildT < 0.7) continue; const d = Math.hypot(t.plot.x - e.x, t.plot.z - e.z); if (d < bd) { bd = d; best = t; } }
+  if (!best) { e.chillT = 1; return; }
+  e.chillT = ch.every; best.stunT = Math.max(best.stunT, ch.dur);
+  beamFx(e.x, e.height * 0.8, e.z, best.plot.x, best.lightY, best.plot.z, 0x70d8ff, 0.14);
+  ringFx(best.plot.x, best.plot.z, 1.2, 0x80d0ff, 0.6, 0.3);
+  for (let i = 0; i < 10; i++) glow.spawn(best.plot.x + (Math.random() - 0.5), 0.5 + Math.random() * 2, best.plot.z + (Math.random() - 0.5), 0, 0.6, 0, 0.12, 0xa0e8ff, 0.8, 1);
+  Sound.play('hex');
+}
+// Plague Bloat: bursts on death, healing nearby undead and hurting soldiers
+function bloatBurst(e) {
+  const b = e.cfg.burst; let n = 0;
+  for (const o of G.enemies) if (o !== e && o.state === 'walk' && !o.isBoss && Math.hypot(o.x - e.x, o.z - e.z) < b.radius) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * b.heal); n++; }
+  for (const t of G.towers) if (t.soldiers) for (const sd of t.soldiers) if (sd.alive && Math.hypot(sd.x - e.x, sd.z - e.z) < b.radius) soldierHit(sd, b.soldierDmg, e);
+  ringFx(e.x, e.z, b.radius, 0x70ff40, 0.7); ringFx(e.x, e.z, b.radius * 0.6, 0xc0ff40, 0.5);
+  for (let i = 0; i < 26; i++) glow.spawn(e.x, 0.6, e.z, (Math.random() - 0.5) * 6, 1 + Math.random() * 3, (Math.random() - 0.5) * 6, 0.16, Math.random() < 0.6 ? 0x70ff40 : 0xc0ff40, 0.9, 3);
+  decals.add(e.x, e.z, 1.8, 0x3a5a10); Sound.play('squelch'); Sound.play('boom');
+  if (n) damageNumber(e.x, 1.8, e.z, 'HEAL x' + n, '#80ff60');
+}
+// Bone Shieldwall: enemies standing near a shieldbearer take less damage
+function updateAuras() {
+  for (const sb of G.enemies) {
+    if (!sb.cfg.aura || sb.state !== 'walk' || sb.riseT > 0) continue;
+    const r2 = sb.cfg.aura.radius ** 2;
+    for (const e of G.enemies) if (e !== sb && e.state === 'walk' && !e.cfg.aura && (e.x - sb.x) ** 2 + (e.z - sb.z) ** 2 < r2) e.shieldT = 0.15;
+  }
+}
 function resurrect(c) {
   c.state = 'walk'; c.hp = c.maxHp = Math.round(c.maxHp * 0.5); c.noGold = true; c.riseT = 0.6; c.deathT = 0; c.root.rotation.set(0, 0, 0); c.root.position.y = -0.8;
   c.slowT = c.freezeT = c.stunT = c.burnT = c.poisonT = 0;
@@ -1199,7 +1321,7 @@ function resurrect(c) {
 }
 function reachGate(e) {
   if (!G.demo) {
-    G.lives -= e.cfg.lives; G.leaked++;
+    G.lives -= e.cfg.lives + (e.elite ? 1 : 0); G.leaked++;
     shake(e.isBoss ? 1 : 0.35); Sound.play('gate'); flashScreen();
     if (e.isBoss) bossGone(e);
   }
@@ -1214,6 +1336,10 @@ function hurt(e, amt, type, o = {}) {
   if (o.bossMul && e.isBoss) m *= o.bossMul;
   if (o.ghostMul && e.cfg.ghost) m *= o.ghostMul;
   if (e.cfg.ghost && type === 'fire') m *= 1.25;
+  if (e.markT > 0) m *= 1 + e.markF;
+  if (e.shieldT > 0) m *= 1 - CONFIG.enemies.shieldbearer.aura.reduce;
+  if (e.elite === 'ironclad') m *= 0.65;
+  if (e.elite && G.mods.headhunter) m *= 1.25;
   e.hp -= m;
   if (o.num !== false && m >= 1) { damageNumber(e.x, e.root.position.y + e.height + 0.1, e.z, Math.round(m), o.crit ? '#ffd040' : (type === 'fire' ? '#ff9a40' : type === 'magic' ? '#c890ff' : '#ffffff')); e.flashT = 0.12; }
   if (e.isBoss) { onBossHurt(e); }
@@ -1221,7 +1347,7 @@ function hurt(e, amt, type, o = {}) {
   if (e.hp <= 0) kill(e, o.src);
   return m;
 }
-function slow(e, f, t) { if (e.isBoss) f *= 0.6; if (f >= e.slowF || e.slowT <= 0) e.slowF = f; e.slowT = Math.max(e.slowT, t); }
+function slow(e, f, t) { if (e.elite === 'warded') return; if (e.isBoss) f *= 0.6; if (f >= e.slowF || e.slowT <= 0) e.slowF = f; e.slowT = Math.max(e.slowT, t); }
 function burn(e, dps, t) { e.burnDps = Math.max(dps, e.burnT > 0 ? e.burnDps : 0); e.burnT = Math.max(e.burnT, t); }
 function splash(x, z, r, dmg, type, o = {}) {
   let hit = 0;
@@ -1237,7 +1363,10 @@ function kill(e, src) {
   if (e.blocker) { e.blocker.target = null; e.blocker = null; }
   if (G.demo) { spawnGore(e); return; }
   G.kills++;
-  const g = e.noGold ? 1 : Math.round(e.cfg.gold * G.diff.gold) + (G.mods.killGold || 0);
+  let g = e.noGold ? 1 : Math.round(e.cfg.gold * G.diff.gold) * (e.elite ? CONFIG.elite.gold : 1) + (G.mods.killGold || 0);
+  if (e.brandT > 0 && !e.noGold) g += e.brandStr || 3;
+  if (e.elite && G.mods.headhunter) g += 15;
+  if (e.cfg.burst) bloatBurst(e);
   addGold(g, e);
   if (src) src.kills = (src.kills || 0) + 1;
   spawnGore(e);
@@ -1394,11 +1523,17 @@ const PROJ_MESH = {
   bolt: () => { const g = new THREE.Group(); P(g, 'box', M('wood'), 0.05, 0.05, 0.5); P(g, 'box', M('metal'), 0.08, 0.08, 0.1, 0, 0, 0.27); return g; },
   ballista: () => { const g = new THREE.Group(); P(g, 'box', M('wood'), 0.1, 0.1, 1.2); P(g, 'pyr', M('metal'), 0.2, 0.3, 0.2, 0, 0, 0.7, Math.PI / 2); return g; },
   shell: () => { const g = new THREE.Group(); P(g, 'box', M('bone'), 0.28, 0.28, 0.28); P(g, 'box', M('bone', 0xa09880), 0.18, 0.18, 0.36); return g; },
+  wisp: () => { const g = new THREE.Group(); P(g, 'oct', glowMat(0x90e8ff), 0.22, 0.22, 0.22); P(g, 'oct', glowMat(0xffffff), 0.1, 0.1, 0.1); return g; },
 };
 function fireBolt(t, e, dmg) {
   const p = getProj('bolt'), y = t.lightY;
-  Object.assign(p, { x: t.plot.x, y, z: t.plot.z, target: e, dmg, speed: 16, src: t, life: 1.5 });
+  Object.assign(p, { x: t.plot.x, y, z: t.plot.z, target: e, dmg, speed: 16, src: t, life: 1.5, dtype: 'pierce' });
   p.mesh.position.set(p.x, y, p.z);
+}
+function fireWisp(t, e, dmg, i) {
+  const p = getProj('wisp'), y = t.lightY;
+  Object.assign(p, { x: t.plot.x + 0.45, y: y + (i || 0) * 0.15, z: t.plot.z, target: e, dmg, speed: 9, src: t, life: 2, dtype: 'magic' });
+  p.mesh.position.set(p.x, p.y, p.z);
 }
 function fireShell(t, e, s) {
   const p = getProj('shell');
@@ -1415,13 +1550,17 @@ function updateProjectiles(dt) {
   const L = G.projectiles;
   for (let i = L.length - 1; i >= 0; i--) {
     const p = L[i]; let done = false;
-    if (p.kind === 'bolt') {
+    if (p.kind === 'bolt' || p.kind === 'wisp') {
       const e = p.target, tx = e.x, ty = e.root.position.y + e.height * 0.55, tz = e.z;
       const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, d = Math.hypot(dx, dy, dz), step = p.speed * dt;
       p.life -= dt;
       if (e.state !== 'walk' || p.life <= 0) done = true;
-      else if (d <= step) { hurt(e, p.dmg, 'pierce', { src: p.src }); gore.spawn(tx, ty, tz, 0, 1, 0, 0.05, 0x8a0a0a, 0.4); done = true; afterHit(p.src, e, p.dmg); }
-      else { p.x += dx / d * step; p.y += dy / d * step; p.z += dz / d * step; p.mesh.position.set(p.x, p.y, p.z); p.mesh.lookAt(tx, ty, tz); }
+      else if (d <= step) {
+        hurt(e, p.dmg, p.dtype || 'pierce', { src: p.src }); done = true;
+        if (p.kind === 'wisp') { for (let k = 0; k < 6; k++) glow.spawn(tx, ty, tz, (Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.5) * 3, 0.08, 0x90e8ff, 0.4, 0); }
+        else { gore.spawn(tx, ty, tz, 0, 1, 0, 0.05, 0x8a0a0a, 0.4); afterHit(p.src, e, p.dmg); }
+      }
+      else { p.x += dx / d * step; p.y += dy / d * step; p.z += dz / d * step; p.mesh.position.set(p.x, p.y, p.z); p.mesh.lookAt(tx, ty, tz); if (p.kind === 'wisp') { p.mesh.rotation.z += dt * 9; if (Math.random() < dt * 30) glow.spawn(p.x, p.y, p.z, 0, 0, 0, 0.07, 0x90e8ff, 0.25, 0); } }
     } else if (p.kind === 'shell') {
       p.t += dt; const k = Math.min(1, p.t / p.dur);
       p.mesh.position.set(p.x0 + (p.tx - p.x0) * k, p.y0 + (0 - p.y0) * k + Math.sin(k * Math.PI) * 3.2, p.z0 + (p.tz - p.z0) * k);
@@ -1510,6 +1649,21 @@ const TOWER_MODELS = {
     P(root, 'cyl', M('wood'), 0.06, 1.8, 0.06, 0.55, 1.4, 0.4); P(root, 'box', M('cloth', bc), 0.04, 0.6, 0.45, 0.55, 2.0, 0.62);
     if (lvl >= 2) for (const s of [-1, 1]) P(root, 'box', M('stone'), 0.3, 1.3, 0.3, s * 0.65, 0.9, 0.45);
     return { head: null, lightY: 1.2, glow: 0xff9040 };
+  },
+  lantern(root, lvl, path) {
+    stoneBase(root, 0.3, 1.2);
+    const h = lvl === 1 ? 2.3 : 2.8, col = path === 'A' ? 0xff9a3a : path === 'B' ? 0x80e0ff : 0xffd27a;
+    P(root, 'cyl', M('wood', 0x6a5a4a), 0.16, h, 0.16, -0.25, 0.3 + h / 2, 0);
+    P(root, 'box', M('wood', 0x6a5a4a), 0.9, 0.1, 0.1, 0.1, 0.3 + h - 0.05, 0);
+    P(root, 'box', M('rust'), 0.04, 0.3, 0.04, 0.45, 0.3 + h - 0.2, 0);
+    for (let i = 0; i < (lvl >= 2 ? 5 : 3); i++) P(root, 'box', M('bone'), 0.12, 0.12, 0.12, -0.25 + Math.cos(i * 1.7) * 0.3, 0.38, Math.sin(i * 1.7) * 0.3);
+    if (path === 'A') for (const s of [-1, 1]) P(root, 'cone', M('rust'), 0.12, 0.5, 0.12, -0.25 + s * 0.25, 0.3 + h - 0.1, 0, 0, 0, s * 0.4);
+    const head = new THREE.Group(); head.position.set(0.45, 0.3 + h - 0.62, 0); root.add(head);
+    P(head, 'box', M('rust'), 0.42, 0.06, 0.42, 0, 0.26, 0); P(head, 'pyr', M('rust'), 0.42, 0.22, 0.42, 0, 0.4, 0, 0, Math.PI / 4);
+    P(head, 'box', M('rust'), 0.36, 0.06, 0.36, 0, -0.22, 0);
+    for (const [x, z] of [[-0.17, -0.17], [0.17, 0.17], [-0.17, 0.17], [0.17, -0.17]]) P(head, 'box', M('rust'), 0.04, 0.5, 0.04, x, 0.02, z);
+    P(head, 'oct', glowMat(col), 0.26, 0.36, 0.26, 0, 0.02, 0);
+    return { head, lightY: 0.3 + h - 0.6, glow: col, spin: true };
   },
   bell(root, lvl, path) {
     stoneBase(root, 0.3, 1.3);
@@ -1611,6 +1765,21 @@ const TOWER_AI = {
     if (s.groundDps) { t.groundT = (t.groundT || 0) - 0.2; if (t.groundT <= 0) { t.groundT = 0.9; addZone(e.x, e.z, 0.9, s.groundDps, s.groundDur, 'fire', 0xff4010); } }
   },
   barracks(t, s, dt) { /* soldiers act in updateSoldiers */ },
+  lantern(t, s, dt) {
+    if (t.head) { t.head.rotation.y += dt * 0.8; t.head.position.y = t.lightY - 0.02 + Math.sin(G.time * 2.2 + t.id) * 0.06; }
+    if (s.reveal) inRange(t, s.range, e => { if (e.cfg.ghost) e.revealT = 0.4; });
+    if (s.wisps) {
+      t.wcd = (t.wcd || 0) - dt;
+      if (t.wcd <= 0) { const hit = [];
+        for (let i = 0; i < s.wisps; i++) { const e = findTarget(t, s.range, { exclude: hit }) || hit[0]; if (!e) break; hit.push(e); fireWisp(t, e, s.wispDmg, i); }
+        if (hit.length) { t.wcd = s.wispEvery; Sound.play('hex'); } }
+    }
+    if (t.cd > 0 || !inRange(t, s.range)) return;
+    t.cd = 1 / s.rate;
+    const mk = s.mark + (G.mods.markBonus || 0);
+    inRange(t, s.range, e => { e.markF = e.markT > 0 ? Math.max(e.markF, mk) : mk; e.markT = s.markDur; if (s.brand) { e.brandT = s.markDur; e.brandStr = s.brand; } });
+    ringFx(t.plot.x, t.plot.z, s.range, t.glowColor, 0.9, 0.1);
+  },
   bell(t, s, dt) {
     if (t.swing > 0) { t.swing -= dt; t.extra.bell.rotation.z = Math.sin(t.swing * 14) * t.swing * 0.5; }
     if (t.cd > 0 || !inRange(t, s.range)) return;
@@ -1872,7 +2041,7 @@ function onKillMods(e) {
     for (let i = 0; i < 24; i++) glow.spawn(e.x, 0.5, e.z, (Math.random() - 0.5) * 8, 2 + Math.random() * 4, (Math.random() - 0.5) * 8, 0.16, Math.random() < 0.5 ? 0xff6020 : 0xffe060, 0.6, 8);
     ringFx(e.x, e.z, 1.9, 0xff8030, 0.5); Sound.play('boom'); shake(0.3); flashLight(e.x, 1, e.z, 0xff8030);
   }
-  if (m.vampGate && ++G.vampN % 30 === 0) { G.lives++; damageNumber(PATH[PATH.length - 1].x, 3, PATH[PATH.length - 1].z, '+1 ♥', '#ff5a4a'); }
+  if (m.vampGate && ++G.vampN % 30 === 0 && G.lives < G.maxLives) { G.lives++; damageNumber(PATH[PATH.length - 1].x, 3, PATH[PATH.length - 1].z, '+1 ♥', '#ff5a4a'); }
 }
 function afterHit(t, e, dmg) {
   if (!G.mods.chain || Math.random() > G.mods.chain) return;
@@ -1890,13 +2059,42 @@ function afterHit(t, e, dmg) {
 // ============================================================
 // 13. WAVES
 // ============================================================
+// Endless: waves after 20 are built from the same undead, bigger every wave, with a boss every 5th
+const ENDLESS_NAMES = ['THE DEEPER DARK', 'NO REST', 'ROT AND RUIN', 'THE ENDLESS MARCH', 'GRAVE TIDE', 'ASHEN HOST', 'THE HOLLOW CHOIR', 'BLACK HARVEST', 'BONEYARD STORM', 'MOURNING STAR'];
+const ENDLESS_POOL = ['zombie', 'ghoul', 'skeleton', 'ghost', 'rat', 'giant', 'necro', 'bat', 'wight', 'bloat', 'shieldbearer'];
+const ENDLESS_BOSSES = ['gravedigger', 'colossus', 'banshee', 'lich'];
+const endlessCache = {};
+function waveDef(n) { // n is 1-based
+  if (n <= CONFIG.waves.length) return CONFIG.waves[n - 1];
+  if (endlessCache[n]) return endlessCache[n];
+  const k = n - CONFIG.waves.length, r = rng(n * 7919 + 13), groups = [];
+  const kinds = 3 + Math.min(3, Math.floor(k / 4));
+  const pool = [...ENDLESS_POOL];
+  for (let i = 0; i < kinds; i++) {
+    const type = pool.splice(Math.floor(r() * pool.length), 1)[0], big = ['giant', 'necro', 'bloat', 'shieldbearer', 'wight'].includes(type);
+    const sw = CONFIG.enemies[type].swarm ? 0.35 : 1;
+    const count = Math.round((big ? 4 + k * 0.6 : 12 + k * 1.6) * sw) + 1;
+    groups.push([type, count, Math.max(big ? 1.4 : 0.3, (big ? 3.5 : 0.8) - k * 0.03), i * 3]);
+  }
+  if (k % 5 === 0) groups.push([ENDLESS_BOSSES[(k / 5 - 1) % ENDLESS_BOSSES.length], 1, 0, 6]);
+  return endlessCache[n] = { name: (k % 5 === 0 ? 'THE RETURN OF ' + CONFIG.enemies[ENDLESS_BOSSES[(k / 5 - 1) % ENDLESS_BOSSES.length]].name.replace(/^THE /, '') : ENDLESS_NAMES[(k - 1) % ENDLESS_NAMES.length]), groups, bossHp: 1 + 0.45 * Math.floor(k / 5) };
+}
+function eliteChance(w = G.wave) {
+  const d = G.diff; if (w < (d.eliteFrom || 99)) return 0;
+  return Math.min(0.6, (d.elite || 0) * (G.mods.eliteMul || 1) * (1 + Math.max(0, w - CONFIG.waves.length) * 0.06));
+}
+const AFFIXES = Object.keys(CONFIG.elite.affixes);
 function startWave() {
   if (G.state !== 'build') return;
+  saveRun();                 // checkpoint: quitting mid-wave resumes from the start of this wave
   G.wave++; G.state = 'wave'; G.spawnT = 0; G.queue = [];
-  const w = CONFIG.waves[G.wave - 1];
+  const w = waveDef(G.wave), ec = eliteChance();
   for (const [type, count, gap, delay] of w.groups) {
-    const sw = CONFIG.enemies[type].swarm || 1;
-    for (let i = 0; i < count; i++) for (let j = 0; j < sw; j++) G.queue.push({ t: delay + i * gap + j * 0.18, type, off: sw > 1 ? (j / (sw - 1) - 0.5) * 0.9 : null });
+    const cfg = CONFIG.enemies[type], sw = cfg.swarm || 1;
+    for (let i = 0; i < count; i++) {
+      const elite = !cfg.boss && !cfg.swarm && Math.random() < ec ? AFFIXES[Math.floor(Math.random() * AFFIXES.length)] : null;
+      for (let j = 0; j < sw; j++) G.queue.push({ t: delay + i * gap + j * 0.18, type, off: sw > 1 ? (j / (sw - 1) - 0.5) * 0.9 : null, elite, hpMul: cfg.boss ? (w.bossHp || 1) : 1 });
+    }
   }
   G.queue.sort((a, b) => a.t - b.t);
   banner(`WAVE ${G.wave}`, w.name);
@@ -1906,17 +2104,23 @@ function startWave() {
 function updateWave(dt) {
   if (G.state !== 'wave') return;
   G.spawnT += dt;
-  while (G.queue.length && G.queue[0].t <= G.spawnT) { const q = G.queue.shift(); spawnEnemy(q.type, 0, q.off); }
+  while (G.queue.length && G.queue[0].t <= G.spawnT) {
+    const q = G.queue.shift(), e = spawnEnemy(q.type, 0, q.off, q.hpMul || 1, q.elite);
+    if (q.elite && !G.seenElite) { G.seenElite = true; const a = CONFIG.elite.affixes[q.elite]; banner('AN ELITE RISES', `Glowing undead are tougher. ${a.name}: ${a.text}`, 3); }
+  }
   if (!G.queue.length && !G.enemies.some(e => e.state === 'walk')) waveCleared();
 }
 function waveCleared() {
   const bonus = Math.round(CONFIG.waveBonus(G.wave) * (1 + (G.mods.waveGold || 0)));
   G.gold += bonus; G.goldEarned += bonus;
-  if (G.wave >= CONFIG.waves.length) { endRun(true); return; }
+  if (!G.endless && G.wave >= CONFIG.waves.length) { endRun(true); return; }
+  if (G.mods.rerollPerWave) G.rerolls += G.mods.rerollPerWave;
   G.state = 'build';
   banner('WAVE CLEARED', `+${bonus} gold`, 1.8);
   refreshHud(true);
-  setTimeout(() => { if (G && !G.ended) showCards(); }, 900);
+  G.hand = drawCards().map(c => c.id); saveRun();   // checkpoint: the boon choice survives a reload
+  const runRef = G;
+  setTimeout(() => { if (G === runRef && !G.ended) showCards(true); }, 900);
 }
 
 // ============================================================
@@ -1934,8 +2138,9 @@ function drawCards() {
   }
   return hand;
 }
-function showCards() {
-  cardHand = drawCards();
+function showCards(useSaved) {
+  cardHand = useSaved && G.hand ? G.hand.map(id => CARDS.find(c => c.id === id)).filter(Boolean) : drawCards();
+  G.hand = cardHand.map(c => c.id); saveRun();
   $('#cardsTitle').textContent = `WAVE ${G.wave} SURVIVED — CHOOSE A BOON`;
   $('#cards').innerHTML = cardHand.map((c, i) => `<button class="card ${c.r}" data-i="${i}"><span class="cr">${c.r}</span><span class="cn">${c.name}</span><span class="ct">${c.text}</span></button>`).join('');
   $('#bReroll').textContent = `REROLL (${G.rerolls})`; $('#bReroll').disabled = G.rerolls <= 0;
@@ -1943,14 +2148,15 @@ function showCards() {
   setTimeout(() => { const b = $('#cards button'); if (b && matchMedia('(pointer:fine)').matches) b.focus(); }, 50);
 }
 function pickCard(c) {
-  G.paused = false;
+  G.paused = false; G.hand = null;
   G.cards.push(c.id); c.apply(G.mods, G);
   for (const t of G.towers) { computeStats(t); if (t.soldiers) for (const s of t.soldiers) { s.maxHp = t.s.hp; if (s.alive) s.hp = s.maxHp; } }
   showScreen(null); Sound.play('upgrade'); refreshHud(true);
   banner(c.name.toUpperCase(), c.text, 2);
+  saveRun();
 }
 document.querySelector('#cards').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && cardHand[b.dataset.i]) pickCard(cardHand[b.dataset.i]); });
-document.querySelector('#bReroll').onclick = () => { if (G.rerolls <= 0) return; G.rerolls--; Sound.play('click'); showCards(); };
+document.querySelector('#bReroll').onclick = () => { if (G.rerolls <= 0) return; G.rerolls--; Sound.play('click'); showCards(); saveRun(); };
 
 // ============================================================
 // 15. CAMERA + INPUT (mouse, touch, keyboard)
@@ -2072,14 +2278,15 @@ let hudCache = {};
 function refreshHud(force) {
   if (!G || G.demo) return;
   const set = (id, v) => { if (force || hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
-  set('#sLives', G.lives); set('#sGold', G.gold); set('#sWave', G.wave);
-  const canStart = G.state === 'build' && G.wave < CONFIG.waves.length;
+  set('#sLives', G.lives); set('#sGold', G.gold); set('#sWave', G.wave); set('#sWaveMax', G.endless ? ' ∞' : '/' + CONFIG.waves.length);
+  const canStart = G.state === 'build' && (G.endless || G.wave < CONFIG.waves.length);
   $('#bStart').classList.toggle('hidden', !canStart);
   if (canStart) {
     $('#bStart').textContent = `RAISE WAVE ${G.wave + 1}`;
-    const w = CONFIG.waves[G.wave], counts = {};
+    const w = waveDef(G.wave + 1), counts = {};
     for (const [t, c] of w.groups) counts[t] = (counts[t] || 0) + c * (CONFIG.enemies[t].swarm || 1);
-    $('#nextInfo').textContent = `NEXT: ${w.name} — ` + Object.entries(counts).map(([t, c]) => `${CONFIG.enemies[t].name} x${c}`).join(', ');
+    const ec = Math.round(eliteChance(G.wave + 1) * 100);
+    $('#nextInfo').textContent = `NEXT: ${w.name} — ` + Object.entries(counts).map(([t, c]) => `${CONFIG.enemies[t].name} x${c}`).join(', ') + (ec ? ` · elites ~${ec}%` : '');
     $('#nextInfo').classList.remove('hidden');
   } else $('#nextInfo').classList.add('hidden');
   if (!$('#panel').classList.contains('hidden') && force) openPanel(true);
@@ -2113,6 +2320,7 @@ function statLine(key, s) {
   const out = [];
   if (s.dmg) out.push(`DMG ${Math.round(s.dmg)}`); if (s.dps) out.push(`DPS ${Math.round(s.dps)}`);
   if (s.rate) out.push(`${s.rate.toFixed(1)}/s`); if (s.range) out.push(`RNG ${s.range.toFixed(1)}`);
+  if (s.mark) out.push(`MARK +${Math.round((s.mark + (G && G.mods ? G.mods.markBonus || 0 : 0)) * 100)}%`); if (s.wisps) out.push(`${s.wisps} wisps`);
   if (s.splash) out.push(`AOE ${s.splash.toFixed(1)}`); if (s.slow) out.push(`SLOW ${Math.round(s.slow * 100)}%`);
   if (s.hp) out.push(`${s.count}x ${Math.round(s.hp)}HP`); if (s.count && !s.hp) out.push(`${s.count} gargoyles`);
   return out.join(' · ');
@@ -2146,13 +2354,14 @@ $('#panel').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !selected) return;
   Sound.init();
   if (b.dataset.a === 'close') { closePanel(); return; }
-  if (b.dataset.a === 'sell') { sellTower(selected.tower); closePanel(); return; }
+  if (b.dataset.a === 'sell') { sellTower(selected.tower); closePanel(); saveRun(); return; }
   if (b.dataset.b) {
-    if (pendingBuild === b.dataset.b) { const t = buildTower(b.dataset.b, selected); if (t) { pendingBuild = null; openPanel(); } }
+    if (pendingBuild === b.dataset.b) { const t = buildTower(b.dataset.b, selected); if (t) { pendingBuild = null; openPanel(); saveRun(); } }
     else { pendingBuild = b.dataset.b; Sound.play('click'); openPanel(true); }
     return;
   }
   if (b.dataset.u) { upgradeTower(selected.tower, b.dataset.u === 'L2' ? null : b.dataset.u); openPanel(); }
+  saveRun();
 });
 $('#panel').addEventListener('pointerover', ev => { const b = ev.target.closest('button'); if (b && b.dataset.b && selected && !selected.tower) showRange(selected.x, selected.z, CONFIG.towers[b.dataset.b].levels[0].range || CONFIG.towers[b.dataset.b].levels[0].rally); });
 
@@ -2198,6 +2407,7 @@ function togglePause(force) {
   const open = screenOpen();
   if (open && open !== '#scrPause' && open !== '#scrSettings') return;
   G.paused = force ?? !G.paused; showScreen(G.paused ? '#scrPause' : null); Sound.play('click');
+  if (G.paused) $('#pNote').textContent = G.state === 'wave' ? `Saving now resumes from the start of wave ${G.wave}.` : 'Your run is saved automatically.';
 }
 function toggleMute() { save.settings.muted = !save.settings.muted; writeSave(); Sound.init(); Sound.applyVolume(); $('#bMute').textContent = save.settings.muted ? '×' : '♪'; }
 $('#bSpeed').onclick = cycleSpeed; $('#bPause').onclick = () => togglePause(); $('#bMute').onclick = toggleMute;
@@ -2223,15 +2433,44 @@ function toTitle() {
   $('#hud').classList.add('hidden'); closePanel(); showScreen('#scrTitle'); renderTitle();
 }
 function startRun(diffKey) {
-  clearWorld(); G = newRun(diffKey); cam.orbit = false; fitCamera();
+  clearRun(); clearWorld(); G = newRun(diffKey); cam.orbit = false; fitCamera();
   save.runs++; writeSave();
   $('#hud').classList.remove('hidden'); $('#bSpeed').textContent = '1x'; showScreen(null);
   refreshHud(true);
   banner('THE VIGIL BEGINS', 'Build towers on the rune stones', 3);
 }
+function restoreTower(td, plot) {
+  const t = { key: td.k, plot, level: td.l, path: td.a || null, spent: td.s || 0, cd: 0.5, stunT: 0, buildT: 0, kills: td.n || 0, aim: 0, id: ++uid };
+  computeStats(t); rebuildTowerModel(t); plot.tower = t; G.towers.push(t);
+  if (t.key === 'barracks') initBarracks(t);
+}
+function continueRun(r) {
+  clearWorld(); G = newRun(r.diffKey); cam.orbit = false; fitCamera();
+  Object.assign(G, { wave: r.wave, gold: r.gold, lives: r.lives, maxLives: r.maxLives || G.maxLives, kills: r.kills || 0, bossKills: r.bossKills || 0, goldEarned: r.goldEarned || 0,
+    leaked: r.leaked || 0, rerolls: r.rerolls ?? G.rerolls, killCount10: r.killCount10 || 0, vampN: r.vampN || 0, fallen: r.fallen || [], endless: !!r.endless,
+    endlessFrom: r.endlessFrom || 0, endlessBossFrom: r.endlessBossFrom || 0, seenElite: !!r.seenElite, elites: r.elites || 0, hand: r.hand || null });
+  const dummy = { gold: 0, lives: 0, maxLives: 0, rerolls: 0 };   // gold/lives effects of cards are already in the saved numbers
+  for (const id of r.cards || []) { const c = CARDS.find(x => x.id === id); if (c) { G.cards.push(id); c.apply(G.mods, dummy); } }
+  for (const td of r.towers || []) { const plot = plots[td.p]; if (plot && !plot.tower && CONFIG.towers[td.k]) restoreTower(td, plot); }
+  assignLights();
+  $('#hud').classList.remove('hidden'); $('#bSpeed').textContent = '1x'; showScreen(null); refreshHud(true);
+  banner('THE VIGIL RESUMES', `${G.diff.name} · wave ${G.wave} survived`, 2.6);
+  if (G.hand) setTimeout(() => { if (G && !G.ended && G.hand) showCards(true); }, 700);
+}
+function goEndless() {
+  if (!G || !G.ended || G.endless || G.lives <= 0) return;
+  G.ended = false; G.state = 'build'; G.endless = true; G.endlessFrom = G.wave; G.endlessBossFrom = G.bossKills; G.paused = false;
+  showScreen(null); refreshHud(true); Sound.play('sting');
+  banner('THE ENDLESS VIGIL', 'The dead never stop. Every wave is bigger. How long can you hold?', 3.2);
+  G.hand = drawCards().map(c => c.id); saveRun();
+  setTimeout(() => { if (G && !G.ended && G.hand) showCards(true); }, 1400);
+}
 function endRun(win) {
   if (G.ended) return;
-  G.ended = true; G.state = 'over';
+  G.ended = true; G.state = 'over'; clearRun();
+  save.kills = (save.kills || 0) + (G.kills - (G.killsBanked || 0)); G.killsBanked = G.kills;
+  $('#eEndless').classList.toggle('hidden', !win || G.endless);
+  if (G.endless) { endEndless(); return; }
   const wavesSurvived = win ? G.wave : G.wave - 1;
   const souls = Math.round((Math.max(0, wavesSurvived) * CONFIG.souls.perWave + G.bossKills * CONFIG.souls.perBoss + (win ? CONFIG.souls.win : 0)) * G.diff.souls);
   save.souls += souls; save.best = Math.max(save.best, wavesSurvived);
@@ -2245,17 +2484,46 @@ function endRun(win) {
     const rows = [['Difficulty', G.diff.name], ['Waves survived', `${Math.max(0, wavesSurvived)} / 20`], ['Enemies slain', G.kills], ['Bosses slain', G.bossKills], ['Gold earned', G.goldEarned], ['Boons taken', G.cards.length], ['Souls earned', `<span class="soul">+${souls}</span>`]];
     if (win && G.diffKey === 'normal' && save.wins.normal === 1) rows.push(['Unlocked', '<span class="red">NIGHTMARE</span>']);
     if (win && G.diffKey === 'nightmare' && save.wins.nightmare === 1) rows.push(['Unlocked', '<span class="red">DAMNED</span>']);
+    if (win && G.diffKey === 'damned' && save.wins.damned === 1) rows.push(['Unlocked', '<span class="red">ABYSSAL</span>']);
+    if (G.elites) rows.splice(4, 0, ['Elites faced', G.elites]);
+    if (win) rows.push(['Endless', '<span class="soul">keep going for more souls</span>']);
     $('#endStats').innerHTML = rows.map(([a, b]) => `<span class="dim">${a}</span><span>${b}</span>`).join('');
     showScreen('#scrEnd');
   }, win ? 1800 : 1200);
 }
+function endEndless() {
+  const reached = Math.max(G.endlessFrom, G.wave - 1), extra = reached - G.endlessFrom;
+  const souls = Math.round((extra * CONFIG.souls.perWave * 1.5 + (G.bossKills - G.endlessBossFrom) * CONFIG.souls.perBoss) * G.diff.souls);
+  const prev = save.bestEndless[G.diffKey] || 0, record = reached > prev;
+  save.souls += souls; if (record) save.bestEndless[G.diffKey] = reached; writeSave();
+  Sound.setBoss(false); Sound.play('defeat');
+  setTimeout(() => {
+    $('#endTitle').textContent = 'THE ENDLESS NIGHT WINS'; $('#endTitle').style.color = '#9fe0c8';
+    $('#endText').textContent = record ? 'A new record. The graveyard will remember this vigil.' : 'Even the bravest watch must end.';
+    const rows = [['Difficulty', G.diff.name], ['Waves survived', `${reached}${record ? ' <span class="gold">NEW BEST</span>' : ` <span class="dim">(best ${prev})</span>`}`], ['Endless waves', extra],
+      ['Enemies slain', G.kills], ['Elites faced', G.elites], ['Bosses slain', G.bossKills], ['Souls earned', `<span class="soul">+${souls}</span>`]];
+    $('#endStats').innerHTML = rows.map(([a, b]) => `<span class="dim">${a}</span><span>${b}</span>`).join('');
+    showScreen('#scrEnd');
+  }, 1200);
+}
 function diffUnlocked(k) { const n = CONFIG.difficulties[k].needs; return !n || (save.wins[n] || 0) > 0; }
+let confirmNew = false;
 function renderTitle() {
   $('#tSouls').textContent = save.souls ? `(${save.souls} souls)` : '';
+  const r = loadRun(); $('#mCont').classList.toggle('hidden', !r);
+  if (r) $('#mCont').textContent = `CONTINUE — ${CONFIG.difficulties[r.diffKey].name}, WAVE ${r.wave + 1}${r.endless ? ' (ENDLESS)' : ''}`;
+  $('#mPlay').textContent = confirmNew ? 'START OVER? YOUR SAVED RUN WILL BE LOST' : r ? 'NEW VIGIL' : 'BEGIN THE VIGIL';
   $('#diffs').innerHTML = Object.entries(CONFIG.difficulties).map(([k, d]) => `<button data-d="${k}" class="${k === selectedDiff ? 'sel' : ''}" ${diffUnlocked(k) ? '' : 'disabled title="Win on the previous difficulty to unlock"'}>${diffUnlocked(k) ? d.name : '🔒 ' + d.name}</button>`).join('');
 }
 $('#diffs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; selectedDiff = b.dataset.d; Sound.init(); Sound.play('click'); renderTitle(); });
-$('#mPlay').onclick = () => { Sound.init(); startRun(selectedDiff); };
+$('#mPlay').onclick = () => {
+  Sound.init();
+  if (loadRun() && !confirmNew) { confirmNew = true; renderTitle(); clearTimeout(renderTitle.t); renderTitle.t = setTimeout(() => { confirmNew = false; renderTitle(); }, 3500); return; }
+  confirmNew = false; startRun(selectedDiff);
+};
+$('#mCont').onclick = () => { Sound.init(); const r = loadRun(); if (r) continueRun(r); else renderTitle(); };
+$('#pSave').onclick = () => { saveRun(); G.paused = false; toTitle(); };
+$('#eEndless').onclick = goEndless;
 $('#mSettings').onclick = () => { Sound.init(); openSettings('#scrTitle'); };
 $('#mCrypt').onclick = () => { Sound.init(); openCrypt('#scrTitle'); };
 $('#pResume').onclick = () => togglePause(false);
@@ -2295,6 +2563,8 @@ function renderCrypt() {
   for (const [k, d] of Object.entries(CONFIG.difficulties)) if (d.needs) {
     rows.push(`<div class="item"><div><b>${d.name}</b> difficulty<p>HP x${d.hp}, ${d.lives} lives, souls x${d.souls}. Unlocked by winning on ${CONFIG.difficulties[d.needs].name}.</p></div>${diffUnlocked(k) ? '<span class="red">OPEN</span>' : '<span class="dim">SEALED</span>'}</div>`);
   }
+  const bestE = Object.entries(save.bestEndless || {}).filter(([, v]) => v).map(([k, v]) => `${CONFIG.difficulties[k].name} ${v}`).join(' · ');
+  rows.push(`<div class="item"><div><b>Records</b><p>Runs ${save.runs} · best wave ${save.best} · ${save.kills || 0} undead slain${bestE ? ' · Endless best: ' + bestE : ''}</p></div></div>`);
   $('#cryptList').innerHTML = rows.join('');
 }
 $('#cryptList').addEventListener('click', ev => {
@@ -2337,6 +2607,7 @@ function step(dt) {
   G.time += dt;
   if (G.slowmoT > 0) { G.slowmoT -= dt / G.slowmo; if (G.slowmoT <= 0) G.slowmo = 1; }
   if (G.demo) demoStep(dt); else updateWave(dt);
+  updateAuras();
   for (let i = G.enemies.length - 1; i >= 0; i--) { const e = G.enemies[i]; if (e) updateEnemy(e, dt); }
   for (const t of G.towers) updateTower(t, dt);
   updateSoldiers(dt);
@@ -2394,7 +2665,7 @@ makeIcons();
 $('#bMute').textContent = save.settings.muted ? '×' : '♪';
 toTitle();
 window.GW_BOOTED = true;
-window.GW = { info: () => (instUpdate(), renderer.setRenderTarget(rt), renderer.render(scene, camera), renderer.setRenderTarget(null), { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, progs: renderer.info.programs.length }), get G() { return G; }, CONFIG, drawCards, pickCard, computeStats, toScreen, showCards, openCrypt, startRun, startWave, buildTower, upgradeTower, plots, step: n => { for (let i = 0; i < n; i++) step(STEP); }, save, showScreen };
+window.GW = { info: () => (instUpdate(), renderer.setRenderTarget(rt), renderer.render(scene, camera), renderer.setRenderTarget(null), { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, progs: renderer.info.programs.length }), get G() { return G; }, CONFIG, drawCards, pickCard, saveRun, loadRun, continueRun, goEndless, waveDef, endRun, spawnEnemy, hurt, computeStats, toScreen, showCards, openCrypt, startRun, startWave, buildTower, upgradeTower, plots, step: n => { for (let i = 0; i < n; i++) step(STEP); }, save, showScreen };
 requestAnimationFrame(frame);
 </script>
 </body>
