@@ -208,6 +208,10 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Site Optimization",
+   "text": "I optimized the site, at the bottom of the page there should be a button to switch to lite mode, this basically just removes some animations for better performance. Also, the few previews for the games are now WEBPs, which are approximately 35x smaller than pngs in size."
+  },
+  {
    "title": "Cursor.exe update",
    "game": "cursor-exe",
    "text": "bugfixes"
