@@ -213,6 +213,11 @@ window.SITE = {
    "text": "Massive Rework! Go check it out!"
   },
   {
+   "title": "Cyber Survivors update",
+   "game": "cyber-survivors",
+   "text": "Massive Rework! Go check it out!"
+  },
+  {
    "title": "Site Optimization",
    "text": "I optimized the site, at the bottom of the page there should be a button to switch to lite mode, this basically just removes some animations for better performance. Also, the few previews for the games are now WEBPs, which are approximately 35x smaller than pngs in size."
   },
