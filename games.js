@@ -128,7 +128,7 @@ window.SITE = {
    "short": "AA",
    "a": "#a24ff0",
    "b": "#e85cc0",
-   "badge": "Updated",
+   "badge": "",
    "desc": "A clicker and idle game.",
    "file": "games/aether-alchemy.html",
    "drive": ""
