@@ -24,7 +24,7 @@ window.SITE = {
    "short": "RW",
    "a": "#ffffff",
    "b": "#6c6c6c",
-   "badge": "New",
+   "badge": "",
    "desc": "Pixel art story game. Give it a shot!",
    "file": "games/rewind.html",
    "drive": ""
