@@ -396,7 +396,7 @@ $("n-list").onclick=async e=>{
 const V="https://www.gstatic.com/firebasejs/10.12.2/";
 let F=null, fdb=null, fauth=null, unsub=[], range=7;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const gname=id=>(site.games.find(g=>g.id===id)||{}).title||id||"Library";
+const gname=id=>id==="secret"?"the secret game":(site.games.find(g=>g.id===id)||{}).title||id||"Library";
 const show=id=>["st-setup","st-signin","st-rules","st-dash"].forEach(x=>$(x).hidden=x!==id);
 const dayKey=d=>d.toISOString().slice(0,10);
 

@@ -73,7 +73,7 @@ body.mobile .tv canvas{-webkit-touch-callout:none}
 </div>
 <a href="../index.html" style="position:fixed;right:12px;top:10px;z-index:10;color:#3a1c3f;font:600 14px Fredoka,system-ui,sans-serif;text-decoration:none;background:#ffffffaa;padding:6px 12px;border-radius:999px">← Tyz's Games</a>
 <script src="../firebase-config.js"></script><script src="../tracker.js"></script>
-<script>try{track("secret",{s:"found"})}catch(e){}document.getElementById('gok').addEventListener('click',()=>{try{track("secret",{s:"play"})}catch(e){}document.getElementById('gate').remove()})</script>
+<script>try{track("secret",{s:"found"});trackGame("secret")}catch(e){}document.getElementById('gok').addEventListener('click',()=>{try{track("secret",{s:"play"})}catch(e){}document.getElementById('gate').remove()})</script>
 <div class="wrap">
 <header><h1>Just a chill guy</h1><div class="hint">Tap him to talk. Grab an eye and drag it out slowly, outwards. Rip both out and see what he does. 10 eyes unlocks the shop.</div></header>
 <div class="tv" id="tv"><div class="count" aria-live="polite"><span class="ce" aria-hidden="true"></span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Eyes ripped out:</span><b id="cnt">0</b></div>
