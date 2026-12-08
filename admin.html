@@ -196,6 +196,7 @@
           <div class="card"><div class="big" id="k-visits">0</div><small>Visits in range</small></div>
           <div class="card"><div class="big" id="k-plays">0</div><small>Plays in range</small></div>
           <div class="card"><div class="big" id="k-time">0</div><small>Total time played</small></div>
+          <div class="card"><div class="big" id="k-secret">0</div><small id="k-secrets">Found the secret game</small></div>
         </div>
         <div class="sgrid">
           <div class="card"><h2>Who's playing what</h2><div class="bars" id="c-live"></div></div>
@@ -486,6 +487,7 @@ function feedText(e){
     case "dice": return `The dice picked ${gname(e.g)}`;
     case "shot": return `Someone looked at ${gname(e.g)} screenshots`;
     case "suggest": return `New suggestion sent (${e.kind||"idea"})`;
+    case "secret": return e.s==="play"?"Someone accepted the warning and played the secret game":"Someone found the secret game";
     default: return e.type;
   }
 }
@@ -505,6 +507,8 @@ async function loadRange(){
   const visits=by("visit"), plays=by("play");
   $("k-visits").textContent=visits.length; $("k-plays").textContent=plays.length;
   $("k-time").textContent=dur(plays.reduce((a,e)=>a+(e.dur||0),0));
+  const sec=by("secret"),found=new Set(sec.filter(e=>e.s!=="play").map(e=>e.u)).size,splayed=new Set(sec.filter(e=>e.s==="play").map(e=>e.u)).size;
+  $("k-secret").textContent=found; $("k-secrets").textContent=`Found the secret game · ${splayed} played it`;
   bars("c-plays",count(plays,e=>gname(e.g)),"No plays yet");
   const tg={}; plays.forEach(e=>{ const k=gname(e.g); (tg[k]=tg[k]||[]).push(e.dur||0); });
   $("c-time").innerHTML='<tr><th>Game</th><th class="n">Avg</th><th class="n">Total</th></tr>'+Object.entries(tg).sort((a,b)=>sum(b[1])-sum(a[1])).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${dur(sum(v)/v.length)}</td><td class="n">${dur(sum(v))}</td></tr>`).join("")||'<tr><td class="muted">No plays yet</td></tr>';
