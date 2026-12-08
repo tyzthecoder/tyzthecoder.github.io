@@ -44,6 +44,15 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:700}
 .item button.buy{background:#ffd23f;color:#2a1430}.item button:disabled{opacity:.45;cursor:not-allowed}.item button.eq{background:#43d1a0;color:#13251d}
 @media(max-width:600px){.item{grid-template-columns:48px minmax(0,1fr)}.item svg{width:48px;height:48px}.item button{grid-column:1/-1}}
 .tv.spoon canvas,.tv.whip canvas,.tv.shave canvas,.tv.gloves canvas,.tv.thumbs canvas,.tv.saw canvas,.tv.claw canvas,.tv.cleaver canvas{cursor:none}
+.mbar{display:flex;gap:8px;align-items:center;margin-top:10px}.mbar[hidden],.mhint[hidden]{display:none}
+.mtools{display:flex;gap:8px;overflow-x:auto;flex:1;padding-bottom:2px}
+.mtools button,.mfs{flex:none;width:56px;height:56px;border-radius:14px;border:2px solid #2a143033;background:#fff;display:grid;place-items:center;padding:4px;cursor:pointer;color:var(--ink);font-size:24px}
+.mtools button svg{width:40px;height:40px}.mtools button[aria-pressed=true]{border-color:#43d1a0;background:#effcf6;box-shadow:0 0 0 3px #43d1a055}
+.mfs{background:#2a1430;color:#fff;border-color:#2a1430}
+.mhint{margin:8px 0 0;font-size:15px;opacity:.85}
+body.mobile{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body.mobile .tv canvas{-webkit-touch-callout:none}
+.tv:fullscreen{border:0;border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}
 .tv canvas{touch-action:none;position:absolute;inset:0;width:100%;height:100%;display:block}
 @media(max-width:600px){.tv{border-width:6px;border-radius:16px;aspect-ratio:3/4}}
 </style>
@@ -73,6 +82,8 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:700}
   </div>
 </div>
 <canvas id="c" aria-label="A chill cartoon guy standing in a park at sunset"></canvas></div>
+<div class="mbar" id="mbar" hidden><div class="mtools" id="mtools"></div><button class="mfs" id="mfs" type="button" aria-label="Fullscreen">⛶</button></div>
+<p class="mhint" id="mhint" hidden></p>
 </div>
 <script>
 {
@@ -111,7 +122,7 @@ function renderShop(){sptsEl.textContent=count;
   itemsEl.innerHTML=TOOLS.map(t=>{const own=owned[t.id],on=tool===t.id;
     const btn=on?'<button class="eq" disabled>Equipped</button>':own?`<button data-eq="${t.id}">Equip</button>`:`<button class="buy" data-buy="${t.id}" ${count<t.price?'disabled':''}>Buy · ${t.price}</button>`;
     return `<div class="item${on?' on':''}">${t.icon}<div><h3>${t.name}</h3><p>${t.desc}</p></div>${btn}</div>`}).join('')}
-function applyTool(){for(const k of['spoon','whip','shave','gloves','thumbs','saw','claw','cleaver'])tv.classList.toggle(k,tool===k)}
+let applyTool=function(){for(const k of['spoon','whip','shave','gloves','thumbs','saw','claw','cleaver'])tv.classList.toggle(k,tool===k)}
 function checkUnlock(){if(!unlocked&&count>=10){unlocked=true;saveShop()}shopBtn.hidden=!unlocked}
 itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.buy){const t=TOOLS.find(t=>t.id===b.dataset.buy);if(count>=t.price){setCount(count-t.price);owned[t.id]=true;tool=t.id;saveShop();applyTool();renderShop();talk(t.id==='spoon'?'...why do you have a spoon':t.id==='whip'?'is that... spiked?':t.id==='shave'?'that\'s for WOOD':t.id==='gloves'?'why are they so BIG':t.id==='thumbs'?'keep your thumbs AWAY':t.id==='saw'?'oh no. oh NO.':t.id==='claw'?'what is that, an ARCADE?':t.id==='cleaver'?'...that is a very big knife':'...',2)}}
@@ -120,6 +131,16 @@ shopBtn.addEventListener('click',()=>{renderShop();shop.hidden=false;document.ge
 document.getElementById('shopx').addEventListener('click',()=>{shop.hidden=true;shopBtn.focus()});
 shop.addEventListener('click',e=>{if(e.target===shop)shop.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!shop.hidden)shop.hidden=true});
+const MOBILE=matchMedia('(pointer:coarse)').matches||(('ontouchstart' in window)&&innerWidth<1000),HR=MOBILE?1.5:1;
+const HINTS={hands:'Drag an eye outwards slowly to rip it out. Let go halfway and it dangles.',spoon:'Hold your finger down and sweep over an eye, then flick hard to yank it out.',thumbs:'Tap near his face.',whip:'Hold and swipe fast across his face. 5 lashes.',shave:'Press on his forehead and drag down.',gloves:'Tap his mouth.',saw:'Hold the blade on his raised arms and neck.',claw:'Tap his head, then drag up.',cleaver:'Press between his legs and drag all the way up.'};
+function renderBar(){if(!MOBILE)return;const own=TOOLS.filter(t=>owned[t.id]);document.getElementById('mbar').hidden=false;
+  document.getElementById('mtools').innerHTML=own.length>1?own.map(t=>`<button type="button" data-tool="${t.id}" aria-label="${t.name}" aria-pressed="${tool===t.id}">${t.icon}</button>`).join(''):'';
+  const h=document.getElementById('mhint');h.hidden=false;h.textContent=HINTS[tool]||''}
+if(MOBILE){document.body.classList.add('mobile');document.querySelector('.hint').textContent='Tap him to talk. '+(unlocked?'':'Rip out 10 eyes to unlock the shop.');
+  document.getElementById('mtools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.tool;saveShop();applyTool();renderBar();renderShop()});
+  const fs=document.getElementById('mfs');if(!tv.requestFullscreen)fs.hidden=true;fs.addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():tv.requestFullscreen().catch(()=>{})}catch(_){}});
+  cv.addEventListener('contextmenu',e=>e.preventDefault())}
+const _applyTool=applyTool;applyTool=function(){_applyTool();renderBar()};
 applyTool();checkUnlock();
 function addEye(){count++;cntEl.textContent=count;checkUnlock();cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');try{localStorage.setItem('chillguy-eyes',count)}catch(_){}}
 function fresh(){for(const sd of[-1,1])E[sd]={st:'in',bx:0,by:0,vx:0,vy:0,rot:0,blood:0,stream:0,held:false,drip:0,loose:false,L:0,counted:false,mode:'hand'};hurt=0;puddle=0;drops=[];splats=[];faceSp=[];bodySp=[];armSp=[];cuts=[];lashes=0;drag=null}
@@ -149,10 +170,10 @@ cv.addEventListener('pointerdown',e=>{
   if(JW||TG||DM)return;
   if(degP>0||Gk){talk(['my face is OFF','not now. no face.','can\'t you see I\'m busy'][Math.random()*3|0],1.4);return}
   for(const sd of[-1,1]){const o=E[sd],q=sock(sd);
-    if(o.st==='in'&&tool==='spoon'){if(!A&&Math.hypot(p.x-q.x,p.y-q.y)<20*S)startScoop(sd);if(Math.hypot(p.x-q.x,p.y-q.y)<20*S)return;continue}
-    if(o.st==='in'&&Math.hypot(p.x-q.x,p.y-q.y)<17*S){o.st='pull';o.bx=q.x;o.by=q.y;o.loose=false;o.mode=tool==='spoon'?'spoon':'hand';drag={sd,mode:o.mode==='spoon'?'scoop':'pull',y0:p.y,ly:0};if(o.mode==='spoon'){look=0;lookTo=0;talk(o.scar?'NOT THE SPOON':'is that a spoon',1.4);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}look=0;lookTo=0;talk(o.scar?'WAIT—':'huh?',1.2);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
-    if(o.st==='dangle'&&Math.hypot(p.x-o.bx,p.y-o.by)<20*S){drag={sd,mode:'dangle'};talk('no no no',1);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
-    if(o.st==='out'&&Math.hypot(p.x-o.bx,p.y-o.by)<18*S){o.held=true;drag={sd,mode:'hold'};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}}
+    if(o.st==='in'&&tool==='spoon'){if(!A&&Math.hypot(p.x-q.x,p.y-q.y)<20*S*HR)startScoop(sd);if(Math.hypot(p.x-q.x,p.y-q.y)<20*S*HR)return;continue}
+    if(o.st==='in'&&Math.hypot(p.x-q.x,p.y-q.y)<17*S*HR){o.st='pull';o.bx=q.x;o.by=q.y;o.loose=false;o.mode=tool==='spoon'?'spoon':'hand';drag={sd,mode:o.mode==='spoon'?'scoop':'pull',y0:p.y,ly:0};if(o.mode==='spoon'){look=0;lookTo=0;talk(o.scar?'NOT THE SPOON':'is that a spoon',1.4);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}look=0;lookTo=0;talk(o.scar?'WAIT—':'huh?',1.2);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
+    if(o.st==='dangle'&&Math.hypot(p.x-o.bx,p.y-o.by)<20*S*HR){drag={sd,mode:'dangle'};talk('no no no',1);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
+    if(o.st==='out'&&Math.hypot(p.x-o.bx,p.y-o.by)<18*S*HR){o.held=true;drag={sd,mode:'hold'};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}}
   if(hurt>.1)talk(sad[Math.random()*sad.length|0]);else talk((dazed?['what was that','who\'s there','I\'m fine I\'m fine I\'m fine','did you hear that','I can\'t blink','everything\'s so LOUD']:lines)[Math.random()*6|0],2.4)});
 cv.addEventListener('pointermove',e=>{ptr=pos(e);over=true});cv.addEventListener('pointerleave',()=>{if(!drag)over=false});cv.addEventListener('pointerenter',()=>over=true);
 const up=()=>{down=false;if(!drag)return;const o=E[drag.sd];
@@ -284,7 +305,7 @@ function update(dt){
     if(T>.7&&T<3.2&&sayT<.2)talk(['mmmph','mmf. mmmMMF','hhhhh'][Math.random()*3|0],.8);
     if(T>=3.2&&!Hh.done){Hh.done=1;cuts=[];faceSp=[];eD={'-1':0,'1':0};eSl={'-1':[],'1':[]};dazed=true;hurt=0}
     if(T>=4.3){Hh=null;hurt=0;plusN=3;setCount(count+3);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;talk('...good as new. I think.',2)}}
-  if(tool==='spoon'&&down&&!A&&!R.on&&!drag&&degP===0&&!Gk&&!JW&&!TG&&!DM&&!Hh)for(const sd of[-1,1]){const o=E[sd],q=sock(sd);if(o.st==='in'&&Math.hypot(ptr.x-q.x,ptr.y-q.y)<20*S){startScoop(sd);break}}
+  if(tool==='spoon'&&down&&!A&&!R.on&&!drag&&degP===0&&!Gk&&!JW&&!TG&&!DM&&!Hh)for(const sd of[-1,1]){const o=E[sd],q=sock(sd);if(o.st==='in'&&Math.hypot(ptr.x-q.x,ptr.y-q.y)<20*S*HR){startScoop(sd);break}}
   if(A&&A.ready){const o=E[A.sd],q=sock(A.sd),sd=A.sd;
     const vx=(ptr.x-A.pp.x)/Math.max(dt,.001),vy=(ptr.y-A.pp.y)/Math.max(dt,.001);A.pp={x:ptr.x,y:ptr.y};A.v={x:A.v.x*.5+vx*.5,y:A.v.y*.5+vy*.5};
     let ox=ptr.x-A.rp.x,oy=ptr.y-A.rp.y;const ol=Math.hypot(ox,oy),cap=12*S;if(ol>cap){ox*=cap/ol;oy*=cap/ol}
