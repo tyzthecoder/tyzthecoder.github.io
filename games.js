@@ -208,6 +208,10 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Secret Game Added.",
+   "text": "The game is accessed secretly due to reasons that are expressed once the game is found.\nHave a look around the website and you may discover it, but beware. Viewer Discretion is advised."
+  },
+  {
    "title": "Soul Overload update",
    "game": "soul-overload",
    "text": "The Drowned Update is out! A new flooded stage, the Drowned Abbey, with a new boss, the Drowned King. Also new: the Soul Mines weapon, a new hero (Silas the Sapper), 2 new relics, and 3 save slots with backup files"
