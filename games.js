@@ -2,6 +2,21 @@
 window.SITE = {
  "games": [
   {
+   "id": "wheelie-legend",
+   "tags": [
+    "Arcade",
+    "Racing"
+   ],
+   "title": "Wheelie Legend",
+   "short": "WL",
+   "a": "#ff5a3c",
+   "b": "#ffd23f",
+   "badge": "New",
+   "desc": "Hold the longest wheelie you can. Stay in the green zone, don't loop out, and upgrade your bike.",
+   "file": "games/wheelie-legend.html",
+   "drive": ""
+  },
+  {
    "id": "cursor-exe",
    "tags": [
     "Incremental"
@@ -207,6 +222,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Wheelie Legend is out",
+   "game": "wheelie-legend",
+   "text": "Brand new game! Pop a wheelie and hold it as long as you can. Earn cash and upgrade your engine, balance, suspension and more."
+  },
   {
    "title": "Secret Game Added.",
    "text": "The game is accessed secretly due to reasons that are expressed once the game is found.\nHave a look around the website and you may discover it, but beware. Viewer Discretion is advised."
