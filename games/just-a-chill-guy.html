@@ -842,7 +842,7 @@ function guy(){
       x.fillStyle='#2a1430';x.beginPath();x.ellipse(cx+pdx+tr,cy+pdy,pr,pr,0,0,7);x.fill();
       x.fillStyle='#fff';x.beginPath();x.arc(cx+pdx+(dz?1:1.8)*s,cy+pdy-(dz?1:1.6)*s,dz?.8*s:1.4*s,0,7);x.fill()
       const lid=Math.max(closed?1:mad?.18:dz?(twitch<0&&sd>0?.3:0):.52,eD[sd]*.45);
-      x.fillStyle='#e8b58e';x.beginPath();x.rect(cx-11*s,cy-11*s,22*s,22*s*lid);x.fill();if(cuts.length||eD[sd]>.1){x.fillStyle='rgba(150,30,50,'+Math.min(.55,eD[sd]*.6+cuts.length*.06)+')';x.fill()}
+      x.save();x.beginPath();x.ellipse(cx,cy,10.4*s,10.4*s,0,0,7);x.clip();x.fillStyle='#e8b58e';x.beginPath();x.rect(cx-11*s,cy-11*s,22*s,22*s*lid);x.fill();if(cuts.length||eD[sd]>.1||o.scar){x.fillStyle='rgba(150,30,50,'+Math.min(.55,eD[sd]*.6+cuts.length*.06+(o.scar?.25:0))+')';x.fill()}x.restore();
       x.strokeStyle='#7a4a3a';x.lineWidth=2.6*s;x.beginPath();x.moveTo(cx-10*s,cy-11*s+22*s*lid);x.lineTo(cx+10*s,cy-11*s+22*s*lid);x.stroke();
       if(eSl[sd].length){x.save();x.beginPath();x.ellipse(cx,cy,10*s,10*s,0,0,7);x.clip();for(const a of eSl[sd]){const dx=Math.cos(a)*12*s,dy=Math.sin(a)*12*s;x.strokeStyle='#3a0208';x.lineWidth=2.6*s;x.beginPath();x.moveTo(cx-dx,cy-dy);x.lineTo(cx+dx,cy+dy);x.stroke();x.strokeStyle='#d02634';x.lineWidth=1.1*s;x.stroke()}x.restore()}
       if(eD[sd]>.15){const e=eD[sd];x.fillStyle='rgba(110,50,110,'+Math.min(.85,e)+')';x.beginPath();x.ellipse(cx,cy-11*s+22*s*lid-2*s,12*s,(2+e*5)*s,0,Math.PI,0);x.fill();
@@ -870,7 +870,7 @@ function guy(){
         x.fillStyle='rgba(168,18,31,'+Math.min(.9,ten*3)+')';x.beginPath();x.ellipse(cx,cy+1*s,8*s,8*s,0,0,7);x.fill()}
       eyeball(o,dist>.5*s?Math.atan2(-(ly-cy),-dx):(sd>0?Math.PI:0),Math.min(.65,ten*.9),ten>.45,o.scar?0:k*.42,1+k*.1,lx,ly,o.scar);
       const lid=o.scar?0:.52*Math.max(0,1-k*1.6),ly0=cy-11*s-k*3*s;
-      if(lid>0){x.fillStyle='#e8b58e';x.beginPath();x.rect(cx-11*s,ly0,22*s,22*s*lid);x.fill();
+      if(lid>0){x.save();x.beginPath();x.ellipse(cx,cy,11*s,11*s,0,0,7);x.clip();x.fillStyle='#e8b58e';x.beginPath();x.rect(cx-11*s,ly0,22*s,22*s*lid);x.fill();x.restore();
         x.strokeStyle='#7a4a3a';x.lineWidth=2.6*s;x.beginPath();x.moveTo(cx-10*s,ly0+22*s*lid);x.quadraticCurveTo(cx,ly0-2*s+22*s*lid,cx+10*s,ly0+22*s*lid);x.stroke()}
       else{x.strokeStyle='#d18a78';x.lineWidth=2*s;x.beginPath();x.moveTo(cx-10*s,cy-12*s);x.quadraticCurveTo(cx,cy-16*s,cx+10*s,cy-12*s);x.stroke()}
     }else{
@@ -883,10 +883,10 @@ function guy(){
       x.fillStyle='#ffb0b588';x.beginPath();x.ellipse(cx-3*s,cy-4*s,3*s,1.4*s,-.4,0,7);x.fill();
       x.strokeStyle='#d18a78';x.lineWidth=2*s;x.beginPath();x.moveTo(cx-10*s,cy-9*s);x.lineTo(cx-6*s,cy-11*s);x.lineTo(cx-2*s,cy-9*s);x.lineTo(cx+3*s,cy-12*s);x.lineTo(cx+9*s,cy-9*s);x.stroke();
       for(const fx of[-4,3]){const sw=Math.sin(t*3+fx)*1.5*s;x.strokeStyle='#a3202c';x.lineWidth=2.2*s;x.lineCap='round';x.beginPath();x.moveTo(cx+fx*s,cy+9*s);x.lineTo(cx+fx*s+sw,cy+15*s);x.stroke()}}
-    if(o.st==='back'&&R.lid>0){const h=R.lid;
+    if(o.st==='back'&&R.lid>0){const h=R.lid;x.save();x.beginPath();x.ellipse(cx,cy,12.4*s,12.4*s,0,0,7);x.clip();
       x.fillStyle='#d9a283';x.beginPath();x.moveTo(cx-12*s,cy-11*s);x.quadraticCurveTo(cx,cy-14*s,cx+12*s,cy-11*s);x.lineTo(cx+11*s,cy-11*s+20*s*h);x.quadraticCurveTo(cx,cy-8*s+22*s*h,cx-11*s,cy-11*s+20*s*h);x.closePath();x.fill();
       x.strokeStyle='#7a4a3a';x.lineWidth=2.2*s;x.beginPath();x.moveTo(cx-11*s,cy-11*s+20*s*h);x.quadraticCurveTo(cx,cy-8*s+22*s*h,cx+11*s,cy-11*s+20*s*h);x.stroke();
-      x.strokeStyle='#a8121f';x.lineWidth=1.4*s;x.beginPath();x.moveTo(cx-6*s,cy-11*s+19*s*h);x.lineTo(cx-5*s,cy-8*s+20*s*h);x.stroke()}
+      x.strokeStyle='#a8121f';x.lineWidth=1.4*s;x.beginPath();x.moveTo(cx-6*s,cy-11*s+19*s*h);x.lineTo(cx-5*s,cy-8*s+20*s*h);x.stroke();x.restore()}
     const st0=(o.st==='out'||o.st==='dangle'||o.st==='back')?o.stream:o.st==='pull'?Math.max(0,o.blood*2-.3)*.5:o.blood*.25,st=Math.max(st0,o.scar?o.stream:0);
     if(st>.02){for(const [ox,w,k] of[[-6,4,.85],[0,5.5,1],[6,3,.7]]){const y0=cy+(o.st==='in'?11:5)*s,L=Math.min(1,st*1.4)*k*(o.st==='in'?18:24)*s,x0=cx+ox*s,wb=Math.sin(ox*1.7)*2*s;
       x.fillStyle='#7a0a15';x.beginPath();x.moveTo(x0-w*.55*s,y0);x.quadraticCurveTo(x0+wb-w*.5*s,y0+L*.5,x0+wb*.5-w*.35*s,y0+L);x.arc(x0+wb*.5,y0+L,w*.35*s,Math.PI,0,true);x.quadraticCurveTo(x0+wb+w*.5*s,y0+L*.5,x0+w*.55*s,y0);x.fill();
