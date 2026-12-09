@@ -181,40 +181,53 @@ function ground(){const Y=gy();x.fillStyle='#3a2a3f';x.fillRect(0,Y,W,H-Y);x.fil
   x.textAlign='start'}
 function wheel(cx,cy,r,spin){x.fillStyle='#16121a';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#4a4450';x.beginPath();x.arc(cx,cy,r*.72,0,7);x.fill();x.fillStyle='#16121a';x.beginPath();x.arc(cx,cy,r*.6,0,7);x.fill();
   x.strokeStyle='#bfc6cc';x.lineWidth=1.6*S;for(let k=0;k<6;k++){const a=spin+k*Math.PI/3;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r*.6,cy+Math.sin(a)*r*.6);x.stroke()}x.fillStyle='#ffd23f';x.beginPath();x.arc(cx,cy,r*.16,0,7);x.fill()}
-function bike(){const Y=gy(),bx=W*.32+(B.wx-cam)*S,r=19*S,wb=64*S,yo=B.bikeR?B.bikeR.y*S:0,spin=B.wx/PX*2.2;
-  x.save();x.translate(bx,Y-r+yo);x.rotate(-B.a);
-  // rear at 0,0 ; front at wb,0
-  wheel(0,0,r,spin);wheel(wb,0,r,spin);
-  x.lineCap='round';x.lineJoin='round';
-  x.strokeStyle='#9aa7b0';x.lineWidth=4*S;x.beginPath();x.moveTo(wb,0);x.lineTo(wb-12*S,-38*S);x.stroke();// fork
-  x.fillStyle='#e8222f';x.beginPath();x.moveTo(2*S,-6*S);x.lineTo(20*S,-30*S);x.lineTo(52*S,-36*S);x.lineTo(54*S,-24*S);x.lineTo(30*S,-8*S);x.closePath();x.fill();// tank/frame
-  x.fillStyle='#ff5a3c';x.beginPath();x.moveTo(40*S,-38*S);x.quadraticCurveTo(58*S,-44*S,66*S,-30*S);x.lineTo(52*S,-28*S);x.closePath();x.fill();// front cowl
-  x.fillStyle='#2a2030';x.beginPath();x.roundRect(4*S,-40*S,30*S,8*S,4*S);x.fill();// seat
-  x.fillStyle='#4a4450';x.beginPath();x.roundRect(14*S,-22*S,20*S,14*S,3*S);x.fill();// engine
-  x.strokeStyle='#8a96a0';x.lineWidth=4*S;x.beginPath();x.moveTo(12*S,-12*S);x.lineTo(-14*S,-18*S);x.stroke();// exhaust
-  x.strokeStyle='#16121a';x.lineWidth=3*S;x.beginPath();x.moveTo(wb-12*S,-38*S);x.lineTo(wb-20*S,-46*S);x.stroke();// bars
-  x.fillStyle='#fff';x.font=`700 ${8*S}px Fredoka,sans-serif`;x.fillText('TYZ',24*S,-27*S);
+function helmet(){// origin = head centre, facing +x
+  x.fillStyle='#ffd23f';x.beginPath();x.moveTo(-13*S,-2*S);x.quadraticCurveTo(-14*S,-15*S,0,-15*S);x.quadraticCurveTo(14*S,-15*S,19*S,-6*S);x.lineTo(27*S,1*S);x.quadraticCurveTo(26*S,9*S,15*S,11*S);x.lineTo(-4*S,12*S);x.quadraticCurveTo(-13*S,10*S,-13*S,-2*S);x.closePath();x.fill();
+  x.fillStyle='#e8222f';x.beginPath();x.moveTo(-12*S,2*S);x.quadraticCurveTo(-6*S,-13*S,10*S,-13*S);x.lineTo(8*S,-9*S);x.quadraticCurveTo(-4*S,-8*S,-9*S,4*S);x.closePath();x.fill();
+  x.fillStyle='#12061f';x.beginPath();x.moveTo(5*S,-7*S);x.quadraticCurveTo(16*S,-8*S,24*S,-1*S);x.lineTo(20*S,2*S);x.quadraticCurveTo(12*S,-1*S,5*S,0);x.closePath();x.fill();
+  x.fillStyle='rgba(120,200,255,.55)';x.beginPath();x.moveTo(9*S,-6*S);x.quadraticCurveTo(15*S,-6*S,19*S,-3*S);x.lineTo(17*S,-2*S);x.quadraticCurveTo(13*S,-4*S,9*S,-4*S);x.fill();
+  x.fillStyle='#12061f';x.beginPath();x.moveTo(-12*S,-6*S);x.lineTo(-20*S,-10*S);x.lineTo(-11*S,-12*S);x.closePath();x.fill();// spoiler
+  x.fillStyle='#2a2030';x.fillRect(16*S,4*S,8*S,2*S)}
+function bike(){const Y=gy(),bx=W*.32+(B.wx-cam)*S,r=19*S,wb=70*S,yo=B.bikeR?B.bikeR.y*S:0,spin=B.wx/PX*2.2;
+  x.save();x.translate(bx,Y-r+yo);x.rotate(-B.a);x.lineCap='round';x.lineJoin='round';
+  wheel(0,0,r,spin);
+  x.strokeStyle='#2a2030';x.lineWidth=6*S;x.beginPath();x.moveTo(0,0);x.lineTo(24*S,-14*S);x.stroke();// swingarm
+  x.strokeStyle='#c9a227';x.lineWidth=5*S;x.beginPath();x.moveTo(wb,0);x.lineTo(wb-14*S,-42*S);x.stroke();// gold forks
+  wheel(wb,0,r,spin);
+  x.fillStyle='#b9c3cb';x.beginPath();x.moveTo(6*S,-16*S);x.lineTo(-16*S,-30*S);x.lineTo(-13*S,-35*S);x.lineTo(10*S,-22*S);x.closePath();x.fill();x.fillStyle='#2a2030';x.beginPath();x.ellipse(-15*S,-32.5*S,2*S,3*S,-.6,0,7);x.fill();// exhaust
+  x.fillStyle='#e8222f';x.beginPath();x.moveTo(-18*S,-50*S);x.lineTo(6*S,-42*S);x.lineTo(14*S,-32*S);x.lineTo(2*S,-30*S);x.closePath();x.fill();// tail
+  x.fillStyle='#fff';x.beginPath();x.moveTo(-16*S,-48*S);x.lineTo(4*S,-41*S);x.lineTo(6*S,-38*S);x.lineTo(-6*S,-41*S);x.closePath();x.fill();
+  x.fillStyle='#2a2030';x.beginPath();x.moveTo(4*S,-42*S);x.lineTo(26*S,-40*S);x.lineTo(26*S,-36*S);x.lineTo(8*S,-37*S);x.closePath();x.fill();// seat
+  // main fairing
+  x.fillStyle='#e8222f';x.beginPath();x.moveTo(14*S,-34*S);x.lineTo(26*S,-40*S);x.lineTo(42*S,-46*S);x.lineTo(58*S,-54*S);x.lineTo(80*S,-40*S);x.lineTo(76*S,-34*S);x.lineTo(62*S,-30*S);x.lineTo(56*S,-12*S);x.lineTo(30*S,-6*S);x.lineTo(18*S,-14*S);x.closePath();x.fill();
+  x.fillStyle='#fff';x.beginPath();x.moveTo(30*S,-8*S);x.lineTo(54*S,-14*S);x.lineTo(60*S,-28*S);x.lineTo(46*S,-24*S);x.closePath();x.fill();
+  x.fillStyle='#12061f';x.beginPath();x.moveTo(44*S,-46*S);x.lineTo(58*S,-54*S);x.lineTo(66*S,-49*S);x.lineTo(52*S,-44*S);x.closePath();x.fill();// screen
+  x.fillStyle='rgba(140,210,255,.45)';x.beginPath();x.moveTo(48*S,-47*S);x.lineTo(58*S,-52*S);x.lineTo(61*S,-50*S);x.closePath();x.fill();
+  x.fillStyle='#fff8c4';x.beginPath();x.moveTo(74*S,-40*S);x.lineTo(80*S,-40*S);x.lineTo(77*S,-36*S);x.closePath();x.fill();// headlight
+  x.fillStyle='#fff';x.beginPath();x.ellipse(40*S,-24*S,8*S,7*S,0,0,7);x.fill();x.fillStyle='#12061f';x.font=`700 ${10*S}px Fredoka,sans-serif`;x.textAlign='center';x.fillText('21',40*S,-20.5*S);x.textAlign='start';
+  x.fillStyle='#2a2030';x.fillRect(28*S,-4*S,26*S,3*S);// belly
+  x.fillStyle='#e8222f';x.beginPath();x.arc(wb,0,r*1.05,-Math.PI*.95,-Math.PI*.45);x.lineTo(wb,0);x.closePath();x.globalAlpha=1;x.fill();// front mudguard
+  x.fillStyle='#16121a';x.beginPath();x.arc(wb,0,r*.62,0,7);x.fill();x.strokeStyle='#bfc6cc';x.lineWidth=1.6*S;for(let k=0;k<6;k++){const a=spin+k*Math.PI/3;x.beginPath();x.moveTo(wb,0);x.lineTo(wb+Math.cos(a)*r*.6,Math.sin(a)*r*.6);x.stroke()}x.fillStyle='#ffd23f';x.beginPath();x.arc(wb,0,r*.16,0,7);x.fill();
   if(!B.crashed)rider();
   x.restore();
-  if(B.crashed&&B.rider)ragdoll();}
-function rider(){const l=B.lean;
-  const rr=l+B.a*.72;x.save();x.translate(18*S,-40*S);x.rotate(rr);
-  // legs
-  x.strokeStyle='#2d3a6b';x.lineWidth=9*S;x.beginPath();x.moveTo(0,0);x.lineTo(16*S,8*S);x.lineTo(14*S,26*S);x.stroke();
-  x.fillStyle='#fff';x.beginPath();x.ellipse(17*S,28*S,7*S,4*S,0,0,7);x.fill();
-  // torso
-  x.fillStyle='#43d1a0';x.beginPath();x.roundRect(-9*S,-36*S,20*S,38*S,9*S);x.fill();
-  // arm to bars
-  const cr=Math.cos(-rr),sr=Math.sin(-rr),bxr=26*S,byr=-6*S,hx=bxr*cr-byr*sr-12*S,hy=bxr*sr+byr*cr-2*S;x.strokeStyle='#2fae83';x.lineWidth=7*S;x.beginPath();x.moveTo(2*S,-28*S);x.quadraticCurveTo(18*S,-24*S,hx+12*S,hy+2*S);x.stroke();
-  // head
-  x.translate(2*S,-50*S);x.fillStyle='#f2c29b';x.beginPath();x.arc(0,0,13*S,0,7);x.fill();
-  x.fillStyle='#ffd23f';x.beginPath();x.arc(0,-2*S,14*S,Math.PI*1.05,Math.PI*2.05);x.fill();x.fillStyle='#ff7a1a';x.fillRect(-14*S,-3*S,28*S,4*S);
-  x.fillStyle='#12061f';x.beginPath();x.roundRect(4*S,-1*S,10*S,6*S,2*S);x.fill();// visor
-  x.strokeStyle='#7a3a2a';x.lineWidth=1.6*S;x.beginPath();x.arc(8*S,8*S,3*S,0,Math.PI*(B.a>GREEN[0]?1:.0001));x.stroke();
+  if(B.crashed&&B.rider)ragdoll()}
+function rider(){const l=B.lean,rr=l*.6+B.a*.55;
+  x.save();x.translate(14*S,-42*S);x.rotate(rr);
+  // leg tucked
+  x.strokeStyle='#12061f';x.lineWidth=10*S;x.beginPath();x.moveTo(0,0);x.lineTo(18*S,10*S);x.lineTo(6*S,22*S);x.stroke();
+  x.fillStyle='#2a2030';x.beginPath();x.ellipse(9*S,24*S,7*S,3.6*S,-.3,0,7);x.fill();
+  // torso leaning forward (leathers)
+  x.save();x.rotate(.85);x.fillStyle='#fff';x.beginPath();x.roundRect(-8*S,-38*S,18*S,40*S,9*S);x.fill();x.fillStyle='#e8222f';x.fillRect(-8*S,-24*S,18*S,8*S);x.fillStyle='#12061f';x.beginPath();x.roundRect(-8*S,-38*S,6*S,40*S,3*S);x.fill();x.restore();
+  // arm to clip-on bar (bike frame point 60,-44 relative to bike; rider origin 14,-42)
+  const cr=Math.cos(-rr),sr=Math.sin(-rr),qx=44*S,qy=-4*S,hx=qx*cr-qy*sr,hy=qx*sr+qy*cr;
+  const sx=Math.cos(.85)*0-Math.sin(.85)*-30*S,sy=Math.sin(.85)*0+Math.cos(.85)*-30*S;
+  x.strokeStyle='#fff';x.lineWidth=7*S;x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo((sx+hx)/2,(sy+hy)/2+8*S,hx,hy);x.stroke();x.fillStyle='#12061f';x.beginPath();x.arc(hx,hy,4*S,0,7);x.fill();
+  // head + long racing helmet
+  x.translate(sx+6*S,sy-8*S);helmet();
   x.restore()}
 function ragdoll(){const r=B.rider,bx=W*.32+(r.x-cam)*S,Y=gy()+r.y*S;x.save();x.translate(bx,Y);x.rotate(r.rot);
-  x.fillStyle='#43d1a0';x.beginPath();x.roundRect(-9*S,-20*S,20*S,36*S,9*S);x.fill();x.strokeStyle='#2d3a6b';x.lineWidth=9*S;x.lineCap='round';x.beginPath();x.moveTo(0,14*S);x.lineTo(-12*S,30*S);x.moveTo(4*S,14*S);x.lineTo(14*S,28*S);x.stroke();
-  x.fillStyle='#f2c29b';x.beginPath();x.arc(2*S,-34*S,13*S,0,7);x.fill();x.fillStyle='#ffd23f';x.beginPath();x.arc(2*S,-36*S,14*S,Math.PI*1.05,Math.PI*2.05);x.fill();x.restore()}
+  x.fillStyle='#fff';x.beginPath();x.roundRect(-9*S,-20*S,20*S,36*S,9*S);x.fill();x.fillStyle='#e8222f';x.fillRect(-9*S,-8*S,20*S,8*S);x.strokeStyle='#12061f';x.lineWidth=10*S;x.lineCap='round';x.beginPath();x.moveTo(0,14*S);x.lineTo(-12*S,30*S);x.moveTo(4*S,14*S);x.lineTo(14*S,28*S);x.stroke();
+  x.translate(2*S,-32*S);helmet();x.restore()}
 function meter(){if(st!=='ride'&&!(st==='done'&&B.end))return;const cx=W-80*S,cy=120*S,R=56*S;
   x.save();x.translate(cx,cy);x.lineCap='butt';x.lineWidth=12*S;
   x.strokeStyle='#12061fcc';x.beginPath();x.arc(0,0,R,Math.PI,Math.PI*2);x.stroke();
