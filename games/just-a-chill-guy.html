@@ -34,6 +34,10 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:700}
 .shopbtn:focus-visible,.shop button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .shop{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#1a0a1ecc;padding:14px;cursor:default}
 .panel{width:min(520px,100%);max-height:100%;overflow:auto;background:#fff3e6;color:#2a1430;border-radius:20px;padding:18px;box-shadow:0 10px 0 #2a1430}
+.tabs{display:flex;gap:4px;background:#2a143014;border-radius:999px;padding:4px}
+.tab{min-height:44px;padding:6px 16px;border:0;border-radius:999px;background:transparent;color:#2a1430;font:700 22px/1 Fredoka,system-ui,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:#2a1430;color:#fff}
+.lv{display:flex;gap:4px;margin-top:6px}.lv i{width:16px;height:8px;border-radius:4px;background:#2a143022}.lv i.on{background:#43d1a0}
 .shead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-18px 0 12px;padding:18px 0 10px;position:sticky;top:-18px;z-index:2;background:#fff3e6;border-bottom:2px solid #2a143014}.shead h2{margin:0;font-size:30px;line-height:1}.pts{font-size:15px;flex:1}
 .x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#2a143014;font-size:18px;cursor:pointer;color:#2a1430}
 .items{display:grid;gap:10px}
@@ -80,7 +84,7 @@ body.mobile .tv canvas{-webkit-touch-callout:none}
 <button class="shopbtn" id="shopbtn" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z" fill="#ffd23f" stroke="#2a1430" stroke-width="2" stroke-linejoin="round"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="#2a1430" stroke-width="2" stroke-linecap="round"/></svg>Shop</button>
 <div class="shop" id="shop" hidden role="dialog" aria-label="Shop">
   <div class="panel">
-    <div class="shead"><h2>Shop</h2><span class="pts">You have <b id="spts">0</b> points</span><button class="x" id="shopx" aria-label="Close shop">✕</button></div>
+    <div class="shead"><div class="tabs" role="tablist"><button type="button" class="tab" role="tab" data-tab="tools" aria-selected="true">Shop</button><button type="button" class="tab" role="tab" data-tab="upg" aria-selected="false">Upgrades</button></div><span class="pts">You have <b id="spts">0</b> points</span><button class="x" id="shopx" aria-label="Close shop">✕</button></div>
     <div class="items" id="items"></div>
   </div>
 </div>
@@ -100,8 +104,8 @@ let dart={x:0,y:0,tx:0,ty:0,t:0},twitch=0,dazed=false,closedT=0,say='',sayT=0,bl
 let drops=[],splats=[],faceSp=[],bodySp=[],armSp=[];
 const E={};const R={on:false,t:0,wait:0,lid:1,st:{}};let count=0;try{count=+localStorage.getItem('chillguy-eyes')||0}catch(_){}
 const cntEl=document.getElementById('cnt'),cntBox=cntEl.parentElement;cntEl.textContent=count;
-let runs=[],TG=null,DM=null,sawScar=false,splitScar=false,toolsBloody={},JW=null,lostTeeth=[],jawScar=false,glovesBloody=0,plusN=3,degP=0,Gk=null,gaps=[],eD={'-1':0,'1':0},eSl={'-1':[],'1':[]},Hh=null,cuts=[],lashes=0,whipCd=0,flinch=0,whipBloody=0,WP=[],healT=0,plusT=0,A=null,down=false,tool='hands',owned={hands:true},unlocked=false,over=false,spoonBloody=0;
-try{const sv=JSON.parse(localStorage.getItem('chillguy-shop')||'{}');owned=Object.assign({hands:true},sv.owned||{});tool=owned[sv.tool]?sv.tool:'hands';unlocked=!!sv.unlocked}catch(_){}
+let runs=[],TG=null,DM=null,sawScar=false,splitScar=false,toolsBloody={},JW=null,lostTeeth=[],jawScar=false,glovesBloody=0,plusN=3,degP=0,Gk=null,gaps=[],eD={'-1':0,'1':0},eSl={'-1':[],'1':[]},Hh=null,cuts=[],lashes=0,whipCd=0,flinch=0,whipBloody=0,WP=[],healT=0,plusT=0,shopTab='tools',upg={speed:0,sharp:0,pay:0,luck:0,bank:0},bankT=0,luckT=0,A=null,down=false,tool='hands',owned={hands:true},unlocked=false,over=false,spoonBloody=0;
+try{const sv=JSON.parse(localStorage.getItem('chillguy-shop')||'{}');owned=Object.assign({hands:true},sv.owned||{});tool=owned[sv.tool]?sv.tool:'hands';unlocked=!!sv.unlocked;upg=Object.assign(upg,sv.upg||{})}catch(_){}
 const shopBtn=document.getElementById('shopbtn'),shop=document.getElementById('shop'),itemsEl=document.getElementById('items'),sptsEl=document.getElementById('spts');
 const WHIP_ICON='<svg viewBox="0 0 64 64"><rect x="40" y="36" width="8" height="24" rx="3" transform="rotate(-30 44 48)" fill="#6b3e22" stroke="#2e1a0e" stroke-width="2"/><path d="M42 38C30 28 40 16 26 10S8 18 6 28" fill="none" stroke="#3b2416" stroke-width="4" stroke-linecap="round"/><g fill="#d7dde2" stroke="#4e5a62" stroke-width="1"><path d="M36 26l5-3-1 6z"/><path d="M30 18l4-5 1 6z"/><path d="M20 10l3-5 2 5z"/><path d="M11 17l-5-2 4-3z"/><path d="M7 25l-5 1 3-5z"/></g></svg>';
 const GLOVE_ICON='<svg viewBox="0 0 64 64"><g fill="#ffd23f" stroke="#8a6a00" stroke-width="2" stroke-linejoin="round"><rect x="18" y="2" width="28" height="14" rx="5"/><rect x="20" y="12" width="5" height="14" rx="2.5"/><rect x="26" y="12" width="5" height="16" rx="2.5"/><rect x="32" y="12" width="5" height="16" rx="2.5"/><rect x="38" y="12" width="5" height="14" rx="2.5"/><rect x="18" y="48" width="28" height="14" rx="5"/><rect x="20" y="38" width="5" height="14" rx="2.5"/><rect x="26" y="36" width="5" height="16" rx="2.5"/><rect x="32" y="36" width="5" height="16" rx="2.5"/><rect x="38" y="38" width="5" height="14" rx="2.5"/></g></svg>';
@@ -119,15 +123,31 @@ const TOOLS=[{id:'hands',name:'Bare hands',price:0,desc:'Grab an eye, give it a 
  {id:'saw',name:'Chainsaw',price:400,desc:'Hold the mouse and saw through his shoulders and neck. Arms and head off, then he snaps back together for +40.',icon:SAW_ICON},
  {id:'claw',name:'Spine claw',price:700,desc:'Click his head to grab it, then drag up. Rips his head out with the spine attached. He puts it back for +80.',icon:CLAW_ICON},
  {id:'cleaver',name:'Butcher cleaver',price:1000,desc:'Press between his legs and drag all the way up. Splits him in half. He zips back together for +150.',icon:CLEAVER_ICON}];
-function saveShop(){try{localStorage.setItem('chillguy-shop',JSON.stringify({owned,tool,unlocked}))}catch(_){}}
+function saveShop(){try{localStorage.setItem('chillguy-shop',JSON.stringify({owned,tool,unlocked,upg}))}catch(_){}}
 function setCount(n){count=n;cntEl.textContent=count;try{localStorage.setItem('chillguy-eyes',count)}catch(_){}}
+const UI=(p)=>`<svg viewBox="0 0 64 64">${p}</svg>`;
+const UPG=[
+ {id:'speed',name:'Faster recovery',desc:'He fixes himself quicker after every kill. +25% recovery speed per level.',base:30,icon:UI('<circle cx="32" cy="34" r="24" fill="#fff" stroke="#2a1430" stroke-width="4"/><path d="M32 34V18M32 34l10 8" stroke="#e8222f" stroke-width="5" stroke-linecap="round"/><path d="M26 6h12" stroke="#2a1430" stroke-width="5" stroke-linecap="round"/>')},
+ {id:'sharp',name:'Sharper tools',desc:'Pulling, cutting, sawing and scooping all go faster. +25% per level.',base:40,icon:UI('<path d="M10 54L46 18l8-8 0 12-36 36z" fill="#d7dde2" stroke="#3e4a52" stroke-width="3"/><path d="M10 54l8 4" stroke="#6b3e22" stroke-width="6" stroke-linecap="round"/><path d="M40 22l6 6" stroke="#fff" stroke-width="2"/>')},
+ {id:'pay',name:'Bigger payouts',desc:'Every eye and every fix-up pays more. +50% points per level.',base:50,icon:UI('<circle cx="32" cy="32" r="24" fill="#ffd23f" stroke="#8a6a00" stroke-width="4"/><circle cx="32" cy="32" r="10" fill="#2a1430"/><circle cx="35" cy="29" r="3" fill="#fff"/>')},
+ {id:'luck',name:'Lucky hits',desc:'Chance for any payout to be doubled. +6% chance per level.',base:75,icon:UI('<rect x="10" y="10" width="44" height="44" rx="10" fill="#fff" stroke="#2a1430" stroke-width="4"/><g fill="#e8222f"><circle cx="22" cy="22" r="5"/><circle cx="42" cy="42" r="5"/><circle cx="32" cy="32" r="5"/></g>')},
+ {id:'bank',name:'Blood bank',desc:'Earn points on your own, every 10 seconds, even while you watch. +1 per level.',base:100,icon:UI('<path d="M32 6C22 22 14 32 14 42a18 18 0 0 0 36 0c0-10-8-20-18-36z" fill="#c81e2b" stroke="#5e0a12" stroke-width="3"/><path d="M24 42a8 8 0 0 0 8 8" stroke="#ffb0b8" stroke-width="3" fill="none" stroke-linecap="round"/>')}];
+const MAXL=5,upCost=u=>Math.round(u.base*Math.pow(2.5,upg[u.id]));
+const AS=()=>1+.25*upg.speed,KS=()=>1+.25*upg.sharp;
+function gain(n){let g=Math.max(1,Math.round(n*(1+.5*upg.pay)));if(Math.random()<.06*upg.luck){g*=2;luckT=1.2}return g}
 function renderShop(){sptsEl.textContent=count;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===shopTab));
+  if(shopTab==='upg'){itemsEl.innerHTML=UPG.map(u=>{const l=upg[u.id],max=l>=MAXL,c=upCost(u);
+    const btn=max?'<button class="eq" disabled>Maxed</button>':`<button class="buy" data-up="${u.id}" ${count<c?'disabled':''}>Buy · ${c}</button>`;
+    return `<div class="item${max?' on':''}">${u.icon}<div><h3>${u.name}</h3><p>${u.desc}</p><div class="lv" aria-label="Level ${l} of ${MAXL}">${[...Array(MAXL)].map((_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div></div>${btn}</div>`}).join('');return}
   itemsEl.innerHTML=TOOLS.map(t=>{const own=owned[t.id],on=tool===t.id;
     const btn=on?'<button class="eq" disabled>Equipped</button>':own?`<button data-eq="${t.id}">Equip</button>`:`<button class="buy" data-buy="${t.id}" ${count<t.price?'disabled':''}>Buy · ${t.price}</button>`;
     return `<div class="item${on?' on':''}">${t.icon}<div><h3>${t.name}</h3><p>${t.desc}</p></div>${btn}</div>`}).join('')}
 let applyTool=function(){for(const k of['spoon','whip','shave','gloves','thumbs','saw','claw','cleaver'])tv.classList.toggle(k,tool===k)}
 function checkUnlock(){if(!unlocked&&count>=10){unlocked=true;saveShop()}shopBtn.hidden=!unlocked}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;shopTab=b.dataset.tab;renderShop()});
 itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.up){const u=UPG.find(u=>u.id===b.dataset.up),c=upCost(u);if(count>=c&&upg[u.id]<MAXL){setCount(count-c);upg[u.id]++;saveShop();renderShop();talk(['...that sounds bad for me','what did you just buy','oh no. upgrades.'][Math.random()*3|0],1.8)}return}
   if(b.dataset.buy){const t=TOOLS.find(t=>t.id===b.dataset.buy);if(count>=t.price){setCount(count-t.price);owned[t.id]=true;tool=t.id;saveShop();applyTool();renderShop();talk(t.id==='spoon'?'...why do you have a spoon':t.id==='whip'?'is that... spiked?':t.id==='shave'?'that\'s for WOOD':t.id==='gloves'?'why are they so BIG':t.id==='thumbs'?'keep your thumbs AWAY':t.id==='saw'?'oh no. oh NO.':t.id==='claw'?'what is that, an ARCADE?':t.id==='cleaver'?'...that is a very big knife':'...',2)}}
   if(b.dataset.eq){tool=b.dataset.eq;saveShop();applyTool();renderShop()}});
 shopBtn.addEventListener('click',()=>{renderShop();shop.hidden=false;document.getElementById('shopx').focus()});
@@ -145,7 +165,7 @@ if(MOBILE){document.body.classList.add('mobile');document.querySelector('.hint')
   cv.addEventListener('contextmenu',e=>e.preventDefault())}
 const _applyTool=applyTool;applyTool=function(){_applyTool();renderBar()};
 applyTool();checkUnlock();
-function addEye(){count++;cntEl.textContent=count;checkUnlock();cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');try{localStorage.setItem('chillguy-eyes',count)}catch(_){}}
+function addEye(){const g=gain(1);count+=g;if(g>1||luckT>0){plusT=1.2;plusN=g}cntEl.textContent=count;checkUnlock();cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');try{localStorage.setItem('chillguy-eyes',count)}catch(_){}}
 function fresh(){for(const sd of[-1,1])E[sd]={st:'in',bx:0,by:0,vx:0,vy:0,rot:0,blood:0,stream:0,held:false,drip:0,loose:false,L:0,counted:false,mode:'hand'};hurt=0;puddle=0;drops=[];splats=[];faceSp=[];bodySp=[];armSp=[];cuts=[];lashes=0;drag=null}
 fresh();
 function talk(m,d=2.2){say=m;sayT=d}
@@ -197,7 +217,7 @@ function dangly(px,py,n,len,seed,col){for(let i=0;i<n;i++){const L=(len*(.6+((se
     x.lineCap='round';x.strokeStyle=i%3===0?'#efe6d2':i%3===1?'#8e1824':'#e07a85';x.lineWidth=(i%3===0?1.4:2.2)*S;x.beginPath();x.moveTo(px+dx,py);x.quadraticCurveTo(px+dx+sw*.4,py+L*.55,px+dx+sw,py+L);x.stroke();
     if(i%3===1){x.fillStyle='#8e0f1b';x.beginPath();x.arc(px+dx+sw,py+L+1*S,1.6*S,0,7);x.fill()}}}
 function busy(){return !!(R.on||Hh||Gk||JW||A||TG||DM||degP>0||drag)}
-function reward(n,m){setCount(count+n);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;plusN=n;talk(m,2)}
+function reward(n,m){n=gain(n);setCount(count+n);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;plusN=n;talk(m,2)}
 function startScoop(sd){const o=E[sd];o.st='pull';o.mode='spoon';o.loose=true;o.aTen=0;const q=sock(sd);o.bx=q.x;o.by=q.y;look=0;lookTo=0;
   A={sd,t:0,D:o.scar?1.05:1.5,from:{x:ptr.x,y:ptr.y},sp:{x:ptr.x,y:ptr.y,a:.75},said:0};talk(o.scar?'NOT THE SPOON':'is that a spoon',1.1)}
 function letGo(o,sd){const q=sock(sd),ten=pullTen(o,sd);
@@ -222,6 +242,7 @@ function whipHit(p,vx,vy){whipCd=.32;lashes++;flinch=.5;closedT=.25;whipBloody=1
   if(lashes>=5){Hh={t:-.6,done:0};lashes=0}}
 function update(dt){
   for(const r of runs)if(r.L<r.max)r.L=Math.min(r.max,r.L+r.sp*dt);
+  if(upg.bank){bankT+=dt;if(bankT>=10){bankT=0;setCount(count+upg.bank);plusT=1.1;plusN=upg.bank;if(!shop.hidden)renderShop()}}if(luckT>0)luckT-=dt;
   shake=0;if(flinch>0){flinch-=dt;shake=2.2*S*flinch/.45}if(whipCd>0)whipCd-=dt;if(plusT>0)plusT-=dt;
   for(const c of cuts){c.d=Math.min(1,c.d+dt*.6);if(c.d>.35&&Math.random()<dt*3)drops.push({x:HX+(c.x+(Math.random()-.5)*12)*S,y:HY+30*S,vx:(Math.random()-.5)*6*S,vy:30*S,r:(1.2+Math.random()*1.6)*S})}
   for(const sd of[-1,1])if(eD[sd]>.3&&Math.random()<dt*eD[sd]*2)drops.push({x:HX+(sd*14-sd*7)*S,y:HY+30*S,vx:0,vy:30*S,r:1.3*S});
@@ -231,7 +252,7 @@ function update(dt){
     for(let k=0;k<6;k++)for(let i=1;i<N;i++){const a=WP[i-1],b=WP[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-seg)/d;if(i===1){b.x-=dx*f;b.y-=dy*f}else{a.x+=dx*f*.5;a.y+=dy*f*.5;b.x-=dx*f*.5;b.y-=dy*f*.5}}
     if(down&&whipCd<=0&&!Hh&&!R.on&&!Gk&&!JW&&!TG&&!DM)for(let i=N-5;i<N;i++){const q=WP[i],sp=Math.hypot(q.x-q.px,q.y-q.py)/Math.max(dt,.001);
       if(sp>420*S&&((q.x-HX)/(36*S))**2+((q.y-HY)/(34*S))**2<1){whipHit(q,q.x-q.px,q.y-q.py);break}}}
-  if(drag&&drag.mode==='shave'){const np=Math.min(1,Math.max(degP,drag.base+(ptr.y-drag.y0)/(46*S)));
+  if(drag&&drag.mode==='shave'){const np=Math.min(1,Math.max(degP,drag.base+(ptr.y-drag.y0)*KS()/(46*S)));
     if(np>degP){const yC=HY+(-8+np*44)*S;for(let i=0;i<3;i++)drops.push({x:HX+(Math.random()-.5)*50*S,y:yC,vx:(Math.random()-.5)*60*S,vy:-Math.random()*60*S,r:(1.2+Math.random()*1.8)*S});
       if(Math.floor(np*6)>Math.floor(degP*6)){spray(HX,yC,10,110);talk(['NOT MY FACE','AAAAAA','IT\'S PEELING','I CAN FEEL AIR ON MY FACE','STOP STOP STOP'][Math.random()*5|0],1)}
       degP=np}
@@ -239,16 +260,16 @@ function update(dt){
     if(degP>=1){drag=null;Gk={t:-1.6,gp:0};talk('...my face is on my shirt',1.6)}}
   if(degP>0&&!Gk&&Math.random()<dt*4)drops.push({x:HX+(Math.random()-.5)*30*S,y:HY+((-8+degP*44)+degP*44*(degP>=1?1.35:1))*S,vx:0,vy:20*S,r:(1.2+Math.random()*1.5)*S});
   if(sawPose()&&!(DM&&DM.st!=='cut'&&DM.kind==='saw')&&sayT<.05&&Math.random()<dt*1.5&&!(DM&&Object.keys(DM.parts).length))talk(['NO NO NO','NO','please not the saw','PUT IT DOWN','I\'ll do anything'][Math.random()*5|0],1.2);
-  if(TG){TG.t+=dt;const T=TG.t;hurt=1;
+  if(TG){TG.t+=dt*KS();const T=TG.t;hurt=1;
     if(T>.35&&T<1)shake=(T-.35)*3*S;
     if(T>.5&&T<1&&Math.random()<.5)for(const sd of[-1,1]){const q=sock(sd);drops.push({x:q.x,y:q.y+8*S,vx:sd*20*S,vy:0,r:(1.2+Math.random()*1.4)*S})}
     if(T>.55&&!TG.s){TG.s=1;talk('NNNGGGHHH',1)}
     if(T>=1&&!TG.pop){TG.pop=1;toolsBloody.thumbs=1;for(const sd of[-1,1]){const o=E[sd],q0=sock(sd);o.bx=q0.x;o.by=q0.y;o.mode='hand';o.loose=true;rip(o,sd);o.held=false;o.vx=sd*(70+Math.random()*50)*S;o.vy=-(40+Math.random()*60)*S;o.rot=Math.random()*3}talk('MY EYES. BOTH OF THEM.',1.6)}
     if(T>=1.45)TG=null}
-  if(DM){DM.t+=dt;const D=DM,T=D.t;hurt=1;
+  if(DM){DM.t+=dt*AS();const D=DM,T=D.t;hurt=1;
     if(D.kind==='saw'){const zones=sawZones();
       if(D.st==='cut'){if(tool!=='saw'&&!Object.keys(D.parts).length){DM=null}
-        else{if(down&&tool==='saw')for(const k in zones){if(D.parts[k])continue;const z=zones[k];const by0=ptr.y-6*S,by1=ptr.y+34*S,cy0=Math.max(by0,Math.min(by1,z.y));if(Math.hypot(ptr.x-z.x,cy0-z.y)<20*S){D.prog[k]+=dt/.5;shake=2.8*S;toolsBloody.saw=1;
+        else{if(down&&tool==='saw')for(const k in zones){if(D.parts[k])continue;const z=zones[k];const by0=ptr.y-6*S,by1=ptr.y+34*S,cy0=Math.max(by0,Math.min(by1,z.y));if(Math.hypot(ptr.x-z.x,cy0-z.y)<20*S){D.prog[k]+=dt*KS()/.5;shake=2.8*S;toolsBloody.saw=1;
             for(let i=0;i<5;i++)drops.push({x:z.x+(Math.random()-.5)*6*S,y:z.y,vx:(Math.random()-.5)*380*S,vy:-(80+Math.random()*300)*S,r:(1.2+Math.random()*2.2)*S});
             if(Math.random()<.35)drops.push({x:z.x,y:z.y,vx:(Math.random()-.5)*300*S,vy:-(100+Math.random()*200)*S,r:(1.4+Math.random()*1.6)*S,c:1});
             if(Math.random()<.2)drops.push({x:z.x,y:z.y,vx:(Math.random()-.5)*260*S,vy:-(80+Math.random()*160)*S,r:1*S,c:2});
@@ -270,7 +291,7 @@ function update(dt){
     else if(D.kind==='claw'){const headTop=G.y+G.hy-36*S;
       if(D.st==='grab'){if(T>=.7){D.st='lift';D.t=0;D.y0=ptr.y;D.base=0;talk('put me DOWN',1)}}
       else if(D.st==='lift'){if(tool!=='claw'&&D.lift===0){DM=null}else{
-        if(down&&tool==='claw')D.lift=Math.min(1,Math.max(D.lift,D.base+(D.y0-ptr.y)/(110*S)));
+        if(down&&tool==='claw')D.lift=Math.min(1,Math.max(D.lift,D.base+(D.y0-ptr.y)*KS()/(110*S)));
         D.hy=-D.lift*50*S;D.sp=D.lift*50*S;shake=D.lift*2.4*S;if(D.lift>0){for(let i=0;i<2;i++)drops.push({x:G.x+(Math.random()-.5)*8*S,y:G.y+G.top+D.hy+Math.random()*D.sp,vx:(Math.random()-.5)*160*S,vy:-(40+Math.random()*120)*S,r:(1.4+Math.random()*1.8)*S});if(Math.random()<.25)addRun((Math.random()-.5)*20,Math.random()*4,30+Math.random()*50,3+Math.random()*3);if(Math.random()<.1)bodySp.push({x:(Math.random()-.5)*40,y:Math.random()*20,r:1.5+Math.random()*3})}if(D.lift>0&&Math.random()<D.lift*.8)drops.push({x:G.x+(Math.random()-.5)*10*S,y:G.y+G.top,vx:(Math.random()-.5)*50*S,vy:-60*S,r:(1.3+Math.random()*1.6)*S});
         if(D.lift>.2&&sayT<.2)talk(['MY SPINE','I CAN FEEL IT LEAVING','HHHHHK','NOT THE SPINE'][Math.random()*4|0],.9);
         if(D.lift>=1){D.st='free';D.t=0;spray(G.x,G.y+G.top,80,260);puddle=Math.min(1,puddle+.15);for(let i=0;i<8;i++)addRun((Math.random()-.5)*24,Math.random()*6,50+Math.random()*50,3+Math.random()*3);talk('...',1)}}}
@@ -282,7 +303,7 @@ function update(dt){
         if(T>=1.4&&!D.sq){D.sq=1;D.hy=0;D.sp=0;spray(G.x,G.y+G.top,20,120)}
         if(T>=1.7){DM=null;sawScar=true;hurt=0;dazed=true;reward(80,'...click.')}}}
     else if(D.kind==='split'){const crotch=G.y-60*S,range=crotch-(G.y+G.hy-34*S);
-      if(D.st==='cut'){if(tool!=='cleaver'){DM=null}else{if(down)D.P=Math.min(1,Math.max(D.P,D.base+(D.y0-ptr.y)/range));
+      if(D.st==='cut'){if(tool!=='cleaver'){DM=null}else{if(down)D.P=Math.min(1,Math.max(D.P,D.base+(D.y0-ptr.y)*KS()/range));
         if(D.P>0){shake=2*S;toolsBloody.cleaver=1;const cy0=crotch-D.P*range;if(down&&Math.random()<.5)addRun((Math.random()<.5?-1:1)*(1+Math.random()*7),(cy0-(G.y+G.top))/S+Math.random()*4,30+Math.random()*60,2.5+Math.random()*3);
           for(let i=0;i<3;i++)drops.push({x:G.x+(Math.random()-.5)*8*S,y:cy0,vx:(Math.random()-.5)*300*S,vy:-(60+Math.random()*260)*S,r:(1.4+Math.random()*2.2)*S,c:Math.random()<.15?1:0});if(Math.random()<.12)bodySp.push({x:(Math.random()-.5)*50,y:Math.random()*60,r:1.5+Math.random()*3.5});if(Math.random()<.7)drops.push({x:G.x+(Math.random()-.5)*6*S,y:crotch-D.P*range,vx:(Math.random()-.5)*160*S,vy:-(40+Math.random()*150)*S,r:(1.3+Math.random()*1.8)*S});
           if(sayT<.2)talk(['AAAAAAA','IT\'S GOING UP','STOP STOP','NOOOOO'][Math.random()*4|0],.8)}
@@ -294,7 +315,7 @@ function update(dt){
         if(done){D.st='lie';D.t=0}}
       else if(D.st==='lie'){puddle=Math.min(1,puddle+dt*.12);if(Math.random()<dt*20)drops.push({x:G.x+(Math.random()<.5?-1:1)*(60+Math.random()*60)*S,y:G.y-6*S,vx:0,vy:0,r:1.6*S});if(T>=.7){D.st='rise';D.t=0;talk('nope. back together.',1)}}
       else if(D.st==='rise'){const u=Math.min(1,T/.5),k=u<1?1-ease(u):0,wob=T>.5?Math.sin((T-.5)*40)*Math.max(0,1-(T-.5)/.25)*.05:0;D.th={'-1':1.5*k+wob,'1':1.5*k-wob};if(T>=.75){DM=null;splitScar=true;for(let i=0;i<14;i++)addRun((Math.random()-.5)*14,Math.random()*30,40+Math.random()*50,3+Math.random()*3);hurt=0;dazed=true;spray(G.x,G.y+G.hy,20,100);reward(150,'...I felt that.')}}}}
-  if(JW){JW.t+=dt;const T=JW.t;hurt=1;
+  if(JW){JW.t+=dt*AS();const T=JW.t;hurt=1;
     if(JW.st==='pry'){if(T>.3){JW.open=ease(Math.min(1,(T-.3)/.8));shake=(1+JW.open*2.2)*S;if(Math.random()<JW.open*.6)drops.push({x:HX+(Math.random()-.5)*16*S,y:HY+(24+JW.open*16)*S,vx:(Math.random()-.5)*40*S,vy:0,r:(1.2+Math.random()*1.5)*S});
         if(JW.said<1&&T>.5){JW.said=1;talk('GGHHK— AAGH',1)}}
       if(T>=1.1){JW.st='off';JW.t=0;JW.th=.25;JW.w=4;glovesBloody=1;spray(HX,HY+30*S,60,230);
@@ -308,12 +329,12 @@ function update(dt){
       if(T>=.78&&!JW.s2){JW.s2=1;JW.open=0;JW.jig=1;shake=3*S;spray(HX,HY+34*S,8,90);jawScar=true}
       if(JW.jig)JW.jig=Math.max(0,JW.jig-dt*2.2);
       if(T>=1.45){JW=null;hurt=0;dazed=true;setCount(count+20);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;plusN=20;talk('...where was I.',2)}}}
-  if(Gk){Gk.t+=dt;const T=Gk.t;hurt=1;
+  if(Gk){Gk.t+=dt*AS();const T=Gk.t;hurt=1;
     if(T>.6&&T<1.8){degP=1-ease((T-.6)/1.2);if(sayT<.2)talk('hhhrrgh',.6)}
     if(T>=1.8&&!Gk.gp){Gk.gp=1;degP=0;gaps=Array.from({length:9},()=>({x:(Math.random()-.5)*52,y:-4+Math.random()*34,r:1.2+Math.random()*2.2,a:Math.random()*3}));gaps.seam=1;spray(HX,HY+10*S,12,80)}
     if(T>1.9&&T<2.8){shake=Math.abs(Math.sin(T*18))*1.6*S;if(sayT<.2)talk('press. press. PRESS.',.7)}
     if(T>=3.4){Gk=null;hurt=0;dazed=true;setCount(count+8);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;plusN=8;talk('...it\'s on. mostly.',2.2)}}
-  if(Hh){Hh.t+=dt;const T=Hh.t;if(T<3.2)hurt=Math.max(hurt,.5);else if(T<3.25)hurt=0;
+  if(Hh){Hh.t+=dt*AS();const T=Hh.t;if(T<3.2)hurt=Math.max(hurt,.5);else if(T<3.25)hurt=0;
     if(T>.7&&T<3.2&&sayT<.2)talk(['mmmph','mmf. mmmMMF','hhhhh'][Math.random()*3|0],.8);
     if(T>=3.2&&!Hh.done){Hh.done=1;cuts=[];faceSp=[];eD={'-1':0,'1':0};eSl={'-1':[],'1':[]};dazed=true;hurt=0}
     if(T>=4.3){Hh=null;hurt=0;plusN=3;setCount(count+3);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;talk('...good as new. I think.',2)}}
@@ -329,7 +350,7 @@ function update(dt){
     else if(Math.hypot(A.v.x,A.v.y)>650*S&&Math.hypot(ptr.x-A.rp.x,ptr.y-A.rp.y)>20*S){
       o.aTen=null;rip(o,sd);o.held=false;o.vx=Math.max(-700*S,Math.min(700*S,A.v.x*.4));o.vy=Math.max(-700*S,Math.min(500*S,A.v.y*.4))-90*S;spoonBloody=1;
       A.ready=false;A.t=A.D*.92;A.sp={x:ptr.x,y:ptr.y,a:A.sp.a}}}
-  else if(A){A.t+=dt;const o=E[A.sd],q=sock(A.sd),sd=A.sd,u=A.t/A.D,Lr=(a,b,v)=>a+(b-a)*v,base=sd>0?.5:Math.PI-.5;
+  else if(A){A.t+=dt*KS();const o=E[A.sd],q=sock(A.sd),sd=A.sd,u=A.t/A.D,Lr=(a,b,v)=>a+(b-a)*v,base=sd>0?.5:Math.PI-.5;
     const side={x:q.x+sd*17*S,y:q.y+5*S},behind={x:q.x+sd*5*S,y:q.y+6*S};
     if(u<.25){const v=ease(u/.25);A.sp={x:Lr(A.from.x,side.x,v),y:Lr(A.from.y,side.y,v),a:Lr(.75,base,v)};o.aTen=0;o.bx=q.x;o.by=q.y}
     else if(u<.55){const v=ease((u-.25)/.3);A.sp={x:Lr(side.x,behind.x,v),y:Lr(side.y,behind.y,v),a:base};o.aTen=.14*v;o.bx=q.x+sd*3*S*v;o.by=q.y-1*S*v;shake=v*1.6*S;hurt=Math.max(hurt,.3);o.blood=Math.max(o.blood,.2);
@@ -341,8 +362,8 @@ function update(dt){
     else{if(o.st==='pull'){o.aTen=null;rip(o,sd);o.held=false;o.vx=sd*90*S;o.vy=-170*S;spoonBloody=1}
       const v=ease((u-.92)/.08);A.sp={x:Lr(A.sp.x,ptr.x,v),y:Lr(A.sp.y,ptr.y,v),a:Lr(A.sp.a,.75,v)}}
     if(u>=1){A=null}}
-  if(!R.on){if(E[-1].st==='out'&&E[1].st==='out'&&!E[-1].held&&!E[1].held&&!drag&&!A&&!Hh&&!Gk&&!JW&&!TG&&!DM&&degP===0){R.wait+=dt;if(R.wait>1.6){R.on=true;R.t=0;R.lid=1;R.said=0;for(const sd of[-1,1]){const o=E[sd];R.st[sd]={x:o.bx-G.x,y:o.by-G.y};o.st='back'}talk('...',1.2)}}else R.wait=0}
-  else{R.t+=dt;const T=R.t;hurt=1;
+  if(!R.on){if(E[-1].st==='out'&&E[1].st==='out'&&!E[-1].held&&!E[1].held&&!drag&&!A&&!Hh&&!Gk&&!JW&&!TG&&!DM&&degP===0){R.wait+=dt*AS();if(R.wait>1.6){R.on=true;R.t=0;R.lid=1;R.said=0;for(const sd of[-1,1]){const o=E[sd];R.st[sd]={x:o.bx-G.x,y:o.by-G.y};o.st='back'}talk('...',1.2)}}else R.wait=0}
+  else{R.t+=dt*AS();const T=R.t;hurt=1;
     const sayAt=(tt,m,d)=>{if(T>=tt&&R.said<tt){R.said=tt;talk(m,d)}};
     sayAt(1.3,'come back...',1.4);sayAt(3.5,'ngh—',.9);sayAt(4.3,'hold on. lid.',1.1);sayAt(5.1,'NGHHH',.9);sayAt(6.1,'...',1);sayAt(7.2,'ok. I\'m chill.',2.2);
     if(T>3.5&&T<3.9)shake=2*S;if(T>5.0&&T<5.75)shake=2.6*S;
@@ -368,11 +389,11 @@ function update(dt){
       if(ten>=1)rip(o,sd)}}
   if(drag&&drag.mode==='pull'){const o=E[drag.sd],q=sock(drag.sd),sd=drag.sd,out=(ptr.x-q.x)*sd;
     if(!o.loose){ // needs a proper tug before it gives
-      const tug=o.scar?9*S:18*S;if(out<tug){o.bx=q.x+sd*Math.max(0,out)*.07;o.by=q.y;shake=out>4*S?out/tug*1.6*S:0;hurt=Math.max(hurt,out>5*S?.1:0);if(out>tug*.45&&sayT<.2)talk(o.scar?'no no NOT AGAIN':'hey—',o.scar?1.2:.8)}
+      const tug=(o.scar?9*S:18*S)/KS();if(out<tug){o.bx=q.x+sd*Math.max(0,out)*.07;o.by=q.y;shake=out>4*S?out/tug*1.6*S:0;hurt=Math.max(hurt,out>5*S?.1:0);if(out>tug*.45&&sayT<.2)talk(o.scar?'no no NOT AGAIN':'hey—',o.scar?1.2:.8)}
       else{o.loose=true;o.bx=q.x+sd*5*S;hurt=Math.max(hurt,.2);talk(o.scar?'PLEASE':'!!',.8);if(o.scar){spray(q.x,q.y,10,80)}}}
     if(o.loose){
     const tx=sd>0?Math.max(q.x,ptr.x):Math.min(q.x,ptr.x),lim=Math.max(0,(o.bx-q.x)*sd)*.15,ty=q.y+Math.max(-lim,Math.min(lim,(ptr.y-q.y)*.3));
-    const dx=tx-o.bx,dy=ty-o.by,dd=Math.hypot(dx,dy),step=Math.min(dd,Math.max((o.scar?120:95)*S,dd*7)*dt);
+    const dx=tx-o.bx,dy=ty-o.by,dd=Math.hypot(dx,dy),step=Math.min(dd,Math.max((o.scar?120:95)*S*KS(),dd*7)*dt);
     if(dd>0){o.bx+=dx/dd*step;o.by+=dy/dd*step}
     {const ten=Math.max(0,(o.bx-q.x)*sd)/(70*S);o.blood=Math.max(o.blood,ten*.5);hurt=Math.max(hurt,ten);shake=ten*2.2*S;
       if(ten>.5&&sayT<.3)talk((o.scar?['NOT AGAIN','it\'s still loose','I JUST put that back','AAAA']:['stop','STOP','bro.','nonono'])[Math.random()*4|0],.9);
@@ -960,7 +981,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;
   blink-=dt;if(blink<-.14)blink=2+Math.random()*3;
   lookT-=dt;if(lookT<0){lookT=2.5+Math.random()*3;lookTo=[-1,0,0,1][Math.random()*4|0]}
   look+=(lookTo-look)*Math.min(1,dt*4);if(sayT>0)sayT-=dt;
-  if(W>0){update(dt);bg();blood();renderGuy();scars();const hs=(drag&&drag.mode==='hold'&&tool==='spoon');if(hs)drawSpoon();nerves();blood2();if(!hs)drawSpoon();drawWhip();drawShave();drawGloves();drawTools2();drawSay();if(plusT>0){x.globalAlpha=Math.min(1,plusT);x.font=`700 ${22*S}px Fredoka,sans-serif`;x.lineWidth=5*S;x.strokeStyle='#2a1430';x.fillStyle='#ffd23f';const yy=60*S/1.4-(1.4-plusT)*20*S;x.strokeText('+'+plusN,90,yy);x.fillText('+'+plusN,90,yy);x.globalAlpha=1}}requestAnimationFrame(loop)}
+  if(W>0){update(dt);bg();blood();renderGuy();scars();const hs=(drag&&drag.mode==='hold'&&tool==='spoon');if(hs)drawSpoon();nerves();blood2();if(!hs)drawSpoon();drawWhip();drawShave();drawGloves();drawTools2();drawSay();if(plusT>0){x.globalAlpha=Math.min(1,plusT);x.font=`700 ${22*S}px Fredoka,sans-serif`;x.lineWidth=5*S;x.strokeStyle='#2a1430';x.fillStyle='#ffd23f';const yy=60*S/1.4-(1.4-plusT)*20*S;x.strokeText('+'+plusN,90,yy);x.fillText('+'+plusN,90,yy);if(luckT>0){x.font=`700 ${15*S}px Fredoka,sans-serif`;x.fillStyle='#ff4a57';x.strokeText('LUCKY x2!',150,yy);x.fillText('LUCKY x2!',150,yy)}x.globalAlpha=1}}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }
 </script>
