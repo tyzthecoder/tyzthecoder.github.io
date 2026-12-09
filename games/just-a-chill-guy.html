@@ -48,7 +48,7 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:700}
 .item button{min-height:44px;padding:6px 16px;border:0;border-radius:999px;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer;background:#2a1430;color:#fff;white-space:nowrap}
 .item button.buy{background:#ffd23f;color:#2a1430}.item button:disabled{opacity:.45;cursor:not-allowed}.item button.eq{background:#43d1a0;color:#13251d}
 @media(max-width:600px){.item{grid-template-columns:48px minmax(0,1fr)}.item svg{width:48px;height:48px}.item button{grid-column:1/-1}}
-.tv.choke canvas,.tv.nails canvas,.tv.press canvas,.tv.spoon canvas,.tv.whip canvas,.tv.shave canvas,.tv.gloves canvas,.tv.thumbs canvas,.tv.saw canvas,.tv.claw canvas,.tv.cleaver canvas{cursor:none}
+.tv.pan canvas,.tv.bat canvas,.tv.hammer canvas,.tv.choke canvas,.tv.nails canvas,.tv.press canvas,.tv.spoon canvas,.tv.whip canvas,.tv.shave canvas,.tv.gloves canvas,.tv.thumbs canvas,.tv.saw canvas,.tv.claw canvas,.tv.cleaver canvas{cursor:none}
 .mbar{display:flex;gap:8px;align-items:center;margin-top:10px}.mbar[hidden],.mhint[hidden]{display:none}
 .mtools{display:flex;gap:8px;overflow-x:auto;flex:1;padding-bottom:2px}
 .mtools button,.mfs{flex:none;width:56px;height:56px;border-radius:14px;border:2px solid #2a143033;background:#fff;display:grid;place-items:center;padding:4px;cursor:pointer;color:var(--ink);font-size:24px}
@@ -106,7 +106,7 @@ let drops=[],splats=[],faceSp=[],bodySp=[],armSp=[];
 const E={};const R={on:false,t:0,wait:0,lid:1,st:{}};let count=0;try{count=+localStorage.getItem('chillguy-eyes')||0}catch(_){}
 const cntEl=document.getElementById('cnt'),cntBox=cntEl.parentElement;cntEl.textContent=count;
 let runs=[],TG=null,DM=null,sawScar=false,splitScar=false,toolsBloody={},JW=null,lostTeeth=[],jawScar=false,glovesBloody=0,plusN=3,degP=0,Gk=null,gaps=[],eD={'-1':0,'1':0},eSl={'-1':[],'1':[]},Hh=null,cuts=[],lashes=0,whipCd=0,flinch=0,whipBloody=0,WP=[],healT=0,plusT=0,shopTab='tools',upg={speed:0,sharp:0,pay:0,luck:0,bank:0},bankT=0,luckT=0,A=null,down=false,tool='hands',owned={hands:true},unlocked=false,over=false,spoonBloody=0;
-let who='chill',jerkUnlocked=false,CH=null,NG=null,PR=null,nails=[],gunKick=0,HC=['#43d1a0','#2fae83','#38c093'];
+let HN=5,HRW=3,swingT=0,who='chill',jerkUnlocked=false,CH=null,NG=null,PR=null,nails=[],gunKick=0,HC=['#43d1a0','#2fae83','#38c093'];
 const freshUpg=()=>({speed:0,sharp:0,pay:0,luck:0,bank:0});
 let PG={chill:null,jerk:{owned:{choke:true},tool:'choke',upg:freshUpg()}};
 function setHC(){HC=who==='jerk'?['#5b3fd1','#4630a8','#5238bf']:['#43d1a0','#2fae83','#38c093']}
@@ -144,6 +144,9 @@ const UPG=[
 const TOOLSJ=[
  {id:'choke',name:'Choke',price:0,desc:'Hold the mouse on his neck and squeeze. Hold on until his eyes pop. +2 each time.',icon:'<svg viewBox="0 0 64 64"><g fill="#f2c29b" stroke="#c98f6a" stroke-width="2"><rect x="6" y="20" width="20" height="26" rx="8"/><rect x="38" y="20" width="20" height="26" rx="8"/></g><path d="M22 30h20M22 36h20" stroke="#c98f6a" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="12" r="6" fill="#7a2a6a"/></svg>'},
  {id:'nails',name:'Nail gun',price:30,desc:'Click to fire nails into his face and body. 8 nails and he yanks them all out. +6 each time.',icon:'<svg viewBox="0 0 64 64"><path d="M14 20h34l6 8-6 8H30v18H18V36h-4z" fill="#ffd23f" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/><rect x="4" y="26" width="12" height="4" fill="#9aa7b0"/><circle cx="40" cy="28" r="3" fill="#2a1430"/></svg>'},
+ {id:'pan',name:'Frying pan',price:120,desc:'Click his face to smack it. 5 hits and he patches himself up. +12 each time.',icon:'<svg viewBox="0 0 64 64"><circle cx="26" cy="28" r="20" fill="#2e363c" stroke="#1a1a22" stroke-width="3"/><circle cx="22" cy="24" r="6" fill="#4e5a62"/><rect x="42" y="38" width="20" height="8" rx="4" transform="rotate(40 44 40)" fill="#6b3e22"/></svg>'},
+ {id:'bat',name:'Nail bat',price:350,desc:'A bat with nails through it. 4 hits and he patches up. +40 each time.',icon:'<svg viewBox="0 0 64 64"><path d="M8 56L46 10q8-4 10 4L14 60z" fill="#c8915a" stroke="#6b3e22" stroke-width="3"/><g stroke="#9aa7b0" stroke-width="3"><path d="M40 14l-6-4M46 20l6 4M36 22l-6-3M44 28l6 3"/></g></svg>'},
+ {id:'hammer',name:'Sledgehammer',price:700,desc:'Massive. 3 hits caves his face in, then he patches up. +90 each time.',icon:'<svg viewBox="0 0 64 64"><rect x="8" y="8" width="32" height="18" rx="3" fill="#4e5a62" stroke="#1a1a22" stroke-width="3"/><rect x="21" y="24" width="7" height="36" rx="3" fill="#b07840" stroke="#5a3418" stroke-width="2"/></svg>'},
  {id:'press',name:'Hydraulic press',price:1200,desc:'Drag the press down onto his head and squash it until it bursts. +225 each time.',icon:'<svg viewBox="0 0 64 64"><rect x="28" y="0" width="8" height="22" fill="#9aa7b0" stroke="#3e4a52" stroke-width="2"/><rect x="8" y="22" width="48" height="12" fill="#4e5a62" stroke="#2a1430" stroke-width="2"/><path d="M10 34l6-0 -4 6zM22 34h6l-4 6zM34 34h6l-4 6zM46 34h6l-4 6z" fill="#ffd23f"/><ellipse cx="32" cy="54" rx="18" ry="6" fill="#c81e2b"/></svg>'}];
 const TL=()=>who==='jerk'?TOOLSJ:TOOLS;
 const TAUNT=['you\'re so bad at this','imagine being you','yawn','my little cousin hits harder','cringe','L','get a job','is that it?','boring','lol','why are you like this','nobody likes you btw','touch grass','skill issue','ratio'];
@@ -166,7 +169,7 @@ function renderShop(){sptsEl.textContent=count;
   itemsEl.innerHTML=TL().map(t=>{const own=owned[t.id],on=tool===t.id;
     const btn=on?'<button class="eq" disabled>Equipped</button>':own?`<button data-eq="${t.id}">Equip</button>`:`<button class="buy" data-buy="${t.id}" ${count<t.price?'disabled':''}>Buy · ${t.price}</button>`;
     return `<div class="item${on?' on':''}">${t.icon}<div><h3>${t.name}</h3><p>${t.desc}</p></div>${btn}</div>`}).join('')}
-let applyTool=function(){for(const k of['spoon','whip','shave','gloves','thumbs','saw','claw','cleaver','choke','nails','press'])tv.classList.toggle(k,tool===k)}
+let applyTool=function(){for(const k of['spoon','whip','shave','gloves','thumbs','saw','claw','cleaver','choke','nails','press','pan','bat','hammer'])tv.classList.toggle(k,tool===k)}
 function checkUnlock(){if(!unlocked&&count>=10){unlocked=true;saveShop()}shopBtn.hidden=!unlocked}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;shopTab=b.dataset.tab;renderShop()});
 itemsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -180,7 +183,7 @@ document.getElementById('shopx').addEventListener('click',()=>{shop.hidden=true;
 shop.addEventListener('click',e=>{if(e.target===shop)shop.hidden=true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!shop.hidden)shop.hidden=true});
 const MOBILE=matchMedia('(pointer:coarse)').matches||(('ontouchstart' in window)&&innerWidth<1000),HR=MOBILE?1.5:1;
-const HINTS={choke:'Hold your finger on his neck until his eyes pop.',nails:'Tap his face or body to fire a nail.',press:'Press above his head and drag down.',hands:'Drag an eye outwards slowly to rip it out. Let go halfway and it dangles.',spoon:'Hold your finger down and sweep over an eye, then flick hard to yank it out.',thumbs:'Tap near his face.',whip:'Hold and swipe fast across his face. 5 lashes.',shave:'Press on his forehead and drag down.',gloves:'Tap his mouth.',saw:'Hold the blade on his raised arms and neck.',claw:'Tap his head, then drag up.',cleaver:'Press between his legs and drag all the way up.'};
+const HINTS={pan:'Tap his face to smack it.',bat:'Tap his face to hit it.',hammer:'Tap his face to smash it.',choke:'Hold your finger on his neck until his eyes pop.',nails:'Tap his face or body to fire a nail.',press:'Press above his head and drag down.',hands:'Drag an eye outwards slowly to rip it out. Let go halfway and it dangles.',spoon:'Hold your finger down and sweep over an eye, then flick hard to yank it out.',thumbs:'Tap near his face.',whip:'Hold and swipe fast across his face. 5 lashes.',shave:'Press on his forehead and drag down.',gloves:'Tap his mouth.',saw:'Hold the blade on his raised arms and neck.',claw:'Tap his head, then drag up.',cleaver:'Press between his legs and drag all the way up.'};
 function renderBar(){if(!MOBILE)return;const own=TL().filter(t=>owned[t.id]);document.getElementById('mbar').hidden=false;
   document.getElementById('mtools').innerHTML=own.length>1?own.map(t=>`<button type="button" data-tool="${t.id}" aria-label="${t.name}" aria-pressed="${tool===t.id}">${t.icon}</button>`).join(''):'';
   const h=document.getElementById('mhint');h.hidden=false;h.textContent=HINTS[tool]||''}
@@ -201,6 +204,11 @@ cv.addEventListener('pointerdown',e=>{
   const p=pos(e);ptr=p;down=true;
   if(tool==='spoon'){try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()}
   if(tool==='whip'){try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return}
+  if(['pan','bat','hammer'].includes(tool)){e.preventDefault();const lx=(p.x-HX)/S,ly=(p.y-HY)/S,ok=!busy()&&E[-1].st==='in'&&E[1].st==='in';swingT=1;
+    if(ok&&(lx/38)**2+(ly/36)**2<1){const P={pan:[5,12,1],bat:[4,40,1.6],hammer:[3,90,2.4]}[tool];HN=P[0];HRW=P[1];const last=lashes+1>=HN;whipHit(p,tool==='hammer'?0:(Math.random()<.5?-1:1),1);if(!last)Hh=null;
+      for(let i=0;i<Math.round(8*P[2]);i++)drops.push({x:p.x,y:p.y,vx:(Math.random()-.5)*360*S,vy:-(60+Math.random()*260)*S,r:(1.4+Math.random()*2)*S,c:Math.random()<.25?(tool==='pan'?2:1):0});spray(p.x,p.y,Math.round(14*P[2]),160*P[2]);toolsBloody[tool]=1;flinch=.5+P[2]*.15;
+      talk(tool==='pan'?'*CLANG* '+JHURT[Math.random()*JHURT.length|0]:JHURT[Math.random()*JHURT.length|0],1)}
+    else if(ok)talk(['missed lol','swing and a miss, loser'][Math.random()*2|0],1.2);return}
   if(['choke','nails','press'].includes(tool)){try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();const lx=(p.x-HX)/S,ly=(p.y-HY)/S,ok=!busy()&&E[-1].st==='in'&&E[1].st==='in';
     if(tool==='choke'){if(CH&&CH.st==='sq')return;if(ok&&Math.abs(lx)<40&&ly>10&&ly<70){CH={st:'sq',p:0,t:0};talk('lol what are you doing',1)}else if(!busy())talk(TAUNT[Math.random()*TAUNT.length|0],1.6)}
     else if(tool==='nails'){if(!ok&&!(NG===null&&!busy()))return;gunKick=1;const bx=(p.x-G.x)/S,by=(p.y-(G.y+G.top))/S;let hit=null;
@@ -274,7 +282,7 @@ function whipHit(p,vx,vy){whipCd=.32;lashes++;flinch=.5;closedT=.25;whipBloody=1
   for(let i=0;i<3;i++)bodySp.push({x:(Math.random()-.5)*44,y:Math.random()*40,r:1.2+Math.random()*3});
   for(let i=0;i<2;i++)armSp.push({sd:Math.random()<.5?-1:1,u:.1+Math.random()*.7,off:(Math.random()-.5)*8,r:1+Math.random()*2});
   talk(['AGH','my FACE','IT HAS SPIKES','MY EYE','ow ow OW','why a WHIP','I can\'t SEE'][Math.random()*7|0],.9);
-  if(lashes>=5){Hh={t:-.6,done:0};lashes=0}}
+  if(lashes>=(HN||5)){Hh={t:-.6,done:0,rw:HRW||3};lashes=0}}
 function update(dt){
   for(const r of runs)if(r.L<r.max)r.L=Math.min(r.max,r.L+r.sp*dt);
   if(upg.bank){bankT+=dt;if(bankT>=10){bankT=0;setCount(count+upg.bank);plusT=1.1;plusN=upg.bank;if(!shop.hidden)renderShop()}}if(luckT>0)luckT-=dt;
@@ -286,7 +294,7 @@ function update(dt){
     for(let i=1;i<N;i++){const q=WP[i],vx=(q.x-q.px)*.97,vy=(q.y-q.py)*.97;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+500*S*dt*dt}
     for(let k=0;k<6;k++)for(let i=1;i<N;i++){const a=WP[i-1],b=WP[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-seg)/d;if(i===1){b.x-=dx*f;b.y-=dy*f}else{a.x+=dx*f*.5;a.y+=dy*f*.5;b.x-=dx*f*.5;b.y-=dy*f*.5}}
     if(down&&whipCd<=0&&!Hh&&!R.on&&!Gk&&!JW&&!TG&&!DM)for(let i=N-5;i<N;i++){const q=WP[i],sp=Math.hypot(q.x-q.px,q.y-q.py)/Math.max(dt,.001);
-      if(sp>420*S&&((q.x-HX)/(36*S))**2+((q.y-HY)/(34*S))**2<1){whipHit(q,q.x-q.px,q.y-q.py);break}}}
+      if(sp>420*S&&((q.x-HX)/(36*S))**2+((q.y-HY)/(34*S))**2<1){HN=5;HRW=3;whipHit(q,q.x-q.px,q.y-q.py);break}}}
   if(drag&&drag.mode==='shave'){const np=Math.min(1,Math.max(degP,drag.base+(ptr.y-drag.y0)*KS()/(46*S)));
     if(np>degP){const yC=HY+(-8+np*44)*S;for(let i=0;i<3;i++)drops.push({x:HX+(Math.random()-.5)*50*S,y:yC,vx:(Math.random()-.5)*60*S,vy:-Math.random()*60*S,r:(1.2+Math.random()*1.8)*S});
       if(Math.floor(np*6)>Math.floor(degP*6)){spray(HX,yC,10,110);talk(['NOT MY FACE','AAAAAA','IT\'S PEELING','I CAN FEEL AIR ON MY FACE','STOP STOP STOP'][Math.random()*5|0],1)}
@@ -295,6 +303,7 @@ function update(dt){
     if(degP>=1){drag=null;Gk={t:-1.6,gp:0};talk('...my face is on my shirt',1.6)}}
   if(degP>0&&!Gk&&Math.random()<dt*4)drops.push({x:HX+(Math.random()-.5)*30*S,y:HY+((-8+degP*44)+degP*44*(degP>=1?1.35:1))*S,vx:0,vy:20*S,r:(1.2+Math.random()*1.5)*S});
   if(sawPose()&&!(DM&&DM.st!=='cut'&&DM.kind==='saw')&&sayT<.05&&Math.random()<dt*1.5&&!(DM&&Object.keys(DM.parts).length))talk(['NO NO NO','NO','please not the saw','PUT IT DOWN','I\'ll do anything'][Math.random()*5|0],1.2);
+  if(swingT>0)swingT=Math.max(0,swingT-dt*5);
   if(gunKick>0)gunKick=Math.max(0,gunKick-dt*6);
   if(who==='jerk'&&!busy()&&sayT<=0&&Math.random()<dt*.35)talk(TAUNT[Math.random()*TAUNT.length|0],1.8);
   if(CH){CH.t+=dt;if(CH.st==='sq'){if(down&&tool==='choke')CH.p=Math.min(1,CH.p+dt*KS()/3.2);else{CH.p=Math.max(0,CH.p-dt*.7);if(CH.p===0){CH=null;talk(['lol. weak.','that all you got?','pathetic'][Math.random()*3|0],1.4)}}
@@ -393,7 +402,7 @@ function update(dt){
   if(Hh){Hh.t+=dt*AS();const T=Hh.t;if(T<3.2)hurt=Math.max(hurt,.5);else if(T<3.25)hurt=0;
     if(T>.7&&T<3.2&&sayT<.2)talk(['mmmph','mmf. mmmMMF','hhhhh'][Math.random()*3|0],.8);
     if(T>=3.2&&!Hh.done){Hh.done=1;cuts=[];faceSp=[];eD={'-1':0,'1':0};eSl={'-1':[],'1':[]};dazed=true;hurt=0}
-    if(T>=4.3){Hh=null;hurt=0;plusN=3;setCount(count+3);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;talk('...good as new. I think.',2)}}
+    if(T>=4.3){const g=gain(Hh.rw||3);Hh=null;hurt=0;plusN=g;setCount(count+g);cntBox.classList.remove('pop');void cntBox.offsetWidth;cntBox.classList.add('pop');checkUnlock();plusT=1.4;talk(who==='jerk'?['...still better than you.','lol. healed. cope.','that all you got?'][Math.random()*3|0]:'...good as new. I think.',2)}}
   if(tool==='spoon'&&down&&!A&&!R.on&&!drag&&degP===0&&!Gk&&!JW&&!TG&&!DM&&!Hh)for(const sd of[-1,1]){const o=E[sd],q=sock(sd);if(o.st==='in'&&Math.hypot(ptr.x-q.x,ptr.y-q.y)<20*S*HR){startScoop(sd);break}}
   if(A&&A.ready){const o=E[A.sd],q=sock(A.sd),sd=A.sd;
     const vx=(ptr.x-A.pp.x)/Math.max(dt,.001),vy=(ptr.y-A.pp.y)/Math.max(dt,.001);A.pp={x:ptr.x,y:ptr.y};A.v={x:A.v.x*.5+vx*.5,y:A.v.y*.5+vy*.5};
@@ -769,6 +778,12 @@ function scars(){if(DM)return;
   if(splitScar){const y0=G.y+G.hy-30*S,y1=G.y-60*S;x.strokeStyle='#9a0f1c';x.lineWidth=2*S;x.lineCap='round';x.beginPath();x.moveTo(G.x,y0);for(let y=y0;y<y1;y+=4*S)x.lineTo(G.x+(Math.sin(y)*.6)*S,y);x.stroke();
     x.strokeStyle='#e88a8a';x.lineWidth=.8*S;for(let y=y0+3*S;y<y1;y+=6*S){x.beginPath();x.moveTo(G.x-2.4*S,y);x.lineTo(G.x+2.4*S,y+1.6*S);x.stroke()}}}
 function drawTools2(){if(!over||!shop.hidden)return;
+  if(['pan','bat','hammer'].includes(tool)){const a=-.9+swingT*1.4;x.save();x.translate(ptr.x+26*S,ptr.y+30*S);x.rotate(a);
+    if(tool==='pan'){x.fillStyle='#6b3e22';x.fillRect(-3*S,0,6*S,30*S);x.save();x.translate(0,-18*S);x.fillStyle='#2e363c';x.strokeStyle='#1a1a22';x.lineWidth=2*S;x.beginPath();x.arc(0,0,20*S,0,7);x.fill();x.stroke();x.fillStyle='#4e5a62';x.beginPath();x.arc(-5*S,-5*S,7*S,0,7);x.fill();x.restore()}
+    else if(tool==='bat'){x.fillStyle='#c8915a';x.strokeStyle='#6b3e22';x.lineWidth=1.6*S;x.beginPath();x.moveTo(-3*S,30*S);x.lineTo(-7*S,-34*S);x.quadraticCurveTo(0,-42*S,7*S,-34*S);x.lineTo(3*S,30*S);x.closePath();x.fill();x.stroke();x.strokeStyle='#9aa7b0';x.lineWidth=1.6*S;for(let i=0;i<5;i++){const y=(-32+i*8)*S,sd=i%2?1:-1;x.beginPath();x.moveTo(sd*5*S,y);x.lineTo(sd*12*S,y-2*S);x.stroke()}}
+    else{x.fillStyle='#b07840';x.strokeStyle='#5a3418';x.lineWidth=1.6*S;x.fillRect(-3*S,-20*S,6*S,52*S);x.strokeRect(-3*S,-20*S,6*S,52*S);x.fillStyle='#4e5a62';x.strokeStyle='#1a1a22';x.lineWidth=2*S;x.beginPath();x.roundRect(-20*S,-34*S,40*S,18*S,3*S);x.fill();x.stroke()}
+    if(toolsBloody[tool]){x.fillStyle='#a8121f';x.beginPath();x.ellipse(0,-24*S,7*S,4*S,0,0,7);x.fill()}x.restore();
+    if(HN&&lashes>0&&who==='jerk'){x.font=`700 ${15*S}px Fredoka,sans-serif`;x.lineWidth=4*S;x.strokeStyle='#2a1430';x.fillStyle='#fff';const m='Hits '+lashes+'/'+HN;x.strokeText(m,14,72*S/1.6);x.fillText(m,14,72*S/1.6)}}
   if(tool==='choke'){const sq=CH&&CH.st==='sq'&&down,k=CH?CH.p:0,pts=sq?[{x:HX-24*S,y:HY+44*S,sd:-1},{x:HX+24*S,y:HY+44*S,sd:1}]:[{x:ptr.x-22*S,y:ptr.y,sd:-1},{x:ptr.x+22*S,y:ptr.y,sd:1}];
     for(const h of pts){const j=sq?(Math.random()-.5)*2*S:0;x.save();x.translate(h.x+j,h.y+j);x.fillStyle='#2a1430';x.beginPath();x.roundRect(-8*S,10*S,16*S,18*S,4*S);x.fill();
       x.fillStyle='#f2c29b';x.strokeStyle='#c98f6a';x.lineWidth=1.4*S;x.beginPath();x.roundRect(-10*S,-10*S,20*S,22*S,8*S);x.fill();x.stroke();
