@@ -59,8 +59,34 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 .btn.small{min-height:2.3rem;padding:.35rem .8rem;font-size:.9rem;border-radius:.65rem}
 .row{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;width:100%}
 .row .btn{flex:1 1 8.5rem}
-.menu4{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;width:min(34rem,100%)}
-.menu4 .btn{min-height:3.3rem;font-size:1.05rem}
+/* title screen: logo, PLAY, four icon buttons, one small weekly card */
+#s-title .logo{margin-bottom:1.6rem}
+#playas{margin:.7rem 0 0}
+.icons{display:flex;gap:.8rem;justify-content:center;margin:1.6rem 0 0;width:min(26rem,100%)}
+.ibtn{flex:1 1 0;min-width:0;max-width:5.6rem;height:5.2rem;white-space:nowrap;border-radius:1.1rem;background:linear-gradient(#ffffff16,#ffffff08);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;
+  font-size:.74rem;font-weight:800;color:var(--dim);box-shadow:0 .4rem 1rem #0007;transition:transform .15s cubic-bezier(.2,1.4,.4,1),border-color .15s,box-shadow .15s,color .15s,background .15s}
+.ibtn span{font-size:1.75rem;line-height:1;transition:transform .2s cubic-bezier(.2,1.4,.4,1)}
+.ibtn:hover{transform:translateY(-3px);color:#fff;border-color:#ff2a3d88;background:linear-gradient(#ff2a3d2a,#ffffff0a);box-shadow:0 .6rem 1.4rem #000a,0 0 1.1rem #ff2a3d44}
+.ibtn:hover span{transform:scale(1.15) rotate(-6deg)}
+.ibtn:active{transform:translateY(1px) scale(.96)}
+.ibtn:focus-visible,.weekly:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.weekly{width:min(24rem,100%);margin-top:1.8rem;padding:.75rem 1rem .8rem;border-radius:1rem;background:#12050acc;border:1px solid var(--line);box-shadow:0 .6rem 1.6rem #000a;cursor:pointer;transition:border-color .15s}
+.weekly:hover{border-color:#ffffff40}
+.wk-top{display:flex;justify-content:space-between;align-items:center}
+.weekly .boss-name{font-size:clamp(1.15rem,3.6vw,1.45rem);margin:.2rem 0 .45rem}
+.weekly .bar{height:.7rem;border-width:1px;margin-bottom:.35rem}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin-top:.55rem}
+.chips .chip{margin:0;font-weight:800}
+.chip.ev{background:linear-gradient(90deg,#ffd23f,#ff7a3d);color:#2a0a00}
+.chip.ev.soon{background:#ffffff18;color:#fff}
+.more-tag{color:var(--dim);background:none!important;border:1px solid var(--line)}
+.weekly .more{display:none;text-align:left;margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--line)}
+.weekly .more .mini{margin:.2rem 0}
+.weekly.open .more{display:block}.weekly.open .more-tag{display:none}
+#rays{position:fixed;left:50%;top:40%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;z-index:-2;opacity:.16;
+  background:repeating-conic-gradient(from 0deg,#ff2a3d 0deg 6deg,transparent 6deg 22deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 55%);mask-image:radial-gradient(circle,#000 0,transparent 55%);animation:spin 90s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 label.f{display:block;font-size:.9rem;color:var(--dim);margin:.6rem 0 .25rem;text-align:left}
 .inp{display:flex;gap:.4rem}
 .inp input{flex:1;min-width:0;height:3.1rem;border-radius:.75rem;border:2px solid #ffffff33;background:#0008;color:#fff;padding:0 .9rem;font-size:1.1rem;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -85,14 +111,12 @@ label.f{display:block;font-size:.9rem;color:var(--dim);margin:.6rem 0 .25rem;tex
 .mini{font-size:.82rem;color:var(--dim)}
 .kicker{font:900 .75rem var(--disp);letter-spacing:.2em;color:var(--gold)}
 .chip{display:inline-block;padding:.2rem .65rem;border-radius:99px;background:#ffffff18;font-size:.82rem;margin:.12rem}
-.event{background:linear-gradient(90deg,#ffd23f,#ff7a3d);color:#2a0a00;border-radius:.9rem;padding:.5rem .75rem;font-weight:900;text-align:center;width:min(34rem,100%);animation:shake 2.5s ease-in-out infinite}
-.event.soon{background:#ffffff14;color:#fff;animation:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.65rem;width:min(48rem,100%)}
 .card{background:linear-gradient(#ffffff12,#ffffff06);border:2px solid var(--line);border-radius:1rem;padding:.75rem;text-align:center;transition:transform .15s cubic-bezier(.2,1.4,.4,1),border-color .15s,box-shadow .15s;animation:pop .35s both}
 .card:hover{transform:translateY(-4px);border-color:#ff2a3d88;box-shadow:0 .6rem 1.4rem #000a}
 .card.sel{border-color:var(--red);background:#ff2a3d22;box-shadow:0 0 0 3px #ff2a3d55,0 0 1.4rem #ff2a3d55}
 .card.locked{opacity:.5}
-.card canvas{width:4.5rem;height:4.5rem;display:block;margin:0 auto;filter:drop-shadow(0 .2rem .3rem #000a)}
+.card canvas{width:5.6rem;height:5.6rem;display:block;margin:0 auto;filter:drop-shadow(0 .2rem .3rem #000a)}
 .card:hover canvas{animation:float 1s ease-in-out infinite}
 .card h3{margin:.25rem 0;font:900 1.1rem var(--disp)}
 .card p{margin:0;font-size:.82rem;color:var(--dim);font-weight:500}
@@ -153,11 +177,11 @@ tr.me{background:#ff2a3d33}
 .set select{font:inherit;background:#0008;color:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
 .close{position:sticky;top:0;align-self:flex-end;z-index:2}
 .offline{color:#ffb03b;font-weight:800;text-align:center;margin:4px 0}
-.lite .logo,.lite .btn.big,.lite .event,.lite .bar i::after,.lite #bgart,.lite .screen::before,.lite .screen::after{animation:none}
+.lite .logo,.lite .btn.big,.lite #rays,.lite .bar i::after,.lite #bgart,.lite .screen::before,.lite .screen::after{animation:none}
 /* phones: shorter HP bar so the timer fits, boss bar moves to the bottom (the weapon icons wrap at the top) */
-@media (max-width:600px){#hpbar{width:28vw}.hudtxt{font-size:14px}#h-zone{font-size:11px!important}#hicons{max-width:58vw}#bossbar{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}
-@media (max-height:560px){.logo{font-size:2.4rem;margin:.25rem 0}.panel{padding:.6rem}.btn.big{padding:.7rem 2.4rem}}
-@media (prefers-reduced-motion:reduce){.logo,.btn.big,.event,#bgart,.screen::before,.screen::after,.card:hover canvas{animation:none}}
+@media (max-width:600px){.icons{gap:.45rem}.ibtn{font-size:.68rem}#hpbar{width:28vw}.hudtxt{font-size:14px}#h-zone{font-size:11px!important}#hicons{max-width:58vw}#bossbar{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}
+@media (max-height:560px){.logo{font-size:2.4rem;margin:.25rem 0}#s-title .logo{margin-bottom:.8rem}.icons{margin-top:.8rem}.weekly{margin-top:.8rem}.panel{padding:.6rem}.btn.big{padding:.7rem 2.4rem}}
+@media (prefers-reduced-motion:reduce){.logo,.btn.big,#rays,#bgart,.screen::before,.screen::after,.card:hover canvas{animation:none}}
 </style>
 </head>
 <body>
@@ -193,25 +217,23 @@ tr.me{background:#ff2a3d33}
 <!-- title -->
 <section class="screen center" id="s-title">
   <div class="logo">COLOSSUS</div>
-  <div id="bgart"></div>
-  <div id="evt" class="event" hidden></div>
-  <div class="panel" id="colpanel">
-    <div class="kicker">THIS WEEK'S COLOSSUS</div>
-    <div class="boss-name" id="c-name">…</div>
-    <div class="mini" id="c-gim"></div>
-    <div class="bar" style="margin:8px 0"><i id="c-bar" style="width:100%"></i></div>
-    <div class="row" style="justify-content:space-between"><span id="c-hp" class="mini"></span><span id="c-time" class="mini"></span></div>
-    <div class="mini" id="c-last" style="margin-top:6px"></div>
-  </div>
-  <p class="sub" id="who" style="margin:10px 0 6px"></p>
+  <div id="rays"></div><div id="bgart"></div>
   <button class="btn red big" id="play" type="button">PLAY</button>
-  <p class="mini" id="playas" style="margin:8px 0"></p>
-  <div class="mini" id="daily" style="text-align:center;margin-bottom:10px"></div>
-  <div class="menu4">
-    <button class="btn" id="b-chars" type="button">🧍 Characters</button>
-    <button class="btn" id="b-boards" type="button">🏆 Leaderboards</button>
-    <button class="btn" id="b-coll" type="button">🎨 Unlocks</button>
-    <button class="btn" id="b-set" type="button">⚙ Settings</button>
+  <p class="mini" id="playas"></p>
+  <nav class="icons">
+    <button class="ibtn" id="b-chars" type="button"><span>🧍</span>Characters</button>
+    <button class="ibtn" id="b-boards" type="button"><span>🏆</span>Leaderboards</button>
+    <button class="ibtn" id="b-coll" type="button"><span>🎨</span>Unlocks</button>
+    <button class="ibtn" id="b-set" type="button"><span>⚙️</span>Settings</button>
+  </nav>
+  <!-- this week's boss, event and daily modifier in one small card; tap it for the details -->
+  <div class="weekly" id="colpanel" role="button" tabindex="0" aria-expanded="false">
+    <div class="wk-top"><span class="kicker">THIS WEEK</span><span class="mini" id="c-time"></span></div>
+    <div class="boss-name" id="c-name">…</div>
+    <div class="bar"><i id="c-bar" style="width:100%"></i></div>
+    <div class="mini" id="c-hp"></div>
+    <div class="chips"><span class="chip ev" id="evt" hidden></span><span class="chip" id="daily"></span><span class="chip more-tag">ⓘ Details</span></div>
+    <div class="more"><div class="mini" id="c-gim"></div><div class="mini" id="evt-desc"></div><div class="mini" id="daily-desc"></div><div class="mini" id="c-last"></div></div>
   </div>
   <p class="offline" id="t-offline" hidden></p>
 </section>

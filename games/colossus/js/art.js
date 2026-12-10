@@ -30,14 +30,20 @@ const Art = (() => {
 
   const pose = f => { const w=f[0]==='w'?+f[1]:-1; return {w, sw:w<0?0:Math.sin(w/4*TAU), bob:w<0?0:-Math.abs(Math.sin(w/4*TAU))*2.5, atk:f==='atk', hit:f==='hit', dead:f==='dead'}; };
 
-  /* register a horizontal sheet of frames as one Phaser texture */
-  function sheet(scene,key,fw,fh,frames,draw){
+  /* register a horizontal sheet of frames as one Phaser texture. Each frame gets transparent padding so shadows, glows and
+     swung weapons are never cut off; Phaser's trim data keeps the frame's logical size (fw x fh), so origins don't move.
+     res paints at higher resolution for sharp sprites under camera zoom: the game scales those by t.customData.k (=1/res). */
+  function sheet(scene,key,fw,fh,frames,draw,o={}){
     if (scene.textures.exists(key)) return key;
-    const c=mk(fw*frames.length,fh), x=c.getContext('2d',{willReadFrequently:true}); // software canvas: uploading it to WebGL needs no GPU readback
-    frames.forEach((f,i)=>{ x.save(); x.translate(i*fw,0); x.beginPath(); x.rect(0,0,fw,fh); x.clip(); draw(x,f,fw,fh); x.restore(); });
-    const t=scene.textures.addCanvas(key,c); frames.forEach((f,i)=>t.add(f,0,i*fw,0,fw,fh)); return key;
+    const pad=o.pad??Math.round(Math.max(fw,fh)*.12)+3, R=o.res||1, W=Math.ceil((fw+2*pad)*R), H=Math.ceil((fh+2*pad)*R);
+    const c=mk(W*frames.length,H), x=c.getContext('2d',{willReadFrequently:true}); // software canvas: uploading it to WebGL needs no GPU readback
+    frames.forEach((f,i)=>{ x.save(); x.translate(i*W,0); x.beginPath(); x.rect(0,0,W,H); x.clip(); x.scale(R,R); x.translate(pad,pad); draw(x,f,fw,fh); x.restore(); });
+    const t=scene.textures.addCanvas(key,c); t.customData.k=1/R;
+    frames.forEach((f,i)=>{ const fr=t.add(f,0,i*W,0,W,H); if (pad) fr.setTrim(fw*R,fh*R,-pad*R,-pad*R,W,H); }); return key;
   }
-  function single(scene,key,w,h,draw){ return sheet(scene,key,w,h,['0'],(x)=>draw(x,w,h)); }
+  function single(scene,key,w,h,draw,o){ return sheet(scene,key,w,h,['0'],(x)=>draw(x,w,h),o); }
+  // creatures: room for death poses and held items; res ~ the on-screen zoom at 1080p (hero .8, enemy .72, boss 1.1 x camera 1.76) so they stay crisp
+  const HERO={pad:22,res:2}, MONS={pad:20,res:1.25}, BOSS={pad:46,res:1.75};
 
   /* ---------- a two-legged body used by heroes and many monsters ---------- */
   function biped(x,f,S,o){
@@ -60,7 +66,7 @@ const Art = (() => {
       x.lineCap='round'; x.strokeStyle=OL; x.lineWidth=(o.armW||.09)*S+3; x.beginPath(); x.moveTo(ax,ay); x.lineTo(hx,hy2); x.stroke();
       x.strokeStyle=rgb(o.sleeve??o.body,front?0:-.25); x.lineWidth=(o.armW||.09)*S; x.stroke();
       const hr2=(o.handR||.065)*S; ell(x,hx,hy2,hr2,hr2); ink(x,ball(x,hx,hy2,hr2,o.hand??o.skin),2);
-      if (o.item && s===1) o.item(x,hx,hy2,P,S);
+      if (s===1){ HAND[0]=hx; HAND[1]=hy2; if (o.item) o.item(x,hx,hy2,P,S); }
     };
     arm(-1,false);
     rr(x,cx-tw/2+lean,ty,tw,th,tw*(o.round??.38)); ink(x,vgrad(x,ty,ty+th,o.body),3);         // torso
@@ -79,6 +85,7 @@ const Art = (() => {
     arm(1,true);
     x.restore();
   }
+  const HAND=[0,0], GLOW={};
   const rgbN = (n,f) => { let r=n>>16&255,g=n>>8&255,b=n&255; const k=1+f; return ((r*k)<<16)|((g*k)<<8)|(b*k|0); };
 
   /* ---------- heroes ---------- */
@@ -88,13 +95,15 @@ const Art = (() => {
       hat:(x,cx,hy,hr,P)=>{ for (let i=0;i<5;i++){ const a=-Math.PI/2+(i-2)*.42, l=hr*(1.25+(i%2)*.35)+(P.w>=0&&P.w%2?2:0);
           poly(x,[[cx+Math.cos(a-.35)*hr*.8,hy-hr*.35+Math.sin(a-.35)*hr*.6],[cx+Math.cos(a)*l,hy-hr*.3+Math.sin(a)*l],[cx+Math.cos(a+.35)*hr*.8,hy-hr*.35+Math.sin(a+.35)*hr*.6]]); ink(x,i%2?'#ffd23f':'#ff6a1f',2); } },
       item:(x,hx,hy,P,S)=>{ x.lineWidth=4; x.strokeStyle=OL; x.beginPath(); x.moveTo(hx,hy+4); x.lineTo(hx+6,hy-14); x.stroke(); x.lineWidth=2.5; x.strokeStyle='#8a5a2a'; x.stroke();
-        const g=x.createRadialGradient(hx+6,hy-16,0,hx+6,hy-16,P.atk?12:7); g.addColorStop(0,'#fff'); g.addColorStop(.4,'#ffd23f'); g.addColorStop(1,'rgba(255,80,0,0)'); x.fillStyle=g; ell(x,hx+6,hy-16,P.atk?12:7,P.atk?12:7); x.fill(); }},
+        const fx=hx+6, fy=hy-16, k=P.atk?1.3:1; x.beginPath(); x.moveTo(fx,fy-9*k); x.quadraticCurveTo(fx+6*k,fy,fx,fy+4); x.quadraticCurveTo(fx-6*k,fy,fx,fy-9*k); ink(x,'#ff7a1a',1.5);
+        x.beginPath(); x.moveTo(fx,fy-5*k); x.quadraticCurveTo(fx+3,fy+1,fx,fy+3); x.quadraticCurveTo(fx-3,fy+1,fx,fy-5*k); x.fillStyle='#fff1a0'; x.fill(); },
+      glow:[6,-16,0xffa030]},
     brick:{tw:.5,th:.3,hr:.15,headDy:.04,body:0xb0743c,skin:0xc9894a,boot:0x4a2a14,angry:1,armW:.14,handR:.1,armOut:.02,round:.22,legW:.13,
       chest:(x,cx,ty,tw,th)=>{ x.strokeStyle='rgba(60,30,10,.6)'; x.lineWidth=2; for (let i=1;i<3;i++){ x.beginPath(); x.moveTo(cx-tw/2+4,ty+th*i/3); x.lineTo(cx+tw/2-4,ty+th*i/3); x.stroke(); }
         x.beginPath(); x.moveTo(cx,ty+3); x.lineTo(cx,ty+th/3); x.moveTo(cx-tw/4,ty+th/3); x.lineTo(cx-tw/4,ty+th*2/3); x.moveTo(cx+tw/4,ty+th/3); x.lineTo(cx+tw/4,ty+th*2/3); x.stroke(); },
       hat:(x,cx,hy,hr)=>{ rr(x,cx-hr*1.05,hy-hr*1.05,hr*2.1,hr*.5,3); ink(x,'#7a4a24',2); }},
     tess:{tw:.34,th:.27,hr:.2,body:0x2a3a52,skin:0xffd9b8,belly:0x3be0ff,boot:0x1a2030,sleeve:0x3a4a66,
-      back:(x,cx,ty,th,P)=>{ rr(x,cx-6,ty-6,26,14,4); ink(x,'#4a5a74',2.5); rr(x,cx+12,ty-4+(P.atk?-2:0),22,8,3); ink(x,'#8aa0b8',2.5); if (P.atk){ const g=x.createRadialGradient(cx+36,ty,0,cx+36,ty,10); g.addColorStop(0,'#fff'); g.addColorStop(.5,'#3be0ff'); g.addColorStop(1,'rgba(59,224,255,0)'); x.fillStyle=g; ell(x,cx+36,ty,10,10); x.fill(); } },
+      back:(x,cx,ty,th,P)=>{ rr(x,cx-6,ty-6,26,14,4); ink(x,'#4a5a74',2.5); rr(x,cx+12,ty-4+(P.atk?-2:0),22,8,3); ink(x,'#8aa0b8',2.5); },
       hat:(x,cx,hy,hr)=>{ x.beginPath(); x.arc(cx,hy,hr*1.08,Math.PI*1.05,Math.PI*1.95); x.lineTo(cx+hr,hy-hr*.1); x.lineTo(cx-hr,hy-hr*.1); x.closePath(); ink(x,vgrad(x,hy-hr,hy,0x3be0ff),2.5);
         rr(x,cx-hr*.85,hy-hr*.2,hr*1.7,hr*.42,4); ink(x,'rgba(20,40,60,.85)',2); x.fillStyle='#7ff4ff'; x.fillRect(cx-hr*.6,hy-hr*.08,hr*.5,hr*.12); },
       face:(x,cx,hy,hr,P)=>{ if (P.dead){ xeye(x,cx,hy+hr*.4,hr*.15); return; } x.strokeStyle=OL; x.lineWidth=2; x.beginPath(); x.arc(cx,hy+hr*.42,hr*.2,.2,Math.PI-.2); x.stroke(); }},
@@ -115,12 +124,13 @@ const Art = (() => {
         poly(x,[[cx-hr*.55,hy-hr*.85],[cx-hr*.5,hy-hr*1.35],[cx-hr*.2,hy-hr*1.05],[cx,hy-hr*1.5],[cx+hr*.2,hy-hr*1.05],[cx+hr*.5,hy-hr*1.35],[cx+hr*.55,hy-hr*.85]]); ink(x,vgrad(x,hy-hr*1.5,hy-hr*.8,0xffd23f),2); }},
   };
   function hero(scene,id){
-    if (id==='duck') return sheet(scene,'h_duck',72,72,FR,(x,f,S)=>duckBody(x,f,S,0xffd83a,true));
-    return sheet(scene,'h_'+id,72,72,FR,(x,f,S)=>biped(x,f,S,HEROES[id]));
+    if (id==='duck') return sheet(scene,'h_duck',72,72,FR,(x,f,S)=>duckBody(x,f,S,0xffd83a,true),HERO);
+    const H=HEROES[id];
+    return sheet(scene,'h_'+id,72,72,FR,(x,f,S)=>{ biped(x,f,S,H); if (H.glow) (GLOW[id]||(GLOW[id]={}))[f]=[HAND[0]+H.glow[0]-S/2, HAND[1]+H.glow[1]-S*.7, H.glow[2]]; },HERO);
   }
   function duckBody(x,f,S,col,hero){
     const P=pose(f), cx=S/2, gy=S-6; shadow(x,cx,gy,S*.3);
-    x.save(); if (P.dead){ x.translate(cx,gy-4); x.scale(1,-.9); x.translate(-cx,-(gy-4)); }
+    x.save(); if (P.dead){ x.translate(cx,gy-18); x.scale(1,-.9); x.translate(-cx,-(gy-18)); } // belly-up, flipped about the body
     for (const s of [-1,1]){ ell(x,cx+s*7+P.sw*s*4,gy-2,7,3.5); ink(x,'#ff8a00',2); }
     const by=gy-18+P.bob; ell(x,cx-2,by,S*.3,S*.2); ink(x,ball(x,cx-6,by,S*.3,col),3);
     poly(x,[[cx-S*.3,by-4],[cx-S*.42,by-12],[cx-S*.26,by+2]]); ink(x,rgb(col,-.1),2.5);
@@ -198,10 +208,10 @@ const Art = (() => {
       x.restore(); },
   };
   const monKey = (kind,c) => `m_${kind}_${c.main.toString(16)}_${(c.size||64)}`;
-  function monster(scene,kind,c){ const S=c.size||64; return sheet(scene,monKey(kind,c),S,S,FR,(x,f,s)=>{ if (c.boss) bossDeco(x,f,s,c,true); MON[kind](x,f,s,c); if (c.boss) bossDeco(x,f,s,c,false); }); }
+  function monster(scene,kind,c){ const S=c.size||64; return sheet(scene,monKey(kind,c),S,S,FR,(x,f,s)=>{ if (c.boss) bossDeco(x,f,s,c,true); MON[kind](x,f,s,c); if (c.boss) bossDeco(x,f,s,c,false); },c.boss?BOSS:MONS); }
   function bossDeco(x,f,S,c,behind){ // crowns, spikes and a glow for mini-bosses
     const P=pose(f), cx=S/2;
-    if (behind){ const g=x.createRadialGradient(cx,S*.55,S*.1,cx,S*.55,S*.5); g.addColorStop(0,rgb(c.acc,.2,P.atk?.55:.3)); g.addColorStop(1,rgb(c.acc,0,0)); x.fillStyle=g; x.fillRect(0,0,S,S); return; }
+    if (behind) return;
     if (P.dead) return;
     const cy=S*.16; poly(x,[[cx-S*.12,cy+S*.07],[cx-S*.14,cy-S*.05],[cx-S*.06,cy],[cx,cy-S*.08],[cx+S*.06,cy],[cx+S*.14,cy-S*.05],[cx+S*.12,cy+S*.07]]); ink(x,vgrad(x,cy-S*.08,cy+S*.07,0xffd23f),2.5);
     ell(x,cx,cy+S*.02,S*.02,S*.02); x.fillStyle='#ff2a3d'; x.fill();
@@ -285,7 +295,7 @@ const Art = (() => {
       for (let k=0;k<8;k++){ const a=k/8*TAU; x.beginPath(); x.moveTo(X+Math.cos(a)*52,Y+Math.sin(a)*52); x.lineTo(X+Math.cos(a+.3)*70,Y+Math.sin(a+.3)*70); x.stroke(); }
       for (let i=0;i<6;i++) blob(x,R()*S,R()*S,30,rgb(c.eye,0,.07)); },
   };
-  function floor(scene,key,draw){ return single(scene,key,512,512,(x)=>{ draw(x,512); }); }
+  function floor(scene,key,draw){ return single(scene,key,512,512,(x)=>{ draw(x,512); },{pad:0}); } // tiles: no padding
   const PROPS = {
     flood:[['cart',(x)=>{ rr(x,8,14,46,26,4); ink(x,'rgba(180,200,220,.25)',2.5); x.strokeStyle='#9ab'; x.lineWidth=1.5; for (let i=1;i<5;i++){ x.beginPath(); x.moveTo(8+i*9,14); x.lineTo(8+i*9,40); x.stroke(); } x.strokeStyle=OL; x.lineWidth=3; x.beginPath(); x.moveTo(54,14); x.lineTo(62,6); x.stroke(); ell(x,16,46,5,5); ink(x,'#333',2); ell(x,46,46,5,5); ink(x,'#333',2); }],
             ['plant',(x)=>{ rr(x,20,36,24,20,5); ink(x,'#8a5a3a',2.5); for (let i=0;i<6;i++){ const a=-Math.PI/2+(i-2.5)*.4; x.beginPath(); x.ellipse(32+Math.cos(a)*14,30+Math.sin(a)*14,12,5,a,0,TAU); ink(x,i%2?'#3a8a4a':'#2a6a3a',2); } }],
@@ -309,12 +319,12 @@ const Art = (() => {
 
   /* soft round textures for glow, light, smoke, sparks, blood */
   function fx(scene){
-    const soft=(k,S,stops)=>single(scene,k,S,S,(x)=>{ const g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2); stops.forEach(([o,c])=>g.addColorStop(o,c)); x.fillStyle=g; x.fillRect(0,0,S,S); });
+    const soft=(k,S,stops)=>single(scene,k,S,S,(x)=>{ const g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2); stops.forEach(([o,c])=>g.addColorStop(o,c)); x.fillStyle=g; x.fillRect(0,0,S,S); },{pad:0});
     soft('glow',64,[[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[1,'rgba(255,255,255,0)']]);
     soft('light',256,[[0,'rgba(255,255,255,.55)'],[.5,'rgba(255,255,255,.15)'],[1,'rgba(255,255,255,0)']]);
     soft('puff',64,[[0,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.25)'],[1,'rgba(255,255,255,0)']]);
     // vignette edges (4 strips cost far less fill than one full-screen quad)
-    const edge=(k,w,h,hor)=>single(scene,k,w,h,(x)=>{ const g=hor?x.createLinearGradient(0,0,w,0):x.createLinearGradient(0,0,0,h); g.addColorStop(0,'rgba(0,0,0,.9)'); g.addColorStop(.45,'rgba(0,0,0,.45)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); });
+    const edge=(k,w,h,hor)=>single(scene,k,w,h,(x)=>{ const g=hor?x.createLinearGradient(0,0,w,0):x.createLinearGradient(0,0,0,h); g.addColorStop(0,'rgba(0,0,0,.9)'); g.addColorStop(.45,'rgba(0,0,0,.45)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); },{pad:0});
     edge('vedge',8,128,false); edge('vedgeh',128,8,true);
     single(scene,'fog',256,128,(x)=>{ for (let i=0;i<14;i++){ const cx=40+Math.random()*176, cy=30+Math.random()*68, r=20+Math.random()*30; const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,'rgba(255,255,255,.35)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,256,128); } });
     single(scene,'spark',24,6,(x)=>{ const g=x.createLinearGradient(0,0,24,0); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(1,'#fff'); x.fillStyle=g; rr(x,0,0,24,6,3); x.fill(); });
@@ -334,7 +344,7 @@ const Art = (() => {
     orb('p_bolt',40,16,(x)=>{ const g=x.createLinearGradient(0,0,40,0); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.7,'rgba(255,255,255,.6)'); g.addColorStop(1,'#fff'); x.fillStyle=g; ell(x,24,8,16,5); x.fill(); const h=x.createRadialGradient(32,8,0,32,8,8); h.addColorStop(0,'#fff'); h.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=h; ell(x,32,8,8,8); x.fill(); });
     orb('p_blade',32,32,(x)=>{ for (let i=0;i<4;i++){ x.save(); x.translate(16,16); x.rotate(i*TAU/4); poly(x,[[0,-3],[14,-1],[4,4]]); ink(x,'#e8eef8',1.5); x.restore(); } ell(x,16,16,4,4); ink(x,'#8a9ab8',1.5); });
     orb('p_sock',26,26,(x)=>{ rr(x,8,2,10,16,3); ink(x,'#f0f0f0',2); rr(x,8,12,16,10,4); ink(x,'#f0f0f0',2); x.fillStyle='#ff3b3b'; x.fillRect(8,4,10,3); x.fillStyle='#3b8bff'; x.fillRect(8,9,10,2); });
-    orb('p_duck',26,24,(x)=>duckBody(x,'w0',26,0xffe14a,false));
+    single(scene,'p_duck',26,24,(x)=>duckBody(x,'w0',26,0xffe14a,false),{pad:16});
     orb('p_plane',26,18,(x)=>{ poly(x,[[1,2],[25,9],[1,16],[7,9]]); ink(x,'#f4f4f4',1.5); poly(x,[[7,9],[25,9],[9,12]]); x.fillStyle='#c8c8d0'; x.fill(); });
     orb('p_mine',24,24,(x)=>{ ell(x,12,13,9,8); ink(x,ball(x,12,13,9,0xff6ad5),2); ell(x,12,12,3,3); x.fillStyle='#fff'; x.fill(); });
     orb('p_toast',34,30,(x)=>{ rr(x,2,2,30,26,9); ink(x,'#c98a4a',2.5); rr(x,6,8,22,17,5); x.fillStyle='#f3d9a4'; x.fill(); x.fillStyle='#ffd23f'; rr(x,11,12,10,7,3); x.fill(); });
@@ -369,5 +379,6 @@ const Art = (() => {
     x.drawImage(T('_claw'),0,180,150,150); x.save(); x.translate(420,180); x.scale(-1,1); x.drawImage(T('_claw'),0,0,150,150); x.restore();
     x.drawImage(T('_body'),0,0); x.drawImage(T('_jaw'),120,262); x.drawImage(T('_eye'),136,172); x.drawImage(T('_eye'),236,172); return c; }
 
-  return {FR, hero, monster, colossus, floor, ZFLOOR, props, fx, shot, titleCanvas, rgb};
+  const heroGlow = (id,f) => GLOW[id] && GLOW[id][f]; // [dx,dy,colour] from the sprite origin, in unscaled sprite pixels
+  return {FR, hero, heroGlow, monster, colossus, floor, ZFLOOR, props, fx, shot, titleCanvas, rgb};
 })();

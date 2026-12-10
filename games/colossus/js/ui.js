@@ -104,18 +104,21 @@
     show('s-title'); renderTitle(); renderColossus();
   }
   function renderTitle(){
-    $('who').innerHTML = mode==='user' ? `Logged in as <b style="color:${COSMETICS.color[S.equipped.color]?.hex||'#fff'}">${esc(Net.name)}</b>` : 'Playing as <b>Guest</b>';
+    $('cn-name').style.color = mode==='user' ? COSMETICS.color[S.equipped.color]?.hex||'' : ''; // name colour cosmetic shows in the corner
     if (!charUnlocked(S.lastChar)) S.lastChar='spark';
-    $('playas').textContent = `as ${CHARS[S.lastChar].name} · change in Characters`;
-    const dm = DAILY_MODS[dailyMod()]; $('daily').innerHTML = `Today's modifier: <b>${dm.name}</b> · ${dm.desc}`;
+    $('playas').textContent = `as ${CHARS[S.lastChar].name}`;
+    const dm = DAILY_MODS[dailyMod()]; $('daily').textContent = `🎲 ${dm.name}`; $('daily-desc').textContent = `Today's modifier, ${dm.name}: ${dm.desc}`;
     const o=$('t-offline'); o.hidden = mode==='user' && Net.online;
     o.textContent = !Net.online ? 'Offline: scores won\'t count.' : 'Guest: scores won\'t count. Log in to help kill the Colossus!';
     renderEvent();
   }
+  const wk=$('colpanel'), wkToggle=()=>wk.setAttribute('aria-expanded', wk.classList.toggle('open'));
+  wk.onclick=wkToggle; wk.onkeydown=e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); wkToggle(); } };
   function renderEvent(){
-    const now=Date.now(), ev=events(now)[0], el=$('evt'); if (!ev){ el.hidden=true; return; }
+    const now=Date.now(), ev=events(now)[0], el=$('evt'); $('evt-desc').textContent=''; if (!ev){ el.hidden=true; return; }
     el.hidden=false; const live = ev.start<=now; el.classList.toggle('soon', !live);
-    el.textContent = live ? `🔥 ${ev.name}: ${ev.desc} · ends in ${mmss((ev.end-now)/1000)}` : `Next event: ${ev.name} (${ev.desc}) in ${dur(ev.start-now)}`;
+    el.textContent = live ? `🔥 ${ev.name} · ${mmss((ev.end-now)/1000)}` : `⏳ ${ev.name} in ${dur(ev.start-now)}`;
+    $('evt-desc').textContent = `${live?'Event on now':'Next event'}, ${ev.name}: ${ev.desc}`;
   }
   function renderColossus(){
     const left = Math.max(0, col.hp - shared.damage), f = left/col.hp;

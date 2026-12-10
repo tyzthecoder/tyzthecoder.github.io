@@ -59,6 +59,7 @@ const Game = (() => {
       // pools
       const MAXE = this.lite?230:380;
       this.bg = this.add.tileSprite(0,0,256,256,'floor_'+this.zones[0]).setOrigin(0).setDepth(-10);
+      this.aura = this.add.image(0,0,'glow').setDepth(4).setBlendMode(1).setVisible(false);
       this.fxLow = this.add.graphics().setDepth(-5); this.fx = this.add.graphics().setDepth(20);
       const pool = (n,key,depth,extra)=>Array.from({length:n},()=>Object.assign({spr:this.add.image(0,0,key).setVisible(false).setActive(false).setDepth(depth), alive:false}, extra&&extra()));
       this.E = pool(MAXE,'glow',5,()=>({wcd:new Float32Array(16), hits:0}));
@@ -97,10 +98,11 @@ const Game = (() => {
 
     mkPlayer(i){
       const c=this.cfg, ch=this.ch, skin=COSMETICS.skin[c.skin]||{};
-      const spr = this.add.image(i*60,0,ch.tex,'w0').setDepth(10).setOrigin(0.5,0.7).setScale(0.8*this.mod.head);
+      const ds=0.8*this.mod.head, spr = this.add.image(i*60,0,ch.tex,'w0').setDepth(10).setOrigin(0.5,0.7).setScale(ds*(this.textures.get(ch.tex).customData.k||1));
+      const g=Art.heroGlow(c.char,'w0'), torch = g ? this.add.image(i*60,0,'glow').setDepth(11).setBlendMode(1).setTint(g[2]) : null;
       if (skin.tint) spr.setTint(skin.tint);
       const light = this.add.image(i*60,0,'light').setDepth(-3).setBlendMode(1).setScale(1.7).setAlpha(0.22).setTint(0xfff0d8).setVisible(!this.lite);
-      return {i, spr, light, tint:skin.tint, x:i*60, y:0, vx:0, vy:0, hp:ch.hp*this.mod.hp, alive:true, iframe:0, fx:1, fy:0, still:0, ram:0, trailT:0, wt:[], atk:0, wc:0, fr:'w0'};
+      return {i, spr, light, torch, ds, tint:skin.tint, x:i*60, y:0, vx:0, vy:0, hp:ch.hp*this.mod.hp, alive:true, iframe:0, fx:1, fy:0, still:0, ram:0, trailT:0, wt:[], atk:0, wc:0, fr:'w0'};
     }
 
     /* ---------- derived stats from passives ---------- */
@@ -147,7 +149,7 @@ const Game = (() => {
       if (!e) return null;
       // HP grows smoothly through the run (no jump when a new zone starts)
       const hpm = beh==='wall'||beh==='colossus' ? 1 : beh==='boss' ? this.mod.ehp : (1 + (this.zi + this.zoneT/150)*1.5)*this.mod.ehp*(this.crimson?1.3:1);
-      const sc = (def.scale||1)*(beh==='wall'||big?1:this.mod.escale*this.mod.head), key=tex||(def.pal?enemyArt(this,def):def.tex), anim=!!def.art;
+      const key=tex||(def.pal?enemyArt(this,def):def.tex), anim=!!def.art, sc=(def.scale||1)*(beh==='wall'||big?1:this.mod.escale*this.mod.head)*(this.textures.get(key).customData.k||1);
       Object.assign(e,{alive:true, id:this.nextId++, x, y, kx:0, ky:0, hp:def.hp*hpm, max:def.hp*hpm, spd:def.speed*this.mod.espd*rnd(0.9,1.1), dmg:def.dmg,
         r:def.r*(beh==='wall'?1:this.mod.escale), xp:def.xp, beh:beh||def.beh||'chase', def, flash:0, shootT:rnd(1,3), t:Math.random()*10, rise:0, shield:false,
         sc, key, anim, fr:'', act:0, lastFlash:-1, fuse:0, st:0, cd:rnd(1,2.5), small:false, aspd:Math.max(4,def.speed/9), blood:def.blood??(def.split?0x5adf6a:0x9a0018)});
@@ -369,6 +371,8 @@ const Game = (() => {
         if (p.iframe>0.38) p.spr.setTintFill(0xff4040); else if (p.tint) p.spr.setTint(p.tint); else p.spr.clearTint();
         p.atk-=dt; const fr = p.iframe>0.3?'hit' : p.atk>0?'atk' : m>0.1 ? WALK[((p.wc+=dt*spd/24)|0)&3] : 'w0';
         if (fr!==p.fr){ p.fr=fr; p.spr.setFrame(fr); }
+        if (p.torch){ const g=Art.heroGlow(this.cfg.char,fr), fl=p.fx<0?-1:1, k=(fr==='atk'?0.95:0.6)*(1+0.12*Math.sin(this.T*23)+0.08*Math.sin(this.T*37));
+          p.torch.setPosition(p.x+g[0]*p.ds*fl, p.y+g[1]*p.ds).setScale(k).setAlpha(0.9); }
         // trail cosmetic
         const tr=COSMETICS.trail[this.cfg.trail]; if (tr&&tr.color&&m>0.1&&(p.trailT-=dt)<=0){ p.trailT=0.04; this.part(p.x+rnd(-6,6),p.y+rnd(4,12),0,0,tr.color,0.5,0.45,'glow',true); }
         // Brick body-slams whatever he touches
@@ -387,7 +391,7 @@ const Game = (() => {
       const armor=Math.min(0.75, 0.08*this.pl('armor') + (this.ch.armor||0));
       p.hp -= dmg*(1-armor)*this.mod.taken; p.iframe=0.5;
       this.cam.shake(120,0.006); Sfx.play('hurt'); this.H.hurt();
-      if (p.hp<=0){ p.hp=0; p.alive=false; p.fr='dead'; p.spr.setFrame('dead').setAlpha(0.7).clearTint(); this.burst(p.x,p.y,0xff3b3b,12); this.decal(p.x,p.y+6,'splat2',0x9a0018,0.9,0.8);
+      if (p.hp<=0){ p.hp=0; p.alive=false; p.fr='dead'; p.spr.setFrame('dead').setAlpha(0.7).clearTint(); if (p.torch) p.torch.setVisible(false); this.burst(p.x,p.y,0xff3b3b,12); this.decal(p.x,p.y+6,'splat2',0x9a0018,0.9,0.8);
         if (!this.alivePlayer()) this.end(false); else this.H.toast(`Player ${p.i+1} is down! Back next zone.`); }
     }
 
@@ -534,7 +538,7 @@ const Game = (() => {
       if (this.phase==='zone' && this.zoneT>=150){
         this.phase='boss'; const p=this.alivePlayer(), z=this.zone.boss, a=Math.random()*TAU;
         const e=this.spawnEnemy({art:z.art,tex:ZT[this.zoneKey].boss,hp:1200*(1+this.zi*2.2),speed:60,dmg:15+this.zi*5,xp:30,r:44,scale:1.1,blood:z.color}, p.x+Math.cos(a)*380, p.y+Math.sin(a)*380, 'boss');
-        if (e){ e.ai=0; e.t=0; e.mode='walk'; e.name=z.name; e.pattern=z.pattern; this.boss=e; }
+        if (e){ e.ai=0; e.t=0; e.mode='walk'; e.name=z.name; e.pattern=z.pattern; this.boss=e; this.aura.setTint(z.acc).setVisible(true); }
         Sfx.play('roar'); this.cam.shake(500,0.01); this.H.banner(`MINI-BOSS: ${z.name}`, 'Beat it to open the chest');
       }
       if (this.phase==='clear' && (this.clearT-=dt)<=0){
@@ -543,7 +547,7 @@ const Game = (() => {
       if (this.phase==='strike') this.strikeLogic(dt);
     }
     bossAI(e,p,dx,dy,d,dt){
-      e.ai-=dt;
+      e.ai-=dt; const w=e.mode==='wind'?1-e.wt/0.8:0; this.aura.setPosition(e.x,e.y-e.r*0.4).setScale(e.r/14*(1+0.08*Math.sin(this.T*5)+0.35*w)).setAlpha(0.3+0.5*w);
       if (e.mode==='charge'){ e.x+=e.cx*520*dt; e.y+=e.cy*520*dt; e.act=0.1; if (Math.random()<0.5) this.part(e.x+rnd(-20,20),e.y+16,rnd(-40,40),rnd(-50,0),0x8a7a6a,0.5,1.3,'puff',false,1.5); if ((e.ct-=dt)<=0) e.mode='walk'; }
       else if (e.mode==='wind'){ // telegraph: it swells and shows the attack before it happens
         e.act=0.1; const k=1-e.wt/0.8; e.spr.setScale(e.sc*(1+0.07*k+0.04*Math.sin(this.T*40)*k));
@@ -560,7 +564,7 @@ const Game = (() => {
     }
     bar(e){ const w=Math.max(50,e.r*2.2), f=Math.max(0,e.hp/e.max), y=e.y-e.spr.displayHeight*e.spr.originY-6; this.fx.fillStyle(0x000000,0.75).fillRoundedRect(e.x-w/2-2,y-2,w+4,10,4).fillStyle(0xff3b3b).fillRoundedRect(e.x-w/2,y,Math.max(1,w*f),6,3); }
     bossDown(e){
-      this.boss=null; this.dropItem(e.x,e.y,'chest'); this.cam.shake(500,0.012); this.ring(e.x,e.y,200,0xffd23f); this.boom(e.x,e.y,140,0xffd23f); this.stopT=0.25; Sfx.play('boom');
+      this.boss=null; this.aura.setVisible(false); this.dropItem(e.x,e.y,'chest'); this.cam.shake(500,0.012); this.ring(e.x,e.y,200,0xffd23f); this.boom(e.x,e.y,140,0xffd23f); this.stopT=0.25; Sfx.play('boom');
       // weird hidden challenges
       if (!this.moved) this.found.push('c:statue');
       if (this.weapons.length===1 && this.weapons[0].id==='duck') this.found.push('c:duck');
@@ -768,8 +772,13 @@ const Game = (() => {
       input:{mouse:false, touch:false, keyboard:true}, scene:[Boot, Run]}); });
   api.start = cfg => { game.scene.stop('run'); game.scene.start('run', cfg); };
   api.tex = k => { // first frame of a texture as its own canvas (for menu portraits)
-    const t=game.textures.get(k), f=t.has('w0')?t.get('w0'):t.get(), c=document.createElement('canvas'); c.width=f.cutWidth; c.height=f.cutHeight;
-    c.getContext('2d').drawImage(f.source.image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,f.cutWidth,f.cutHeight); return c; };
+    const t=game.textures.get(k), f=t.has('w0')?t.get('w0'):t.get(), c=document.createElement('canvas');
+    // crop to the drawn pixels (a square around them), so the character fills its portrait
+    const d=f.source.image.getContext('2d').getImageData(f.cutX,f.cutY,f.cutWidth,f.cutHeight).data; let x0=1e9,y0=1e9,x1=-1,y1=-1;
+    for (let y=0;y<f.cutHeight;y++) for (let x=0;x<f.cutWidth;x++) if (d[(y*f.cutWidth+x)*4+3]>60){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    if (x1<0){ x0=y0=0; x1=f.cutWidth-1; y1=f.cutHeight-1; }
+    const s=Math.round(Math.max(x1-x0,y1-y0)*1.08)+2, sx=Math.round((x0+x1-s)/2), sy=Math.round((y0+y1-s)/2);
+    c.width=c.height=s; c.getContext('2d').drawImage(f.source.image,f.cutX+sx,f.cutY+sy,s,s,0,0,s,s); return c; };
   api.colossusArt = C => Art.titleCanvas(game.scene.getScene('boot'), C);
   api.stop = () => { game.scene.stop('run'); Sfx.music(false); };
   api.pause = on => { const s=api.scene; if (s && !s.over) s.paused = on; };
