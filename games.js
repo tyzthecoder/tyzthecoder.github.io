@@ -238,6 +238,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "COLOSSUS",
+   "text": "COLOSSUS is an action-roguelike game where every week there is a new boss for everyone to work together and kill, each run chips of chunks of its health, but you have only until the end of the week until its a new boss.\n\nThere are also leaderboards, accounts ( so you can easily access data and put ur name on the leadboard )",
+   "game": "colossus"
+  },
+  {
    "title": "Wheelie Legend is out",
    "game": "wheelie-legend",
    "text": "Brand new game! Pop a wheelie and hold it as long as you can. Earn cash and upgrade your engine, balance, suspension and more."
