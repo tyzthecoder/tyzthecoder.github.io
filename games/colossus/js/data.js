@@ -84,10 +84,10 @@ const ZONES = {
 /* ---- Weekly Colossus: rotates each week. hp = shared health for the whole site.
    Tune hp so the school kills it in ~4-6 days. ---- */
 const COLOSSI = [
-  {id:'gorgatron', name:'GORGATRON THE WALL', hp:3000000, color:0x9a8a7a, eye:0xff3b3b, bg:0x221c18, line:0x342a22, gimmick:'shield', attacks:['ring','slam','summon'], reward:'stone', gimmickText:'Shielded until you kill its orbs'},
-  {id:'splitzilla',name:'SPLITZILLA',         hp:3000000, color:0x6aff7a, eye:0xffd23f, bg:0x0f2216, line:0x1a3a24, gimmick:'split',  attacks:['spiral','slam'],        reward:'slime', gimmickText:'Splits in half'},
-  {id:'flipnado',  name:'FLIPNADO',           hp:3000000, color:0x8fa8ff, eye:0xffffff, bg:0x121633, line:0x1f2550, gimmick:'flip',   attacks:['spiral','ring'],        reward:'storm', gimmickText:'Flips the screen'},
-  {id:'maw',       name:'THE MEGABYTE MAW',   hp:3000000, color:0xff3b8a, eye:0x3bffea, bg:0x22101c, line:0x3a1a30, gimmick:'hell',   attacks:['spiral','ring','summon'],reward:'glitch', gimmickText:'Bullet storm'},
+  {id:'gorgatron', name:'GORGATRON THE WALL', hp:3000000, color:0x9a8a7a, eye:0xff3b3b, bg:0x221c18, line:0x342a22, gimmick:'shield', attacks:['swipe','ring','slam','summon'], reward:'stone', gimmickText:'Shielded until you kill its orbs'},
+  {id:'splitzilla',name:'SPLITZILLA',         hp:3000000, color:0x6aff7a, eye:0xffd23f, bg:0x0f2216, line:0x1a3a24, gimmick:'split',  attacks:['spiral','swipe','slam'],        reward:'slime', gimmickText:'Splits in half'},
+  {id:'flipnado',  name:'FLIPNADO',           hp:3000000, color:0x8fa8ff, eye:0xffffff, bg:0x121633, line:0x1f2550, gimmick:'flip',   attacks:['spiral','swipe','ring'],        reward:'storm', gimmickText:'Flips the screen'},
+  {id:'maw',       name:'THE MEGABYTE MAW',   hp:3000000, color:0xff3b8a, eye:0x3bffea, bg:0x22101c, line:0x3a1a30, gimmick:'hell',   attacks:['spiral','swipe','ring','summon'],reward:'glitch', gimmickText:'Bullet storm'},
 ];
 const COLOSSUS_MIN_HP = 3000000; // must match the rules (killedAt check)
 const RUN_DMG_CAP = 500000;      // must match the rules (max Colossus damage per run). A strong run does ~150-250k.

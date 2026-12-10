@@ -217,43 +217,139 @@ const Art = (() => {
     ell(x,cx,cy+S*.02,S*.02,S*.02); x.fillStyle='#ff2a3d'; x.fill();
   }
 
-  /* ---------- the Colossus: body, jaw, eyes and two claws as separate textures ---------- */
+  /* ---------- the Colossus: a huge hunched demon built from parts the game animates: body (+ two wound overlays that
+     show more as its HP drops), lower jaw, four eyes and two clawed hands. COL is the layout, in body pixels from the
+     body's origin, used by the game and by the menu art. ---------- */
+  const COL = {W:480, H:520, ox:240, oy:310, eyes:[[-74,-50,1],[74,-50,1],[-132,-104,.6],[132,-104,.6]], jaw:[0,66], mouth:[0,80], claws:[[-182,62],[182,62]], claw:[.22,.1], r:175};
+  const STYLE = { shield:{horn:[1.2,1,40], spike:0xe8dcc0}, split:{horn:[.75,.35,34], spike:0xb8ffc0}, flip:{horn:[1.05,-.45,30], spike:0xc8d8ff}, hell:{horn:[.95,.2,26], spike:0x3bffea} };
+  const BLOOD='#6e000e', BLOOD2='#b0001c', BONE=0xe8dcc0;
+  const seeded = s => () => { s|=0; s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  function drip(x,X,Y,len,w=5){ x.fillStyle=BLOOD; x.beginPath(); x.moveTo(X-w/2,Y); x.lineTo(X+w/2,Y); x.lineTo(X+w*.3,Y+len); x.arc(X,Y+len,w*.45,0,Math.PI); x.closePath(); x.fill();
+    x.fillStyle='rgba(255,90,90,.45)'; x.fillRect(X-w*.25,Y+1,Math.max(1,w*.18),len*.7); }
+  // a tapered curved shape along a cubic curve (horns, talons, spikes)
+  function taper(x,P,w,fill,lw=3.5,ridges){ const B=t=>{ const u=1-t; return [0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k]); };
+    const N=22, A=[], Z=[]; const nrm=t=>{ const a=B(Math.min(1,t+.01)), b=B(Math.max(0,t-.01)), dx=a[0]-b[0], dy=a[1]-b[1], d=Math.hypot(dx,dy)||1; return [-dy/d,dx/d]; };
+    for (let i=0;i<=N;i++){ const t=i/N, p=B(t), n=nrm(t), ww=w*Math.pow(1-t,.8)/2+.6; A.push([p[0]+n[0]*ww,p[1]+n[1]*ww]); Z.unshift([p[0]-n[0]*ww,p[1]-n[1]*ww]); }
+    poly(x,A.concat(Z)); ink(x,fill,lw);
+    if (ridges){ x.strokeStyle='rgba(25,8,4,.5)'; x.lineWidth=2.2; for (let i=2;i<N-3;i+=2){ const t=i/N, p=B(t), n=nrm(t), ww=w*Math.pow(1-t,.8)/2*.85; x.beginPath(); x.moveTo(p[0]+n[0]*ww,p[1]+n[1]*ww); x.lineTo(p[0]-n[0]*ww,p[1]-n[1]*ww); x.stroke(); } }
+    return B(1); }
+  const tipGrad = (x,a,b,base) => { const g=x.createLinearGradient(a[0],a[1],b[0],b[1]); g.addColorStop(0,rgb(base,-.3)); g.addColorStop(.55,rgb(base,0)); g.addColorStop(1,'#241008'); return g; };
+  function bodyPath(x,cx,cy){ x.beginPath(); x.moveTo(cx-120,cy-150);
+    x.bezierCurveTo(cx-60,cy-205,cx+60,cy-205,cx+120,cy-150); x.bezierCurveTo(cx+178,cy-118,cx+216,cy-58,cx+213,cy+22);
+    x.bezierCurveTo(cx+211,cy+112,cx+176,cy+172,cx+110,cy+190); x.bezierCurveTo(cx+40,cy+206,cx-40,cy+206,cx-110,cy+190);
+    x.bezierCurveTo(cx-176,cy+172,cx-211,cy+112,cx-213,cy+22); x.bezierCurveTo(cx-216,cy-58,cx-178,cy-118,cx-120,cy-150); x.closePath(); }
+  function glowCrack(x,R,X,Y,len,acc,w=7){ const pts=[[X,Y]]; let a=R()*TAU; for (let i=0;i<5;i++){ a+=(R()-.5)*1.4; const [px,py]=pts[pts.length-1]; pts.push([px+Math.cos(a)*len/5,py+Math.sin(a)*len/5]); }
+    const line=()=>{ x.beginPath(); pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b)); };
+    x.lineCap='round'; x.lineJoin='round'; line(); x.strokeStyle='#0c0204'; x.lineWidth=w; x.stroke();
+    x.save(); x.shadowColor=rgb(acc,0,1); x.shadowBlur=10; line(); x.strokeStyle=rgb(acc,.35); x.lineWidth=w*.35; x.stroke(); x.restore(); }
+  function slash(x,X,Y,a,len){ for (let k=-1;k<=1;k++){ const ox=Math.cos(a+Math.PI/2)*k*13, oy=Math.sin(a+Math.PI/2)*k*13;
+      x.beginPath(); x.moveTo(X+ox-Math.cos(a)*len/2,Y+oy-Math.sin(a)*len/2); x.lineTo(X+ox+Math.cos(a)*len/2,Y+oy+Math.sin(a)*len/2); x.lineCap='round';
+      x.strokeStyle='#1a0004'; x.lineWidth=8; x.stroke(); x.strokeStyle=BLOOD2; x.lineWidth=4.5; x.stroke(); x.strokeStyle='rgba(255,140,140,.6)'; x.lineWidth=1.2; x.stroke();
+      drip(x,X+ox+Math.cos(a)*len*.2,Y+oy+Math.sin(a)*len*.2+2,10+Math.abs(k)*8,3.5); } }
+  function skull(x,X,Y,s,a){ x.globalAlpha=a; ell(x,X,Y,9*s,8*s); x.fillStyle='#f0e8d0'; x.fill(); x.fillRect(X-5*s,Y+4*s,10*s,6*s); x.fillStyle='#1a1010'; ell(x,X-3.5*s,Y,2.6*s,2.8*s); x.fill(); ell(x,X+3.5*s,Y,2.6*s,2.8*s); x.fill(); x.globalAlpha=1; }
+
   function colossus(scene,C,tint){
-    const key='col_'+C.id+(tint?'_'+tint.toString(16):''), col=tint||C.color, acc=tint?0xffd23f:C.eye;
+    const key='col_'+C.id+(tint?'_'+tint.toString(16):''), col=tint||C.color, acc=tint?0xffd23f:C.eye, st=STYLE[C.gimmick]||STYLE.shield, spike=tint?0x3a0008:st.spike;
     if (scene.textures.exists(key+'_body')) return key;
-    const S=420;
-    single(scene,key+'_body',S,S,(x)=>{ const cx=S/2, cy=S*.52;
-      const aura=x.createRadialGradient(cx,cy,S*.2,cx,cy,S*.5); aura.addColorStop(0,rgb(acc,0,.35)); aura.addColorStop(1,rgb(acc,0,0)); x.fillStyle=aura; x.fillRect(0,0,S,S);
-      // horns / back spikes
-      for (let i=0;i<9;i++){ const a=Math.PI*(1.05+i*.1), r1=S*.3, r2=S*(.46+(i%2)*.04);
-        poly(x,[[cx+Math.cos(a-.08)*r1,cy+Math.sin(a-.08)*r1],[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2],[cx+Math.cos(a+.08)*r1,cy+Math.sin(a+.08)*r1]]); ink(x,vgrad(x,cy-S*.45,cy,rgbN(col,-.35)),3); }
-      for (const s of [-1,1]){ x.beginPath(); x.moveTo(cx+s*S*.18,cy-S*.22); x.quadraticCurveTo(cx+s*S*.42,cy-S*.36,cx+s*S*.36,cy-S*.48); x.quadraticCurveTo(cx+s*S*.32,cy-S*.32,cx+s*S*.1,cy-S*.26); x.closePath(); ink(x,vgrad(x,cy-S*.48,cy-S*.2,0xe8dcc0),3.5); }
-      // body
-      x.beginPath(); x.ellipse(cx,cy,S*.33,S*.3,0,0,TAU); ink(x,ball(x,cx-S*.05,cy-S*.05,S*.36,col),5);
-      // armour plates / style per Colossus
-      x.save(); x.beginPath(); x.ellipse(cx,cy,S*.33,S*.3,0,0,TAU); x.clip();
-      if (C.gimmick==='shield'){ x.strokeStyle=rgb(col,-.5,.7); x.lineWidth=3; for (let r=0;r<9;r++){ const y=cy-S*.3+r*S*.07; x.beginPath(); x.moveTo(0,y); x.lineTo(S,y); x.stroke(); for (let k=0;k<8;k++){ const bx=(k+(r%2)*.5)*S*.09; x.beginPath(); x.moveTo(bx,y); x.lineTo(bx,y+S*.07); x.stroke(); } } }
-      else if (C.gimmick==='split'){ x.strokeStyle=rgb(col,-.6); x.lineWidth=6; x.beginPath(); x.moveTo(cx,0); for (let y=0;y<S;y+=18) x.lineTo(cx+(y/18%2?8:-8),y); x.stroke(); for (let i=0;i<14;i++){ ell(x,cx+(Math.sin(i*7)*.25)*S,cy+(Math.cos(i*5)*.22)*S,6+i%3*4,6+i%3*4); x.fillStyle=rgb(col,.4,.5); x.fill(); } }
-      else if (C.gimmick==='flip'){ for (let i=0;i<5;i++){ x.strokeStyle=rgb(col,.4,.35); x.lineWidth=6; x.beginPath(); x.arc(cx,cy,S*(.08+i*.06),i,i+4.2); x.stroke(); } }
-      else { x.fillStyle=rgb(acc,0,.25); for (let i=0;i<40;i++){ x.fillRect((i*53)%S,(i*97)%S,10+(i%4)*8,6); } }
-      const sh=x.createLinearGradient(0,cy-S*.3,0,cy+S*.3); sh.addColorStop(0,'rgba(255,255,255,.12)'); sh.addColorStop(1,'rgba(0,0,0,.35)'); x.fillStyle=sh; x.fillRect(0,0,S,S);
+    const {W,H,ox:cx,oy:cy}=COL, HI={res:1.5};
+    single(scene,key+'_body',W,H,(x)=>{ const R=seeded(C.id.length*977+(tint?7:0));
+      // back spikes fan out behind the shoulders
+      const R0=seeded(3), dark=(a,b)=>{ const g=x.createRadialGradient(a-40,b-60,10,a,b,260); const v=Math.max(col>>16&255,col>>8&255,col&255)/255, d=Math.max(0,v-.6)*.5; // bright skins get darkened more
+        g.addColorStop(0,rgb(col,-.42-d)); g.addColorStop(.5,rgb(col,-.68-d)); g.addColorStop(1,rgb(col,-.9)); return g; };
+      for (let i=0;i<9;i++){ const a=Math.PI*(1.16+i*.085)+(R0()-.5)*.06, L=26+R0()*30, bx=cx+Math.cos(a)*175, by=cy-30+Math.sin(a)*150, ex=cx+Math.cos(a)*(185+L*2), ey=cy-30+Math.sin(a)*(160+L*2);
+        taper(x,[[bx,by],[bx+(ex-bx)*.4,by+(ey-by)*.3],[bx+(ex-bx)*.75,by+(ey-by)*.7],[ex,ey]],34,tipGrad(x,[bx,by],[ex,ey],spike),3); }
+      for (const s of [-1,1]){ const sx=cx+s*172, sy=cy-62;
+        for (let k=0;k<3;k++){ const a=-Math.PI/2+s*(.35+k*.38), bx=sx+Math.cos(a)*60, by=sy+Math.sin(a)*52, ex=sx+Math.cos(a)*(118+k*8), ey=sy+Math.sin(a)*(108+k*6);
+          taper(x,[[bx,by],[bx+(ex-bx)*.4,by+(ey-by)*.4],[bx+(ex-bx)*.8,by+(ey-by)*.7],[ex+s*6,ey-4]],30,tipGrad(x,[bx,by],[ex,ey],BONE),3,true); }
+        ell(x,sx,sy,96,80,s*.3); ink(x,dark(sx,sy),5); x.strokeStyle=rgb(col,-.2,.5); x.lineWidth=3; x.beginPath(); x.ellipse(sx,sy,88,72,s*.3,Math.PI*1.1,Math.PI*1.8); x.stroke(); }
+      // horns
+      const [hl,hc,hw]=st.horn; for (const s of [-1,1]){ const bx=cx+s*96, by=cy-160;
+        taper(x,[[bx,by],[bx+s*hl*95,by-hl*8],[bx+s*hl*130,by-hl*95],[bx+s*hl*(95-hc*60),by-hl*150]],hw,tipGrad(x,[bx,by],[bx+s*hl*90,by-hl*150],BONE),4,true); }
+      // body: dark, lit from above, hellfire glow from below
+      bodyPath(x,cx,cy); ink(x,dark(cx-20,cy-60),6);
+      x.save(); bodyPath(x,cx,cy); x.clip();
+      // skin per boss
+      if (C.gimmick==='shield'){ for (let i=0;i<26;i++){ const px=cx-200+R()*400, py=cy-180+R()*380, n=5+(R()*3|0), r=22+R()*26, pts=[];
+          for (let k=0;k<n;k++){ const a=k/n*TAU+R()*.5; pts.push([px+Math.cos(a)*r*(.7+R()*.4),py+Math.sin(a)*r*(.6+R()*.4)]); }
+          poly(x,pts); x.fillStyle=rgb(col,-.3-R()*.25,.9); x.fill(); x.strokeStyle='rgba(10,5,3,.8)'; x.lineWidth=3; x.stroke(); x.fillStyle='rgba(255,255,255,.07)'; x.fillRect(px-r*.4,py-r*.5,r*.6,3); }
+        for (let i=0;i<14;i++){ const px=cx-180+R()*360, py=cy-150+R()*320; ell(x,px,py,4,4); ink(x,'#5a5048',1.5); } }
+      else if (C.gimmick==='split'){ for (let i=0;i<30;i++){ const r=4+R()*16; ell(x,cx-200+R()*400,cy-180+R()*380,r,r); x.fillStyle=`rgba(200,255,210,${.08+R()*.18})`; x.fill(); x.strokeStyle='rgba(220,255,230,.25)'; x.lineWidth=1.5; x.stroke(); }
+        for (let i=0;i<9;i++) skull(x,cx-160+R()*320,cy-120+R()*260,1.2+R()*1.3,.25+R()*.25);
+        x.strokeStyle='#0a1a0c'; x.lineWidth=7; x.beginPath(); x.moveTo(cx,cy-200); for (let y=cy-200;y<cy+210;y+=22) x.lineTo(cx+((y/22|0)%2?9:-9),y); x.stroke();
+        x.strokeStyle='#d8c8a8'; x.lineWidth=3; for (let y=cy-180;y<cy+200;y+=26){ x.beginPath(); x.moveTo(cx-14,y); x.lineTo(cx+14,y+8); x.stroke(); } }
+      else if (C.gimmick==='flip'){ for (let i=0;i<9;i++){ x.strokeStyle=rgb(col,.3,.12+R()*.12); x.lineWidth=5+R()*8; x.beginPath(); x.arc(cx+(R()-.5)*120,cy+(R()-.5)*100,40+i*24,R()*TAU,R()*TAU+3.5); x.stroke(); }
+        for (let i=0;i<5;i++) glowCrack(x,R,cx-170+R()*340,cy-150+R()*300,90,0xd8f0ff,5); }
+      else { x.save(); x.shadowColor=rgb(acc,0,1); x.shadowBlur=6; x.strokeStyle=rgb(acc,0,.55); x.lineWidth=2.5;
+          for (let i=0;i<18;i++){ let px=cx-200+R()*400, py=cy-180+R()*380; x.beginPath(); x.moveTo(px,py); for (let k=0;k<4;k++){ if (k%2) py+=(R()-.5)*90; else px+=(R()-.5)*120; x.lineTo(px,py); } x.stroke(); ell(x,px,py,4,4); x.fillStyle=rgb(acc,.3); x.fill(); }
+          x.restore(); for (let i=0;i<22;i++){ x.fillStyle=i%2?rgb(acc,0,.35):'rgba(255,40,140,.35)'; x.fillRect(cx-210+R()*420,cy-190+R()*400,10+R()*34,4+R()*8); } }
+      // muscles, veins, pockmarks
+      x.strokeStyle='rgba(0,0,0,.28)'; x.lineWidth=12; for (const s of [-1,1]){ x.beginPath(); x.arc(cx+s*120,cy+40,110,s<0?-.6:Math.PI-.9,s<0?.9:Math.PI+.6); x.stroke(); }
+      x.strokeStyle='rgba(110,0,20,.55)'; x.lineWidth=2.5; for (let i=0;i<10;i++){ let px=cx-190+R()*380, py=cy-120+R()*300; x.beginPath(); x.moveTo(px,py); for (let k=0;k<5;k++){ px+=(R()-.5)*40; py+=10+R()*16; x.lineTo(px,py); } x.stroke(); }
+      for (let i=0;i<40;i++){ ell(x,cx-200+R()*400,cy-180+R()*380,1.5+R()*4,1+R()*3); x.fillStyle='rgba(0,0,0,.3)'; x.fill(); }
+      const sh=x.createLinearGradient(0,cy-200,0,cy+210); sh.addColorStop(0,'rgba(255,255,255,.1)'); sh.addColorStop(.5,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.45)'); x.fillStyle=sh; x.fillRect(0,0,W,H);
+      bodyPath(x,cx,cy); x.strokeStyle=rgb(col,-.1,.45); x.lineWidth=5; x.stroke();
+      const ug=x.createRadialGradient(cx,cy+230,10,cx,cy+230,200); ug.addColorStop(0,rgb(acc,0,.3)); ug.addColorStop(1,rgb(acc,0,0)); x.fillStyle=ug; x.fillRect(0,0,W,H);
       x.restore();
-      // brow ridge + eye sockets (eyes are separate sprites)
-      for (const s of [-1,1]){ ell(x,cx+s*S*.12,cy-S*.08,S*.075,S*.06); ink(x,'#0a0306',3);
-        poly(x,[[cx+s*S*.03,cy-S*.12],[cx+s*S*.22,cy-S*.2],[cx+s*S*.24,cy-S*.13],[cx+s*S*.05,cy-S*.07]]); ink(x,rgb(col,-.45),3); }
-      // upper jaw / teeth (lower jaw is its own sprite)
-      x.beginPath(); x.ellipse(cx,cy+S*.11,S*.16,S*.06,0,0,Math.PI); ink(x,'#2a0410',3);
-      x.fillStyle='#fff2d8'; for (let i=0;i<8;i++){ const tx=cx-S*.14+i*S*.035; poly(x,[[tx,cy+S*.11],[tx+S*.03,cy+S*.11],[tx+S*.015,cy+S*.16]]); x.fill(); x.lineWidth=1.5; x.strokeStyle=OL; x.stroke(); }
-      // glowing core
-      const cg=x.createRadialGradient(cx,cy+S*.22,0,cx,cy+S*.22,S*.06); cg.addColorStop(0,'#fff'); cg.addColorStop(.4,rgb(acc,.2)); cg.addColorStop(1,rgb(acc,0,0)); x.fillStyle=cg; ell(x,cx,cy+S*.22,S*.06,S*.06); x.fill();
-    });
-    single(scene,key+'_jaw',180,90,(x,w,h)=>{ x.beginPath(); x.moveTo(8,8); x.quadraticCurveTo(w/2,h*1.15,w-8,8); x.lineTo(w-20,14); x.quadraticCurveTo(w/2,h*.75,20,14); x.closePath(); ink(x,vgrad(x,0,h,rgbN(col,-.15)),4);
-      x.fillStyle='#fff2d8'; for (let i=0;i<7;i++){ const tx=26+i*18; poly(x,[[tx,16+Math.abs(i-3)*2],[tx+14,16+Math.abs(i-3)*2],[tx+7,2+Math.abs(i-3)*2]]); x.fill(); x.lineWidth=1.5; x.strokeStyle=OL; x.stroke(); } });
-    single(scene,key+'_eye',48,48,(x)=>{ const g=x.createRadialGradient(24,24,0,24,24,24); g.addColorStop(0,'#fff'); g.addColorStop(.25,rgb(acc,.3)); g.addColorStop(.55,rgb(acc,0,.6)); g.addColorStop(1,rgb(acc,0,0)); x.fillStyle=g; x.fillRect(0,0,48,48); ell(x,24,24,4,9); x.fillStyle='#14040a'; x.fill(); });
-    single(scene,key+'_claw',150,150,(x)=>{ const cx=75, cy=80;
-      x.strokeStyle=OL; x.lineWidth=34; x.lineCap='round'; x.beginPath(); x.moveTo(cx,0); x.lineTo(cx,cy-20); x.stroke(); x.strokeStyle=rgb(col,-.15); x.lineWidth=28; x.stroke();
-      for (let i=-2;i<=2;i++){ const a=Math.PI/2+i*.38; x.beginPath(); x.moveTo(cx+Math.cos(a-.15)*30,cy+Math.sin(a-.15)*24); x.quadraticCurveTo(cx+Math.cos(a)*62,cy+Math.sin(a)*52,cx+Math.cos(a+.05)*70,cy+Math.sin(a+.05)*66); x.lineTo(cx+Math.cos(a+.18)*30,cy+Math.sin(a+.18)*26); x.closePath(); ink(x,vgrad(x,cy,cy+66,0xe8dcc0),3); }
-      ell(x,cx,cy,36,30); ink(x,ball(x,cx-6,cy-6,38,col),4); for (let i=0;i<3;i++){ ell(x,cx-14+i*14,cy-6,4,4); x.fillStyle=rgb(col,-.5); x.fill(); } });
+      // brow ridges and four deep eye sockets (the eyes themselves are sprites)
+      for (const s of [-1,1]){ poly(x,[[cx+s*8,cy-70],[cx+s*120,cy-112],[cx+s*134,cy-84],[cx+s*30,cy-46]]); ink(x,vgrad(x,cy-112,cy-46,rgbN(col,-.55)),4); }
+      for (const [lx,ly,sz] of COL.eyes){ const ex=cx+lx, ey=cy+ly, rx=40*sz, ry=30*sz; ell(x,ex,ey,rx,ry,(lx<0?1:-1)*.28);
+        const sg=x.createRadialGradient(ex,ey,2,ex,ey,rx); sg.addColorStop(0,'#000'); sg.addColorStop(.7,'#0a0003'); sg.addColorStop(1,rgb(acc,-.4,.8)); ink(x,sg,4); }
+      // the scar: a stitched gash across the left eye
+      x.lineCap='round'; x.strokeStyle='#14040a'; x.lineWidth=13; x.beginPath(); x.moveTo(cx-168,cy-150); x.quadraticCurveTo(cx-80,cy-60,cx-10,cy+30); x.stroke();
+      x.strokeStyle='#a0505a'; x.lineWidth=7; x.stroke(); x.strokeStyle=BLOOD2; x.lineWidth=2.5; x.stroke();
+      x.strokeStyle='#d8c8a8'; x.lineWidth=2.5; for (let i=1;i<8;i++){ const t=i/8, px=(1-t)*(1-t)*(cx-168)+2*(1-t)*t*(cx-80)+t*t*(cx-10), py=(1-t)*(1-t)*(cy-150)+2*(1-t)*t*(cy-60)+t*t*(cy+30); x.beginPath(); x.moveTo(px-9,py+7); x.lineTo(px+9,py-7); x.stroke(); }
+      drip(x,cx-40,cy-10,26,4); drip(x,cx-100,cy-74,18,3.5);
+      for (const s of [-1,1]){ ell(x,cx+s*18,cy+16,7,11,s*.4); x.fillStyle='#050002'; x.fill(); } // nostrils
+      // the maw: glowing throat, gums and bloody upper fangs (the lower jaw is its own sprite)
+      const mx=cx, my=cy+COL.mouth[1]; ell(x,mx,my,128,64); const tg=x.createRadialGradient(mx,my+20,4,mx,my,128); tg.addColorStop(0,rgb(acc,.4,.95)); tg.addColorStop(.25,'#5a0010'); tg.addColorStop(.7,'#1a0004'); tg.addColorStop(1,'#060001'); ink(x,tg,5);
+      x.save(); ell(x,mx,my,128,64); x.clip(); for (let i=0;i<6;i++){ x.strokeStyle='rgba(255,180,180,.25)'; x.lineWidth=1.5; x.beginPath(); x.moveTo(mx-90+i*36,my-30); x.quadraticCurveTo(mx-80+i*36,my+10,mx-92+i*36,my+50); x.stroke(); } x.restore();
+      x.strokeStyle='#4a000c'; x.lineWidth=12; x.beginPath(); x.ellipse(mx,my,124,60,0,Math.PI*1.05,Math.PI*1.95); x.stroke();
+      for (let i=0;i<13;i++){ const a=Math.PI*(1.1+i*.8/12), tx=mx+Math.cos(a)*118, ty=my+Math.sin(a)*55, fang=i===2||i===10, len=fang?58:16+((i*7)%3)*8, w=fang?22:13;
+        poly(x,[[tx-w/2,ty-4],[tx+w/2,ty-4],[tx+(fang?3:0),ty+len]]); const fg=x.createLinearGradient(0,ty,0,ty+len); fg.addColorStop(0,'#fff6e0'); fg.addColorStop(.6,'#e0d0b0'); fg.addColorStop(1,BLOOD2); ink(x,fg,2.5);
+        if (fang || i%4===0) drip(x,tx+(fang?3:0),ty+len-3,fang?30:14,fang?4.5:3); }
+      for (const s of [-1,1]) drip(x,mx+s*122,my+8,40,6);
+      drip(x,cx-150,cy+120,34,5); drip(x,cx+170,cy+60,22,4); drip(x,cx+60,cy+170,28,5);
+    },HI);
+    // wound overlays: 1 = glowing cracks and claw marks, 2 = open gashes, exposed ribs and pouring blood
+    single(scene,key+'_wound1',W,H,(x)=>{ const R=seeded(41); x.save(); bodyPath(x,cx,cy); x.clip();
+      for (let i=0;i<7;i++) glowCrack(x,R,cx-170+R()*340,cy-170+R()*300,110+R()*70,acc,8);
+      slash(x,cx+110,cy-20,2.2,90); slash(x,cx-120,cy+110,-.5,80); slash(x,cx+40,cy+150,.3,70);
+      x.restore(); },HI);
+    single(scene,key+'_wound2',W,H,(x)=>{ const R=seeded(77); x.save(); bodyPath(x,cx,cy); x.clip();
+      for (const [gx,gy,gw,gh,a] of [[cx+150,cy-20,30,62,.6],[cx-150,cy+70,28,56,-.5],[cx+40,cy+170,54,20,.1]]){
+        const pts=[]; for (let k=0;k<16;k++){ const t=k/16*TAU, j=.72+R()*.42; pts.push([gx+Math.cos(t)*gw*j*Math.cos(a)-Math.sin(t)*gh*j*Math.sin(a), gy+Math.cos(t)*gw*j*Math.sin(a)+Math.sin(t)*gh*j*Math.cos(a)]); }
+        poly(x,pts); const fg=x.createRadialGradient(gx,gy,3,gx,gy,Math.max(gw,gh)); fg.addColorStop(0,'#120002'); fg.addColorStop(.55,'#5a000e'); fg.addColorStop(1,'#a8122a'); ink(x,fg,5);
+        x.save(); poly(x,pts); x.clip(); x.strokeStyle='#b8a888'; x.lineCap='round'; for (let k=-.5;k<=.5;k++){ x.lineWidth=4; x.beginPath(); x.moveTo(gx-gw*1.2,gy+k*gh*.38+12); x.quadraticCurveTo(gx,gy+k*gh*.38-14,gx+gw*1.2,gy+k*gh*.38+6); x.stroke(); } x.restore();
+        x.strokeStyle='rgba(255,120,130,.5)'; x.lineWidth=2; poly(x,pts); x.stroke();
+        for (let k=0;k<3;k++) drip(x,gx-gw*.4+k*gw*.4,gy+gh*.6,36+R()*46,5.5); }
+      for (let i=0;i<5;i++) glowCrack(x,R,cx-170+R()*340,cy-170+R()*320,100+R()*60,acc,10);
+      for (let i=0;i<10;i++) drip(x,cx-200+R()*400,cy-120+R()*250,30+R()*60,4+R()*3);
+      x.restore(); drip(x,cx-74,cy-28,60,6); drip(x,cx-60,cy-30,40,4); },HI); // the scarred eye bleeds
+    // lower jaw: gum line at y=50 (the sprite's anchor), tusks and teeth point up
+    single(scene,key+'_jaw',300,200,(x)=>{ const R=seeded(5);
+      const jp=()=>{ x.beginPath(); x.moveTo(22,50); x.bezierCurveTo(40,150,110,190,150,190); x.bezierCurveTo(190,190,260,150,278,50); x.closePath(); };
+      jp(); const jg=x.createRadialGradient(130,80,10,150,110,170); jg.addColorStop(0,rgb(col,-.45)); jg.addColorStop(.6,rgb(col,-.7)); jg.addColorStop(1,rgb(col,-.9)); ink(x,jg,5);
+      x.save(); jp(); x.clip(); x.strokeStyle=rgb(col,-.15,.45); x.lineWidth=4; x.beginPath(); x.moveTo(30,64); x.bezierCurveTo(50,150,110,182,150,182); x.stroke();
+      for (let i=0;i<6;i++){ ell(x,60+R()*180,90+R()*70,2+R()*4,1.5+R()*3); x.fillStyle='rgba(0,0,0,.35)'; x.fill(); } x.restore();
+      x.strokeStyle='#4a000c'; x.lineWidth=12; x.beginPath(); x.moveTo(30,56); x.quadraticCurveTo(150,74,270,56); x.stroke();
+      for (const s of [-1,1]) taper(x,[[150+s*100,58],[150+s*108,30],[150+s*122,12],[150+s*112,-6]],26,tipGrad(x,[150,58],[150,-6],BONE),3);
+      for (let i=0;i<9;i++){ const tx=72+i*19.5, ty=60+Math.sin(i/8*Math.PI)*8, len=14+((i*5)%3)*7; poly(x,[[tx-7,ty+3],[tx+7,ty+3],[tx,ty-len]]); const fg=x.createLinearGradient(0,ty,0,ty-len); fg.addColorStop(0,'#e0d0b0'); fg.addColorStop(.7,'#fff6e0'); fg.addColorStop(1,BLOOD2); ink(x,fg,2.2); }
+      for (const [sx,sy] of [[110,178],[150,188],[190,178]]) taper(x,[[sx,sy-8],[sx,sy+4],[sx+2,sy+14],[sx,sy+22]],14,tipGrad(x,[sx,sy],[sx,sy+22],BONE),2.5);
+      for (let i=0;i<5;i++) drip(x,60+R()*180,110+R()*50,16+R()*30,4); drip(x,150,170,34,5); },HI);
+    // eyes: a burning iris with a slit pupil (the game adds the glow)
+    single(scene,key+'_eye',64,64,(x)=>{ const g=x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,'#fff'); g.addColorStop(.3,rgb(acc,.45)); g.addColorStop(.8,rgb(acc,-.1)); g.addColorStop(1,rgb(acc,-.5));
+      ell(x,32,32,26,20); ink(x,g,3); ell(x,32,32,4.5,16); x.fillStyle='#120002'; x.fill(); ell(x,24,25,4,3); x.fillStyle='rgba(255,255,255,.85)'; x.fill(); },HI);
+    // clawed hands: wrist at the top (origin), four hooked, bloody talons
+    single(scene,key+'_claw',260,300,(x)=>{ const R=seeded(9), px=165, py=168;
+      const arm=()=>{ x.beginPath(); x.moveTo(57,30); x.bezierCurveTo(95,40,140,90,px-6,py-30); };
+      x.lineCap='round'; arm(); x.strokeStyle=OL; x.lineWidth=82; x.stroke(); arm(); x.strokeStyle=rgb(col,-.72); x.lineWidth=72; x.stroke(); arm(); x.strokeStyle=rgb(col,-.45); x.lineWidth=30; x.stroke();
+      for (let k=0;k<3;k++){ const bx=70+k*28, by=6+k*22; taper(x,[[bx,by+14],[bx+4,by],[bx+10,by-12],[bx+20,by-26]],22,tipGrad(x,[bx,by],[bx+20,by-26],spike),2.5); }
+      for (let i=0;i<4;i++){ const a=Math.PI*(.18+i*.2), bx=px+Math.cos(a)*58, by=py+Math.sin(a)*44, L=96+(i===1||i===2?22:0);
+        const tip=taper(x,[[bx,by],[bx+Math.cos(a)*L*.55,by+Math.sin(a)*L*.55],[bx+Math.cos(a)*L*.95-14,by+Math.sin(a)*L*1.0],[bx+Math.cos(a)*L*.7-38,by+Math.sin(a)*L*1.05+6]],30,tipGrad(x,[bx,by],[bx,by+L],BONE),3,true);
+        drip(x,tip[0],tip[1]-3,12+R()*18,4); }
+      ell(x,px,py,72,58,-.3); ink(x,ball(x,px-20,py-24,86,rgbN(col,-.55)),5);
+      for (let i=0;i<4;i++){ const a=Math.PI*(.1+i*.2); ell(x,px+Math.cos(a)*50,py+Math.sin(a)*34,13,10); ink(x,rgb(col,-.6),2.5); }
+      slash(x,98,66,.75,44); },{...HI,pad:70});
     return key;
   }
 
@@ -375,10 +471,17 @@ const Art = (() => {
     return single(scene,k,28,28,(x)=>{ const g=x.createRadialGradient(14,14,0,14,14,14); g.addColorStop(0,'#fff'); g.addColorStop(.28,'#fff'); g.addColorStop(.45,rgb(col,.35,.95)); g.addColorStop(1,rgb(col,0,0)); x.fillStyle=g; x.fillRect(0,0,28,28); }); }
 
   /* animated title-screen art: returns a canvas with the Colossus on it */
-  function titleCanvas(scene,C){ const k=colossus(scene,C); const c=mk(420,420), x=c.getContext('2d'); const T=n=>scene.textures.get(k+n).getSourceImage();
-    x.drawImage(T('_claw'),0,180,150,150); x.save(); x.translate(420,180); x.scale(-1,1); x.drawImage(T('_claw'),0,0,150,150); x.restore();
-    x.drawImage(T('_body'),0,0); x.drawImage(T('_jaw'),120,262); x.drawImage(T('_eye'),136,172); x.drawImage(T('_eye'),236,172); return c; }
+  // the menu picture: the Colossus put together from its parts, more wounded the more of the week's shared HP is gone (lost 0..1)
+  function titleCanvas(scene,C,lost=0){ const k=colossus(scene,C), S=800, c=mk(S,S), x=c.getContext('2d'), X=S/2, Y=S/2;
+    const D=(n,lx,ly,ox,oy,sc=1,flip=false,a=1)=>{ const t=scene.textures.get(k+n), f=t.get('0'), z=(t.customData.k||1)*sc;
+      x.save(); x.globalAlpha=a; x.translate(X+lx,Y+ly); if (flip) x.scale(-1,1);
+      x.drawImage(f.source.image,f.cutX,f.cutY,f.cutWidth,f.cutHeight,-ox*f.realWidth*z+f.x*z,-oy*f.realHeight*z+f.y*z,f.cutWidth*z,f.cutHeight*z); x.restore(); };
+    const cl=v=>Math.max(0,Math.min(1,v)), bo=[COL.ox/COL.W,COL.oy/COL.H], acc=C.eye;
+    D('_body',0,0,...bo); D('_wound1',0,0,...bo,1,false,cl((lost-.2)/.3)); D('_wound2',0,0,...bo,1,false,cl((lost-.55)/.3));
+    D('_jaw',COL.jaw[0],COL.jaw[1]+10,.5,.25);
+    for (const [lx,ly,sz] of COL.eyes){ const g=x.createRadialGradient(X+lx,Y+ly,0,X+lx,Y+ly,60*sz); g.addColorStop(0,rgb(acc,.3,.7)); g.addColorStop(1,rgb(acc,0,0)); x.fillStyle=g; x.fillRect(X+lx-60*sz,Y+ly-60*sz,120*sz,120*sz); D('_eye',lx,ly,.5,.5,sz); }
+    COL.claws.forEach(([lx,ly],i)=>D('_claw',lx,ly,...COL.claw,1,i===0)); return c; }
 
   const heroGlow = (id,f) => GLOW[id] && GLOW[id][f]; // [dx,dy,colour] from the sprite origin, in unscaled sprite pixels
-  return {FR, hero, heroGlow, monster, colossus, floor, ZFLOOR, props, fx, shot, titleCanvas, rgb};
+  return {FR, COL, hero, heroGlow, monster, colossus, floor, ZFLOOR, props, fx, shot, titleCanvas, rgb};
 })();

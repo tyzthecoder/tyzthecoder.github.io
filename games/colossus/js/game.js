@@ -201,7 +201,7 @@ const Game = (() => {
     /* ---------- damage ---------- */
     hurt(e, dmg, kx=0, ky=0, quiet){
       if (!e.alive) return;
-      if (e.shield){ if (!quiet) this.num(e.x,e.y-e.r,0,0x8fe3ff); return; }
+      if (e.shield){ if (!quiet && this.T-this.shieldPing>0.25){ this.shieldPing=this.T; this.ring(e.x+rnd(-0.6,0.6)*e.r,e.y+rnd(-0.6,0.3)*e.r,34,0x8fe3ff); } return; } // blocked: a cyan ping, not a stream of zeros
       let crit = Math.random() < 0.05+0.05*this.pl('luck');
       if (crit) dmg*=2;
       dmg = Math.round(dmg);
@@ -210,10 +210,14 @@ const Game = (() => {
       if (this.phase==='strike' && e.beh!=='wall') this.colDmg += e.beh==='colossus'?dmg:real;
       if (e.r<=40){ e.flash=0.08; e.spr.setTintFill(0xffffff); }
       else if (this.T-e.lastFlash>0.25){ e.lastFlash=this.T; e.flash=0.06; e.spr.setTint(0xffb0a0); } // big ones are hit constantly: a soft blush, not a white strobe
+      if (e.beh==='colossus' && this.T-(e.lastHit||0)>0.1){ e.lastHit=this.T; const d=Math.hypot(kx,ky); e.hj=1; e.hjx=d?kx/d:rnd(-1,1); e.hjy=d?ky/d:rnd(-0.5,0.5); // it flinches and bleeds
+        if (e.bleed<=0 && !this.lite){ e.bleed=0.12; for (let i=0;i<3;i++) this.part(e.x+rnd(-0.7,0.7)*e.r,e.y+rnd(-0.6,0.4)*e.r,rnd(-120,120),rnd(-200,-40),0x8a0012,rnd(0.4,0.7),rnd(0.5,0.9),'drop',false,0,600);
+          if (Math.random()<0.15) this.decal(e.x+rnd(-1,1)*e.r,e.y+e.r*rnd(0.5,0.9),'splat'+(Math.random()*4|0),0x7a0010,rnd(0.6,1.1),0.8); } }
       if (e.beh!=='colossus' && e.beh!=='wall' && e.r<=40){ e.kx+=kx; e.ky+=ky; if (e.anim) e.spr.setScale(e.sc*1.2,e.sc*0.82); } // squash on hit
       if (!quiet || Math.random()<0.2){ const a=(kx||ky)?Math.atan2(ky,kx):rnd(0,TAU); // impact sparks
         for (let i=0;i<(this.lite?1:2);i++){ const b=a+rnd(-0.8,0.8), v=rnd(220,440); this.part(e.x+rnd(-6,6),e.y-e.r*0.4,Math.cos(b)*v,Math.sin(b)*v,crit?0xffd23f:0xfff0c0,rnd(0.1,0.2),rnd(0.5,0.9),'spark',true); } }
-      if (!quiet) this.num(e.x+rnd(-8,8), e.y-e.r, dmg, crit?0xffd23f:(this.phase==='strike'?0xff6a6a:0xffffff));
+      const big=e.r>40; // numbers spread over big bodies instead of piling up on one spot
+      if (!quiet) this.num(e.x+(big?rnd(-0.6,0.6)*e.r:rnd(-8,8)), e.y-(big?rnd(0.1,0.9)*e.r:e.r), dmg, crit?0xffd23f:(this.phase==='strike'?0xff6a6a:0xffffff));
       Sfx.play('hit');
       if (e.hp<=0 && e.beh!=='colossus') this.kill(e);
     }
@@ -581,61 +585,141 @@ const Game = (() => {
     startStrike(){
       const C=this.cfg.colossus, cr=this.crimson;
       this.phase='strike'; this.strikeT=90; this.clearField(); this.zoneKey='strike';
-      this.colTint = cr?0xff0033:C.color;
+      this.colTint = cr?0xff0033:C.color; this.colAcc = cr?0xffd23f:C.eye===0xffffff?0x8fc0ff:C.eye; // white glows would wash the face out
       const p=this.players[0]; this.arena={x:p.x, y:p.y, r:620};
-      for (const q of this.players){ if (!q.alive){ q.alive=true; q.hp=this.maxHp*0.5; } q.x=p.x+q.i*50; q.y=p.y+60; }
+      for (const q of this.players){ if (!q.alive){ q.alive=true; q.hp=this.maxHp*0.5; } q.x=p.x+q.i*50; q.y=p.y+150; }
       this.bg.setTexture(arenaArt(this,C,cr)); this.propKey='';
       this.fog.forEach(f=>f.setTint(this.colTint).setAlpha(0.1));
-      this.colKey = Art.colossus(this, C, cr?0xff0033:0); this.colWind=0; this.colSnap=0;
-      if (!this.rigs) this.rigs=[0,1].map(()=>({claws:[0,1].map(()=>this.add.image(0,0,'glow').setDepth(5.9)), jaw:this.add.image(0,0,'glow').setDepth(6.1), eyes:[0,1].map(()=>this.add.image(0,0,'glow').setDepth(6.2).setBlendMode(1))}));
-      for (const r of this.rigs){ r.claws.forEach((o,i)=>o.setTexture(this.colKey+'_claw').setOrigin(0.5,0.1).setFlipX(i===0)); r.jaw.setTexture(this.colKey+'_jaw').setOrigin(0.5,0.12); r.eyes.forEach(o=>o.setTexture(this.colKey+'_eye')); }
+      const K = this.colKey = Art.colossus(this, C, cr?0xff0033:0), A=Art.COL;
+      this.colK=this.textures.get(K+'_body').customData.k||1;
+      Object.assign(this,{colWind:0, colSnap:0, roarT:0, intro:0, roared:false, plan:null, colAtk:null, shieldPing:0, spiralQ:0, rageStage:-1});
+      const lost=this.cfg.colLost||0, cl=v=>Phaser.Math.Clamp(v,0,1); this.w1a=cl((lost-.2)/.3); this.w2a=cl((lost-.55)/.3);
+      if (!this.rigs){ const img=(d,add)=>{ const o=this.add.image(0,0,'glow').setDepth(d).setVisible(false); if (add) o.setBlendMode(1); return o; };
+        this.rigs=[0,1].map(()=>({shadow:img(-4), w1:img(6.02), w2:img(6.03), mouth:img(6.05,true), jaw:img(6.1), eyes:A.eyes.map(()=>img(6.2)), glows:A.eyes.map(()=>img(6.25,true)), claws:[0,1].map(()=>img(6.3))}));
+        this.dark=this.add.rectangle(0,0,9000,9000,0x000000).setScrollFactor(0).setDepth(5.5).setAlpha(0); }
+      for (const r of this.rigs){ const bo=[A.ox/A.W, A.oy/A.H];
+        r.w1.setTexture(K+'_wound1','0').setOrigin(...bo); r.w2.setTexture(K+'_wound2','0').setOrigin(...bo); r.jaw.setTexture(K+'_jaw','0').setOrigin(0.5,0.25);
+        r.eyes.forEach(o=>o.setTexture(K+'_eye','0')); r.glows.forEach(o=>o.setTexture('glow').setTint(this.colAcc)); r.mouth.setTexture('glow').setTint(this.colAcc);
+        r.shadow.setTexture('glow').setTint(0x000000); r.claws.forEach((o,i)=>o.setTexture(K+'_claw','0').setFlipX(i===0).setOrigin(i===0?1-A.claw[0]:A.claw[0], A.claw[1])); }
       this.hideRig(0); this.hideRig(1);
-      this.parts=[this.mkPart(0)]; this.atkI=0; this.atkT=3; this.gimT=C.gimmick==='split'?20:C.gimmick==='flip'?15:2; this.orbs=[]; this.spiralT=0;
-      Sfx.play('roar'); this.cam.shake(1200,0.012); Sfx.music(true, -5);
-      this.H.strike(cr);
+      this.parts=[this.mkPart(0)]; this.atkI=0; this.atkT=4.4; this.gimT=(C.gimmick==='split'?20:C.gimmick==='flip'?15:2)+2.6; this.orbs=[]; this.spiralT=0;
+      this.dark.setPosition(this.scale.width/2,this.scale.height/2).setAlpha(0.75);
+      Sfx.play('roar'); this.cam.shake(1600,0.006); Sfx.music(true, -5);
     }
-    mkPart(i){ const a=this.arena, e=this.spawnEnemy({tex:this.colKey+'_body',hp:1e12,speed:0,dmg:25,xp:0,r:110,scale:0.85,blood:this.colTint}, a.x, a.y-260, 'colossus'); e.ph=i*Math.PI; e.spr.setOrigin(0.5,0.52); return e; }
-    hideRig(i){ const r=this.rigs[i]; [r.jaw,...r.eyes,...r.claws].forEach(o=>o.setVisible(false)); }
-    rig(i,e,s){ // jaw, glowing eyes and claws follow the body; they wind up before every attack
-      const r=this.rigs[i], W=this.colWind, t=e.t, slam=this.colAtk==='slam', jo=Math.max(W*(slam?0.4:1), this.colSnap*2);
-      r.jaw.setVisible(true).setPosition(e.x, e.y+(46+8+jo*42+Math.sin(t*3)*3)*s).setScale(s);
-      r.eyes.forEach((o,k)=>o.setVisible(true).setPosition(e.x+(k?50:-50)*s, e.y-34*s).setScale(s*(1.3+W*1.8+Math.sin(t*6+k)*0.15)).setAlpha(0.75+0.25*W));
-      r.claws.forEach((o,k)=>{ const sd=k?1:-1, lift=slam?W*80:0; o.setVisible(true).setScale(s).setPosition(e.x+sd*160*s, e.y+(30-lift+Math.sin(t*1.7+k*2)*10)*s)
-        .setRotation(sd*(-0.3+Math.sin(t*1.3+k)*0.12-(slam?W*0.6:0)+(this.colSnap>0&&slam?0.5:0))); });
+    mkPart(i){ const a=this.arena, A=Art.COL, e=this.spawnEnemy({tex:this.colKey+'_body',hp:1e12,speed:0,dmg:25,xp:0,r:A.r*0.95,scale:0.95,blood:this.colTint}, a.x, a.y-290, 'colossus');
+      Object.assign(e,{ph:i*Math.PI, tw:1, jt:0, jx:0, jy:0, hj:0, hjx:0, hjy:0, blink:0, bleed:0}); e.spr.setOrigin(A.ox/A.W, A.oy/A.H); return e; }
+    hideRig(i){ const r=this.rigs[i]; [r.shadow,r.w1,r.w2,r.mouth,r.jaw,...r.eyes,...r.glows,...r.claws].forEach(o=>o.setVisible(false)); }
+    rig(i,e,s,ox,oy,al){ // every part follows the body. W = wind-up, R = roar, snap = the moment an attack lands
+      const r=this.rigs[i], A=Art.COL, k=this.colK, W=this.colWind, t=e.t, br=Math.sin(t*1.7), st=Math.max(0,this.rageStage);
+      const R=this.roarT>0?Math.min(1,(1.4-this.roarT)/0.2)*Math.min(1,this.roarT/0.35):0, snap=this.colSnap/0.3, atk=this.colAtk;
+      const jo=Math.max(W*(atk==='slam'?0.3:0.6), R, snap*0.8), up=-18*W-10*R;
+      const X=e.x+ox+(R?rnd(-3,3):0), Y=e.y+oy+up*s, P=(lx,ly)=>[X+lx*s, Y+ly*s];
+      const sx=s*k*(1+0.012*br+0.04*W+0.02*R), sy=s*k*(1-0.02*br+0.05*W+0.04*R);
+      e.spr.setPosition(X,Y).setScale(sx,sy).setAlpha(al);
+      r.w1.setVisible(this.w1a>0.01).setPosition(X,Y).setScale(sx,sy).setAlpha(this.w1a*al);
+      r.w2.setVisible(this.w2a>0.01).setPosition(X,Y).setScale(sx,sy).setAlpha(this.w2a*al);
+      r.shadow.setVisible(true).setPosition(e.x+ox, e.y+200*s).setScale(7.6*s*(1-0.03*br), 1.7*s).setAlpha(0.6*al);
+      r.jaw.setVisible(true).setPosition(...P(A.jaw[0], A.jaw[1]+jo*62)).setScale(s*k).setRotation(Math.sin(t*2.3)*0.02+(R?rnd(-0.03,0.03):0)).setAlpha(al);
+      r.mouth.setVisible(true).setPosition(...P(A.mouth[0], A.mouth[1]+jo*20)).setScale((1.2+jo*3.4)*s).setAlpha((0.25+0.65*jo)*al);
+      const blink=e.blink>0?0.15:1;
+      A.eyes.forEach(([lx,ly,sz],n)=>{ const f=1+0.3*W+0.3*R+0.12*st+0.05*Math.sin(t*7+n);
+        r.eyes[n].setVisible(true).setPosition(...P(lx+Math.sin(t*0.9)*2,ly)).setScale(s*k*sz*f, s*k*sz*f*(n%2?1:blink)).setAlpha(al);
+        r.glows[n].setVisible(!this.lite).setPosition(...P(lx,ly)).setScale(s*sz*(1.4+0.9*W+0.9*R+0.3*st)).setAlpha((0.4+0.3*W+0.15*st)*al); });
+      r.claws.forEach((o,n)=>{ const sd=n?1:-1, [lx,ly]=A.claws[n]; let cx2=lx, cy2=ly+Math.sin(t*1.4+n*2)*7, rot=sd*(Math.sin(t*1.1+n)*0.06);
+        if (atk==='slam'){ cy2-=70*W; rot-=sd*0.55*W; if (snap>0){ cy2+=18*snap; rot+=sd*0.25*snap; } }
+        if (atk==='swipe' && this.plan && n===this.plan.side){ rot-=sd*0.9*W; cx2+=sd*30*W; }
+        if (atk==='swipe' && snap>0 && n===this.swipeSide){ rot+=sd*1.6*snap; }
+        if (R){ cx2+=sd*26*R; cy2-=26*R; rot-=sd*0.3*R; }
+        o.setVisible(true).setScale(s*k).setPosition(...P(cx2,cy2)).setRotation(rot).setAlpha(al); });
+    }
+    roar(first){ // jaw wide open, eyes flare, the ground shakes
+      const b=this.parts&&this.parts[0]; this.roarT=1.4; Sfx.play('roar'); this.cam.shake(first?1100:700, first?0.022:0.014);
+      if (b){ this.ring(b.x,b.y+40,b.r+60,this.colAcc); this.ring(b.x,b.y+40,b.r+160,0xff2a2a);
+        for (let i=0;i<(this.lite?6:16);i++){ const a=rnd(0.3,Math.PI-0.3); this.part(b.x+rnd(-40,40),b.y+80,Math.cos(a)*rnd(150,420),Math.sin(a)*rnd(80,260),0xff4a1a,rnd(0.4,0.7),rnd(1,2),'puff',true,1.4); } } // hot breath, below the face
+      if (first) this.cam.flash(250,120,0,10);
+    }
+    planAttack(atk){ // decides where an attack will land, a second early, so it can be shown on the floor
+      const b=pick(this.parts.filter(e=>e.alive)), q=this.nearestPlayer(b.x,b.y)||this.players[0], a=this.arena, P={atk,b}, WIND=this.crimson?0.8:1;
+      if (atk==='ring'){ const n=this.lite?16:24, o=Math.random()*TAU; P.angs=Array.from({length:n},(_,i)=>o+i/n*TAU); }
+      else if (atk==='spiral') P.a0=Math.random()*TAU;
+      else if (atk==='slam'){ for (const p of this.players) if (p.alive) for (let i=0;i<3;i++) this.teles.push({x:p.x+(i?rnd(-120,120):0), y:p.y+(i?rnd(-120,120):0), r:90, t:WIND, max:WIND, col:0xff2a2a, dmg:30}); }
+      else if (atk==='summon') P.spots=Array.from({length:8},(_,i)=>{ const an=i/8*TAU+0.2; let x=q.x+Math.cos(an)*260, y=q.y+Math.sin(an)*260; /* a ring around you, out in the open */ const dx=x-a.x, dy=y-a.y, d=Math.hypot(dx,dy); if (d>a.r-50){ x=a.x+dx/d*(a.r-50); y=a.y+dy/d*(a.r-50); } return {x,y}; });
+      else if (atk==='swipe'){ P.ang=Math.atan2(q.y-b.y,q.x-b.x); P.side=q.x<b.x?0:1; P.R=b.r+320; P.half=0.55; } // narrow enough to step out of in the wind-up
+      return P;
+    }
+    drawPlan(P,W){ // red warning zones on the floor while the Colossus winds up
+      const g=this.fxLow, b=P.b, pulse=0.5+0.5*Math.abs(Math.sin(this.T*10));
+      if (P.atk==='ring') for (const a of P.angs){ const c=Math.cos(a), s=Math.sin(a), x0=b.x+c*b.r*0.7, y0=b.y+s*b.r*0.7;
+        g.lineStyle(16,0xff1a2a,0.06+0.22*W).lineBetween(x0,y0,b.x+c*(b.r+560),b.y+s*(b.r+560)).lineStyle(2,0xff6a6a,0.25+0.6*W*pulse).lineBetween(x0,y0,b.x+c*(b.r+120+440*W),b.y+s*(b.r+120+440*W)); }
+      else if (P.atk==='spiral') for (let k=0;k<4;k++){ const a=P.a0+k*TAU/4; g.lineStyle(22,0xffb01a,0.05+0.2*W).beginPath(); g.arc(b.x,b.y,b.r+60+400*W,a,a+0.6); g.strokePath();
+        g.lineStyle(3,0xffd23f,0.3+0.5*W*pulse).lineBetween(b.x+Math.cos(a)*b.r*0.7,b.y+Math.sin(a)*b.r*0.7,b.x+Math.cos(a)*(b.r+520),b.y+Math.sin(a)*(b.r+520)); }
+      else if (P.atk==='summon') for (const s of P.spots) g.fillStyle(0xff1a2a,0.12+0.25*W).fillCircle(s.x,s.y,36).lineStyle(3,0xff4a4a,0.4+0.5*pulse).strokeCircle(s.x,s.y,36*(1.5-0.5*W));
+      else if (P.atk==='swipe'){ g.fillStyle(0xff1a2a,0.08+0.12*W).slice(b.x,b.y,P.R,P.ang-P.half,P.ang+P.half,false).fillPath();
+        g.fillStyle(0xff1a2a,0.25*W).slice(b.x,b.y,b.r+(P.R-b.r)*W,P.ang-P.half,P.ang+P.half,false).fillPath();
+        g.lineStyle(4,0xff3b3b,0.45+0.5*pulse).beginPath(); g.slice(b.x,b.y,P.R,P.ang-P.half,P.ang+P.half,false); g.closePath(); g.strokePath(); }
+    }
+    fireAttack(P){
+      const b=P.b; this.colSnap=0.3; this.cam.shake(220,0.006); Sfx.play('boom'); if (!b.alive) return; const sp=1+0.12*Math.max(0,this.rageStage);
+      if (P.atk==='ring') for (const a of P.angs) this.ebullet(b.x+Math.cos(a)*b.r*0.7,b.y+Math.sin(a)*b.r*0.7,a,170*sp,14,0xff4a8a);
+      else if (P.atk==='spiral'){ this.spiralQ=1.6; this.spiralA=P.a0; }
+      else if (P.atk==='slam') this.cam.shake(320,0.014); // the warning zones themselves do the damage
+      else if (P.atk==='summon') for (const s of P.spots){ const m=this.spawnEnemy(ENEMY.walker,s.x,s.y,'chase'); if (m) m.rise=0.6; this.burst(s.x,s.y,0x4a3a22,4); }
+      else if (P.atk==='swipe'){ this.swipeSide=P.side; this.cam.shake(300,0.012);
+        for (const q of this.players){ if (!q.alive) continue; const dx=q.x-b.x, dy=q.y-b.y, d=Math.hypot(dx,dy), da=Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(dy,dx)-P.ang));
+          if (d<P.R && da<P.half){ this.hurtPlayer(q,28*sp); q.vx+=dx/(d||1)*700; q.vy+=dy/(d||1)*700; } }
+        for (let i=0;i<(this.lite?8:22);i++){ const a=P.ang-P.half+2*P.half*i/21, rr=rnd(b.r+40,P.R); this.part(b.x+Math.cos(a)*rr,b.y+Math.sin(a)*rr,-Math.sin(a)*420*(P.side?1:-1),Math.cos(a)*420*(P.side?1:-1),0xffd0d0,0.25,rnd(0.8,1.3),'spark',true); } }
     }
     strikeLogic(dt){
       const C=this.cfg.colossus, a=this.arena, p=this.alivePlayer(); if(!p) return;
-      this.strikeT-=dt;
+      this.strikeT-=dt; this.colSnap=Math.max(0,this.colSnap-dt); this.roarT=Math.max(0,this.roarT-dt);
       this.fxLow.lineStyle(26,this.colTint,0.1).strokeCircle(a.x,a.y,a.r).lineStyle(5,this.colTint,0.75).strokeCircle(a.x,a.y,a.r);
-      this.colAtk=C.attacks[this.atkI%C.attacks.length]; this.colWind=Phaser.Math.Clamp(1-this.atkT/0.9,0,1); this.colSnap=Math.max(0,this.colSnap-dt);
-      if (this.colWind>0 && this.colAtk!=='slam' && this.parts[0]) this.fxLow.lineStyle(6,0xff3b3b,this.colWind*0.7).strokeCircle(this.parts[0].x,this.parts[0].y,140+120*(1-this.colWind));
-      // move the Colossus parts
+      // the entrance: darkness, it rises out of the ground, then roars and its name slams in
+      let rise=0, al=1;
+      if (this.intro<2.6){ this.intro+=dt; const I=this.intro, f=Phaser.Math.Easing.Cubic.Out(Math.min(1,I/1.5)); rise=(1-f)*340; al=Math.min(1,I/0.5);
+        this.dark.setPosition(this.scale.width/2,this.scale.height/2).setAlpha(0.75*(I<1.7?1:Math.max(0,1-(I-1.7)/0.9)));
+        const b=this.parts[0]; if (b && I<1.6 && Math.random()<0.7) this.part(b.x+rnd(-230,230),b.y+190,rnd(-80,80),rnd(-140,-40),0x4a3a32,rnd(0.6,1.1),rnd(1.6,2.8),'puff',false,1.4);
+        if (I>=1.3 && !this.roared){ this.roared=true; this.roar(true); this.H.strike(this.crimson); for (let i=0;i<5;i++) this.decal(b.x+rnd(-200,200),b.y+rnd(150,230),'scorch',0x000000,rnd(1,1.8),0.7); } }
+      else this.dark.setAlpha(0);
+      // it gets more wounded and angrier as the weekly HP drops and as you hurt it
+      const rage=Phaser.Math.Clamp((this.cfg.colLost||0)+this.colDmg*this.colMult/150000,0,1), stg=rage>=0.7?2:rage>=0.35?1:0, cl=v=>Phaser.Math.Clamp(v,0,1);
+      if (this.rageStage<0) this.rageStage=stg; else if (stg>this.rageStage){ this.rageStage=stg; this.roar(); this.H.toast(stg===2?`${C.name} IS ENRAGED!`:`${C.name} is getting angry!`); }
+      this.w1a+=(cl((rage-.2)/.3)-this.w1a)*Math.min(1,dt*2); this.w2a+=(cl((rage-.55)/.3)-this.w2a)*Math.min(1,dt*2);
+      // attacks: planned (and shown) a wind-up early, then fired
+      const WIND=this.crimson?0.8:1, live=this.intro>=2.6;
+      if (live){ this.atkT-=dt;
+        if (!this.plan && this.atkT<=WIND) this.plan=this.planAttack(C.attacks[this.atkI%C.attacks.length]);
+        this.colAtk=this.plan?this.plan.atk:(this.colSnap>0?this.colAtk:null); this.colWind=this.plan?cl(1-this.atkT/WIND):0;
+        if (this.plan) this.drawPlan(this.plan,this.colWind);
+        if (this.atkT<=0){ this.fireAttack(this.plan); this.atkI++; this.plan=null; this.atkT=(this.crimson?1.6:2.4)*(1-0.15*this.rageStage); } }
+      // move and animate the Colossus parts
       const split=this.parts.length>1;
-      this.parts.forEach((e,i)=>{ if(!e.alive) return; e.t+=dt;
-        const ox=split?Math.cos(e.t*0.8+e.ph)*260:Math.sin(e.t*0.5)*160, oy=split?Math.sin(e.t*0.8+e.ph)*180-60:-210+Math.sin(e.t*0.9)*40;
-        const s=split?0.6:0.85; e.x=a.x+ox; e.y=a.y+oy; e.spr.setPosition(e.x,e.y).setScale(s*(1+Math.sin(e.t*4)*0.02), s*(1-Math.sin(e.t*4)*0.015)); e.r=split?78:110; this.rig(i,e,s);
+      this.parts.forEach((e,i)=>{ if(!e.alive) return;
+        const s=split?0.62:0.95, ex=split?Math.cos(e.t*0.6+e.ph)*270:Math.sin(e.t*0.45)*120, ey=split?Math.sin(e.t*0.6+e.ph)*150-150:-290+Math.sin(e.t*0.7)*24;
+        e.x=a.x+ex; e.y=a.y+ey; e.r=Art.COL.r*s;
+        if ((e.tw-=dt)<=0){ e.tw=rnd(0.7,2.4)/(1+this.rageStage*0.6); e.jt=0.16; e.jx=rnd(-10,10); e.jy=rnd(-5,5); if (Math.random()<0.5) e.blink=0.12; }
+        e.jt=Math.max(0,e.jt-dt); e.blink-=dt; e.hj=Math.max(0,e.hj-dt*8); e.bleed-=dt;
+        const jf=e.jt/0.16, ox=(e.jx*jf+e.hjx*e.hj*9)*s, oy=(e.jy*jf+e.hjy*e.hj*9)*s+rise;
+        e.tint0=[0xffffff,0xffe0dc,0xffc4bc][this.rageStage]; if (!(e.flash>0)) e.spr.setTint(e.tint0);
+        this.rig(i,e,s,ox,oy,al);
+        if (this.rageStage>0 && !this.lite && Math.random()<0.06*this.rageStage) this.part(e.x+rnd(-0.8,0.8)*e.r,e.y+rnd(-0.7,0.6)*e.r,rnd(-10,10),rnd(-70,-30),0x2a2226,rnd(0.8,1.4),rnd(0.8,1.4),'puff',false,1.2); // steam from its wounds
         e.shield=this.orbs.some(o=>o.alive);
         if (e.shield) this.fx.lineStyle(16,0x8fe3ff,0.15).strokeCircle(e.x,e.y,e.r+40).lineStyle(4,0x8fe3ff,0.7+Math.sin(this.T*8)*0.2).strokeCircle(e.x,e.y,e.r+40);
-        for (const q of this.players) if (q.alive && (q.x-e.x)**2+(q.y-e.y)**2<(e.r+14)**2) this.hurtPlayer(q,25); });
+        if (live) for (const q of this.players){ if (!q.alive) continue; const dx=q.x-e.x, dy=q.y-e.y, d=Math.hypot(dx,dy)||1;
+          if (d<e.r+14){ this.hurtPlayer(q,25); q.x=e.x+dx/d*(e.r+16); q.y=e.y+dy/d*(e.r+16); } } }); // touching it hurts, and you can't walk inside it
       // shield orbs orbit the Colossus
-      this.orbs.forEach((o,i)=>{ if(!o.alive) return; const b=this.parts[0]; o.t+=dt; const an=o.t*1.2+i*TAU/this.orbs.length; o.x=b.x+Math.cos(an)*190; o.y=b.y+Math.sin(an)*190; o.spr.setPosition(o.x,o.y); this.bar(o); });
+      this.orbs.forEach((o,i)=>{ if(!o.alive) return; const b=this.parts[0]; o.t+=dt; const an=o.t*1.2+i*TAU/this.orbs.length; o.x=b.x+Math.cos(an)*(b.r+90); o.y=b.y+Math.sin(an)*(b.r+90); o.spr.setPosition(o.x,o.y); this.bar(o); });
+      // enemy bullets that leave the arena are recycled, so the pool never runs dry mid-attack
+      for (const o of this.EB) if (o.alive && (o.x-a.x)**2+(o.y-a.y)**2>(a.r+160)**2) this.free(o);
       // gimmicks
-      if ((this.gimT-=dt)<=0){
-        if (C.gimmick==='shield'){ this.gimT=26; this.orbs=[]; for (let i=0;i<4;i++){ const o=this.spawnEnemy({tex:'orb',hp:700,speed:0,dmg:15,xp:2,r:18,scale:1.4,blood:0x8fe3ff},a.x,a.y,'orb'); if(o){o.t=0; this.orbs.push(o);} } this.H.toast('SHIELD UP! Kill the orbs!'); }
-        else if (C.gimmick==='split'){ if (this.parts.length===1){ this.parts.push(this.mkPart(1)); this.gimT=15; this.H.toast('SPLITZILLA SPLITS!'); this.cam.shake(400,0.01); }
+      if (live && (this.gimT-=dt)<=0){
+        if (C.gimmick==='shield'){ this.gimT=26; for (const o of this.orbs) if (o.alive) this.freeE(o); this.orbs=[];
+          for (let i=0;i<4;i++){ const o=this.spawnEnemy({tex:'orb',hp:700,speed:0,dmg:15,xp:2,r:18,scale:1.4,blood:0x8fe3ff},a.x,a.y,'orb'); if(o){o.t=0; this.orbs.push(o);} } this.H.toast('SHIELD UP! Kill the orbs!'); }
+        else if (C.gimmick==='split'){ if (this.parts.length===1){ this.parts.push(this.mkPart(1)); this.gimT=15; this.H.toast('SPLITZILLA SPLITS!'); this.roar(); }
           else { const b=this.parts.pop(); this.freeE(b); this.hideRig(1); this.gimT=18; this.H.toast('It merged back together!'); } }
-        else if (C.gimmick==='flip'){ this.flipped=!this.flipped; this.gimT=this.flipped?6:14; this.tweens.add({targets:this.cam, rotation:this.flipped?Math.PI:0, duration:600, ease:'Cubic.easeInOut'}); if (this.flipped) this.H.toast('FLIP!'); }
-        else if (C.gimmick==='hell'){ this.gimT=0.12; const b=this.parts[0]; this.spiralT+=0.5; for (let k=0;k<3;k++) this.ebullet(b.x,b.y,this.spiralT+k*TAU/3,150,10,0x3bffea); }
+        else if (C.gimmick==='flip'){ this.flipped=!this.flipped; this.gimT=this.flipped?6:14; this.tweens.add({targets:this.cam, rotation:this.flipped?Math.PI:0, duration:600, ease:'Cubic.easeInOut'}); if (this.flipped){ this.H.toast('FLIP!'); this.roar(); } }
+        else if (C.gimmick==='hell'){ this.gimT=0.15; const b=this.parts[0]; this.spiralT+=0.5; for (let k=0;k<3;k++) this.ebullet(b.x,b.y,this.spiralT+k*TAU/3,150,10,0x3bffea); }
       }
-      // attacks
-      if ((this.atkT-=dt)<=0){
-        const atk=C.attacks[this.atkI++%C.attacks.length]; this.atkT=(this.crimson?1.6:2.4); this.colSnap=0.3; this.cam.shake(200,0.005); Sfx.play('boom'); const b=pick(this.parts.filter(e=>e.alive));
-        if (atk==='ring'){ const n=this.lite?16:24; for (let i=0;i<n;i++) this.ebullet(b.x,b.y,i/n*TAU+Math.random(),170,14,0xff4a8a); }
-        else if (atk==='spiral'){ this.spiralQ=1.6; }
-        else if (atk==='slam'){ for (const q of this.players) if (q.alive) for (let i=0;i<3;i++) this.teles.push({x:q.x+rnd(-90,90)*(i>0),y:q.y+rnd(-90,90)*(i>0),r:80,t:1.1,col:0xff3b3b,dmg:30}); }
-        else if (atk==='summon'){ for (let i=0;i<8;i++){ const an=i/8*TAU; this.spawnEnemy(ENEMY.walker,b.x+Math.cos(an)*140,b.y+Math.sin(an)*140,'chase'); } }
-      }
-      if (this.spiralQ>0){ this.spiralQ-=dt; this.spiralA=(this.spiralA||0)+dt*5; if ((this.T*12|0)!==(this.lastSp|0)){ this.lastSp=this.T*12; const b=this.parts[0]; for (let k=0;k<4;k++) this.ebullet(b.x,b.y,this.spiralA+k*TAU/4,190,12,0xffd23f); } }
+      if (this.spiralQ>0){ this.spiralQ-=dt; this.spiralA+=dt*5; if ((this.T*12|0)!==(this.lastSp|0)){ this.lastSp=this.T*12; const b=this.parts[0]; for (let k=0;k<4;k++) this.ebullet(b.x,b.y,this.spiralA+k*TAU/4,190*(1+0.12*this.rageStage),12,0xffd23f); } }
       if (this.strikeT<=0) this.end(true);
     }
 
@@ -667,7 +751,7 @@ const Game = (() => {
     updateTeles(dt){
       this.teles=this.teles.filter(t=>{
         if (t.once){ this.fxLow.lineStyle(3,t.col,0.6).strokeCircle(t.x,t.y,t.r); return false; }
-        t.t-=dt; const f=Math.max(0,1-t.t/1.1);
+        t.t-=dt; const f=Math.max(0,1-t.t/(t.max||1.1));
         this.fxLow.fillStyle(t.col,0.1).fillCircle(t.x,t.y,t.r).fillStyle(t.col,0.15+f*0.25).fillCircle(t.x,t.y,t.r*f).lineStyle(4,t.col,0.5+0.5*Math.abs(Math.sin(this.T*12))).strokeCircle(t.x,t.y,t.r);
         if (t.t<=0){ if (t.dmg) for (const q of this.players) if (q.alive && (q.x-t.x)**2+(q.y-t.y)**2<t.r*t.r) this.hurtPlayer(q,t.dmg);
           if (t.edmg) this.near(t.x,t.y,t.r,e=>{ if (e.beh!=='boss') this.hurt(e,t.edmg,0,0,true); });
@@ -712,8 +796,8 @@ const Game = (() => {
     updateCamera(){
       const al=this.players.filter(p=>p.alive), ps=al.length?al:this.players;
       let x=0,y=0; for (const p of ps){ x+=p.x; y+=p.y; } x/=ps.length; y/=ps.length;
-      if (this.phase==='strike' && this.parts[0]){ x+=(this.parts[0].x-x)*0.4; y+=(this.parts[0].y-y)*0.4; } // keep the Colossus in view
-      let z=this.baseZoom;
+      if (this.phase==='strike' && this.parts[0]){ x+=(this.parts[0].x-x)*0.5; y+=(this.parts[0].y-y)*0.5; } // keep the Colossus in view
+      let z=this.baseZoom*(this.phase==='strike'?0.74:1); // pulled back so the huge Colossus fits
       if (ps.length>1){ const dx=Math.abs(ps[0].x-ps[1].x)+260, dy=Math.abs(ps[0].y-ps[1].y)+260; z=Math.max(this.baseZoom*0.55, Math.min(z, this.scale.width/dx, this.scale.height/dy)); }
       this.cam.setZoom(z); this.cam.centerOn(x,y);
       const v=this.cam.worldView, pad=400, T=512, bw=Math.ceil((v.width+pad*2)/T)*T+T, bh=Math.ceil((v.height+pad*2)/T)*T+T;
@@ -750,7 +834,7 @@ const Game = (() => {
     hudState(){
       const p=this.players[0];
       return {hp:p.hp, max:this.maxHp, hp2:this.players[1]?.hp, xp:this.xp, need:this.need, level:this.level, kills:this.kills, T:this.T, zi:this.zi,
-        zone:this.zone?.name, phase:this.phase, zoneLeft:Math.max(0,150-this.zoneT), strikeLeft:this.strikeT, colDmg:Math.round(this.colDmg*this.colMult), coins:this.coins,
+        zone:this.zone?.name, phase:this.phase, zoneLeft:Math.max(0,150-this.zoneT), strikeLeft:this.strikeT, colDmg:Math.min(RUN_DMG_CAP,Math.round(this.colDmg*this.colMult)), coins:this.coins,
         boss:this.boss&&this.boss.alive?{name:this.boss.name, f:this.boss.hp/this.boss.max}:null,
         weapons:this.weapons.map(w=>({icon:w.def.icon, lvl:w.lvl, evo:w.evo})), passives:Object.entries(this.passives).map(([k,l])=>({icon:PASSIVES[k].icon,lvl:l}))};
     }
@@ -779,7 +863,7 @@ const Game = (() => {
     if (x1<0){ x0=y0=0; x1=f.cutWidth-1; y1=f.cutHeight-1; }
     const s=Math.round(Math.max(x1-x0,y1-y0)*1.08)+2, sx=Math.round((x0+x1-s)/2), sy=Math.round((y0+y1-s)/2);
     c.width=c.height=s; c.getContext('2d').drawImage(f.source.image,f.cutX+sx,f.cutY+sy,s,s,0,0,s,s); return c; };
-  api.colossusArt = C => Art.titleCanvas(game.scene.getScene('boot'), C);
+  api.colossusArt = (C,lost) => Art.titleCanvas(game.scene.getScene('boot'), C, lost);
   api.stop = () => { game.scene.stop('run'); Sfx.music(false); };
   api.pause = on => { const s=api.scene; if (s && !s.over) s.paused = on; };
   api.choose = c => api.scene && api.scene.choose(c);

@@ -26,7 +26,7 @@
   }
   const overlay = (id,on) => { $(id).classList.toggle('on', on); if (on) $('banner').classList.remove('go'); }; // a banner never shows through a menu
   function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; $('toasts').appendChild(d); setTimeout(()=>d.remove(), 3200); }
-  function banner(t,s){ const b=$('banner'); $('bn-t').textContent=t; $('bn-s').textContent=s||''; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  function banner(t,s,slam){ const b=$('banner'); $('bn-t').textContent=t; $('bn-s').textContent=s||''; b.classList.remove('go'); b.classList.toggle('slam',!!slam); void b.offsetWidth; b.classList.add('go'); }
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { Sfx.play('click'); enterTitle(); });
 
   /* ---------- saving ---------- */
@@ -102,7 +102,12 @@
   /* ---------- title ---------- */
   function enterTitle(){
     show('s-title'); renderTitle(); renderColossus();
+    let seen=true; try { seen = localStorage.getItem('colossus-intro')==='1'; } catch {} if (!seen) showIntro(); // first visit only
   }
+  function showIntro(){ overlay('s-intro',true); setTimeout(()=>$('in-go').focus(),50); }
+  function closeIntro(){ overlay('s-intro',false); try { localStorage.setItem('colossus-intro','1'); } catch {} }
+  $('in-go').onclick = () => { Sfx.play('click'); closeIntro(); };
+  $('b-help').onclick = () => { Sfx.play('click'); showIntro(); };
   function renderTitle(){
     $('cn-name').style.color = mode==='user' ? COSMETICS.color[S.equipped.color]?.hex||'' : ''; // name colour cosmetic shows in the corner
     if (!charUnlocked(S.lastChar)) S.lastChar='spark';
@@ -123,7 +128,8 @@
   function renderColossus(){
     const left = Math.max(0, col.hp - shared.damage), f = left/col.hp;
     $('c-name').textContent = col.name; $('c-name').style.setProperty('--bc', '#'+col.eye.toString(16).padStart(6,'0'));
-    const art=$('bgart'); if (art.dataset.id!==col.id){ art.innerHTML=''; try { art.appendChild(Game.colossusArt(col)); art.dataset.id=col.id; } catch(e){} } // retried next render if the game isn't booted yet
+    const art=$('bgart'), lost=Net.online?1-f:0, ak=col.id+':'+Math.round(lost*10); // it looks more wounded as the week's HP drops
+    if (art.dataset.id!==ak){ try { const c=Game.colossusArt(col,lost); art.innerHTML=''; art.appendChild(c); art.dataset.id=ak; } catch(e){} } // retried next render if the game isn't booted yet
     $('c-gim').textContent = 'Gimmick: '+col.gimmickText;
     $('c-bar').style.width = (f*100).toFixed(2)+'%';
     $('c-hp').textContent = Net.online ? `${fmt(left)} HP left (${(f*100).toFixed(1)}%)` : 'Offline: can\'t see the shared health bar';
@@ -192,7 +198,7 @@
     $('hud').classList.add('on'); $('touch').classList.add('on'); $('bossbar').style.display='none'; $('colbar').style.display='none';
     inRun=true; modal=false; hudCache={}; downShown=!!shared.killedAt; tutStep=S.tut?99:0;
     Game.start({char:ch, daily:dailyMod(), opt:{...opt}, twoP:$('twop').checked && !isTouch, lite:!!S.settings.lite, skin:S.equipped.skin, trail:S.equipped.trail,
-      unlocked:S.unlocks.weapons, colossus:col, lunch:activeEvent('lunch'), horde:activeEvent('horde'), hooks});
+      unlocked:S.unlocks.weapons, colossus:col, colLost:Net.online?Math.min(1,shared.damage/col.hp):0, lunch:activeEvent('lunch'), horde:activeEvent('horde'), hooks});
     try { trackPlayStart('colossus'); } catch {}
   }
   let tutStep=0;
@@ -209,7 +215,7 @@
       set('h-k','k',st.kills+'|'+st.coins,e=>e.textContent=`💀 ${fmt(st.kills)}  🪙 ${st.coins}`);
       set('hicons','ic',JSON.stringify([st.weapons,st.passives]),e=>e.innerHTML=st.weapons.map(w=>`<span class="${w.evo?'evo':''}">${w.icon}${w.evo?'★':w.lvl}</span>`).join('')+st.passives.map(p=>`<span>${p.icon}${p.lvl}</span>`).join(''));
       const bb=$('bossbar'); bb.style.display = st.boss?'block':'none'; if (st.boss){ $('h-bn').textContent=st.boss.name; $('h-bb').style.width=(st.boss.f*100)+'%'; }
-      if (st.phase==='strike'){ const left=Math.max(0,col.hp-shared.damage-(mode==='user'?st.colDmg:0));
+      if (st.phase==='strike'){ const left=Math.max(0,col.hp-shared.damage-st.colDmg); // guests see their hits move it too (the note says they won't count)
         $('h-cb').style.width=(left/col.hp*100).toFixed(2)+'%'; $('coldmg').textContent=fmt(st.colDmg);
         if (!left && !downShown && mode==='user' && Net.online){ downShown=true; banner('COLOSSUS DOWN!', 'Finish the strike to lock it in!'); } }
       if (tutStep<TUT.length && st.T>=TUT[tutStep][0]) toast(TUT[tutStep++][1]);
@@ -232,7 +238,7 @@
       ok.onclick=()=>{ overlay('s-level',false); modal=false; levelChoices=null; done(); }; box.appendChild(ok);
       levelChoices=null; overlay('s-level', true); setTimeout(()=>ok.focus(),50);
     },
-    strike(crimson){ banner(crimson?'??? CRIMSON COLOSSUS ???':'COLOSSUS STRIKE!', `${col.name} · 90 seconds · every hit counts`);
+    strike(crimson){ banner(crimson?`??? ${col.name} ???`:col.name, crimson?'THE CRIMSON COLOSSUS · 90 seconds':'COLOSSUS STRIKE · 90 seconds · every hit counts', true);
       $('colbar').style.display='block'; $('h-cn').textContent=crimson?'??? '+col.name+' ???':col.name;
       const ev = activeEvent('lunch'); $('h-cm').textContent = mode==='user'&&Net.online ? (ev?'LUNCH RUSH: 2× damage!':'Your damage goes into the shared bar') : 'Guest/offline: this damage won\'t count'; },
     autoLite(){ S.settings.lite=true; applySettings(); save(); toast('Lite mode is on to keep things smooth'); },
@@ -242,6 +248,7 @@
   function pickCard(c){ if (!levelChoices) return; levelChoices=null; Sfx.play('click'); overlay('s-level',false); modal=false; Game.choose(c); }
   addEventListener('keydown', e => {
     if (levelChoices && /^[1-4]$/.test(e.key) && levelChoices[e.key-1]) pickCard(levelChoices[e.key-1]);
+    if (e.key==='Escape' && $('s-intro').classList.contains('on')) closeIntro();
     if (e.key==='Escape' && inRun && !modal) togglePause(!$('s-pause').classList.contains('on'));
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && inRun && !modal) togglePause(true); });

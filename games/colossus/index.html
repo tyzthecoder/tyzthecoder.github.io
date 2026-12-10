@@ -83,6 +83,22 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 .weekly .more{display:none;text-align:left;margin-top:.6rem;padding-top:.5rem;border-top:1px solid var(--line)}
 .weekly .more .mini{margin:.2rem 0}
 .weekly.open .more{display:block}.weekly.open .more-tag{display:none}
+.help{position:fixed;top:max(.5rem,env(safe-area-inset-top));right:.6rem;width:2.9rem;height:2.9rem;border-radius:50%;background:#000a;border:1px solid var(--line);font:900 1.35rem var(--disp);transition:transform .15s cubic-bezier(.2,1.4,.4,1),border-color .15s,box-shadow .15s}
+.help:hover{transform:scale(1.12);border-color:var(--red);box-shadow:0 0 1rem #ff2a3d66}
+.help:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#s-intro{background:radial-gradient(circle at 50% 40%,#3a0610ee,#070103f5 70%)}
+.intro{width:min(46rem,100%);padding:0 .5rem}
+.intro h2{margin:0 0 1.5rem;font:900 clamp(2rem,7.6vw,4rem)/1.04 var(--disp);letter-spacing:.02em;white-space:nowrap}
+.intro h2 span{display:block;animation:slamIn .45s cubic-bezier(.3,1.6,.5,1) both;text-shadow:0 .3rem 0 #000,0 0 2rem #000}
+.intro h2 span:nth-child(1){animation-delay:.1s}
+.intro h2 span:nth-child(2){animation-delay:.4s;color:var(--gold)}
+.intro h2 span:nth-child(3){animation-delay:.7s;color:#ff3347;text-shadow:0 .3rem 0 #4a000a,0 0 1.6rem #ff2a3d}
+.intro p{margin:0 0 1.9rem;font-size:clamp(1.05rem,3.6vw,1.3rem);font-weight:800;line-height:1.55;color:#f4e8ea}
+.intro p span{display:block;animation:fadeUp .4s ease both}
+.intro p span:nth-child(1){animation-delay:1s}.intro p span:nth-child(2){animation-delay:1.15s}.intro p span:nth-child(3){animation-delay:1.3s}
+#in-go{animation:pop .4s 1.5s both,pulse 1.6s 1.9s ease-in-out infinite}
+@keyframes slamIn{0%{transform:scale(2.6);opacity:0;filter:blur(6px)}60%{transform:scale(.94);opacity:1;filter:blur(0)}100%{transform:scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:none}}
 #rays{position:fixed;left:50%;top:40%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;pointer-events:none;z-index:-2;opacity:.16;
   background:repeating-conic-gradient(from 0deg,#ff2a3d 0deg 6deg,transparent 6deg 22deg);
   -webkit-mask-image:radial-gradient(circle,#000 0,transparent 55%);mask-image:radial-gradient(circle,#000 0,transparent 55%);animation:spin 90s linear infinite}
@@ -147,6 +163,9 @@ h2.t{margin:.25rem 0 .65rem;font:900 clamp(1.6rem,5vw,2.1rem) var(--disp);text-s
 #banner.go{visibility:visible;animation:bannerIn 2.4s ease forwards}
 #hud:not(.on)~#banner{display:none}
 #banner b{font:900 clamp(30px,7vw,72px)/1.05 var(--disp);text-shadow:0 5px 0 var(--red2),0 0 30px #000;padding:0 16px}
+#banner.slam b{font-size:clamp(40px,9vw,112px);letter-spacing:.03em;text-shadow:0 6px 0 #5a000c,0 0 40px #ff0022,0 0 90px #ff002288;animation:slam .6s cubic-bezier(.3,1.6,.5,1) both,quake .35s .45s linear}
+@keyframes slam{0%{transform:scale(3.4);opacity:0;filter:blur(8px)}55%{transform:scale(.9);opacity:1;filter:blur(0)}100%{transform:scale(1)}}
+@keyframes quake{0%,100%{translate:0 0}20%{translate:-9px 4px}40%{translate:8px -5px}60%{translate:-6px -3px}80%{translate:5px 4px}}
 #banner span{font-weight:800;font-size:clamp(15px,2.2vw,22px);color:var(--gold);text-shadow:0 2px 0 #000,0 0 10px #000;margin-top:8px}
 #s-title,#s-select,#s-boards,#s-coll,#s-results{padding-top:calc(58px + env(safe-area-inset-top))}
 #toasts{position:fixed;bottom:max(120px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:90vw}
@@ -181,7 +200,7 @@ tr.me{background:#ff2a3d33}
 /* phones: shorter HP bar so the timer fits, boss bar moves to the bottom (the weapon icons wrap at the top) */
 @media (max-width:600px){.icons{gap:.45rem}.ibtn{font-size:.68rem}#hpbar{width:28vw}.hudtxt{font-size:14px}#h-zone{font-size:11px!important}#hicons{max-width:58vw}#bossbar{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}
 @media (max-height:560px){.logo{font-size:2.4rem;margin:.25rem 0}#s-title .logo{margin-bottom:.8rem}.icons{margin-top:.8rem}.weekly{margin-top:.8rem}.panel{padding:.6rem}.btn.big{padding:.7rem 2.4rem}}
-@media (prefers-reduced-motion:reduce){.logo,.btn.big,#rays,#bgart,.screen::before,.screen::after,.card:hover canvas{animation:none}}
+@media (prefers-reduced-motion:reduce){.intro span,#in-go,.logo,.btn.big,#rays,#bgart,.screen::before,.screen::after,.card:hover canvas{animation:none}}
 </style>
 </head>
 <body>
@@ -217,6 +236,7 @@ tr.me{background:#ff2a3d33}
 <!-- title -->
 <section class="screen center" id="s-title">
   <div class="logo">COLOSSUS</div>
+  <button class="help" id="b-help" type="button" aria-label="How it works">?</button>
   <div id="rays"></div><div id="bgart"></div>
   <button class="btn red big" id="play" type="button">PLAY</button>
   <p class="mini" id="playas"></p>
@@ -272,6 +292,14 @@ tr.me{background:#ff2a3d33}
 </section>
 
 <!-- settings -->
+<!-- what the game is, in four lines: shown once, and from the ? button -->
+<section class="screen overlay" id="s-intro" role="dialog" aria-modal="true" aria-labelledby="in-h">
+  <div class="intro">
+    <h2 id="in-h"><span>ONE MONSTER.</span><span>EVERYONE.</span><span>ONE WEEK.</span></h2>
+    <p><span>Every player fights the same giant boss.</span><span>Your damage counts toward taking it down.</span><span>Kill it before it escapes.</span></p>
+    <button class="btn red big" id="in-go" type="button">LET'S GO</button>
+  </div>
+</section>
 <section class="screen overlay" id="s-set">
   <div class="panel">
     <h2 class="t" style="margin-top:0">SETTINGS</h2>
