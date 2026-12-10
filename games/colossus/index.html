@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14060a">
+<title>COLOSSUS</title>
+<style>
+:root{--red:#ff2a3d;--red2:#b3001b;--gold:#ffd23f;--bg:#14060a;--card:#22101499;--line:#ffffff1f;--txt:#fff;--dim:#c9b6ba}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+input{font:inherit;user-select:text;-webkit-user-select:text}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px 24px;z-index:10;
+  background:radial-gradient(1200px 700px at 50% -10%,#5a0a16 0%,#1a070c 55%,#0c0306 100%)}
+.screen.on{display:flex;animation:fadeIn .25s ease}
+.overlay{background:#0b0306d9;backdrop-filter:blur(3px);justify-content:center;z-index:30}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #ff2a3d88,0 10px 0 #7a0012}50%{transform:scale(1.04);box-shadow:0 0 0 14px #ff2a3d00,0 10px 0 #7a0012}}
+@keyframes shimmer{from{background-position:-200px 0}to{background-position:200px 0}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,2px)}75%{transform:translate(3px,-2px)}}
+@keyframes bannerIn{0%{transform:scale(2.4);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(.95)}}
+.logo{font:900 clamp(44px,12vw,92px)/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:.04em;margin:18px 0 4px;color:#fff;
+  text-shadow:0 4px 0 var(--red2),0 8px 0 #4a0010,0 0 40px #ff2a3d88;animation:float 3s ease-in-out infinite}
+.sub{color:var(--dim);font-weight:600;margin:0 0 12px;text-align:center}
+.panel{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px 0;box-shadow:0 10px 30px #0008}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:14px;background:#ffffff14;border:1px solid var(--line);font-weight:800;transition:transform .1s,background .15s}
+.btn:hover{background:#ffffff22}.btn:active{transform:scale(.96)}
+.btn.red{background:linear-gradient(#ff4152,#d4001c);border-color:#ff6a78;box-shadow:0 5px 0 #7a0012}
+.btn.big{font:900 clamp(30px,8vw,46px)/1 "Arial Black",Impact,sans-serif;padding:18px 54px;border-radius:22px;letter-spacing:.05em;animation:pulse 1.6s ease-in-out infinite;min-width:min(340px,90%)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.row .btn{flex:1 1 140px}
+label.f{display:block;font-size:14px;color:var(--dim);margin:10px 0 4px}
+.inp{display:flex;gap:6px}
+.inp input{flex:1;min-width:0;height:50px;border-radius:12px;border:2px solid #ffffff33;background:#0008;color:#fff;padding:0 14px;font-size:18px;outline:none}
+.inp input:focus{border-color:var(--red)}
+.eye{width:50px;border-radius:12px;background:#ffffff14;border:1px solid var(--line);font-size:20px}
+.tabs{display:flex;gap:6px;margin-bottom:6px}
+.tabs button{flex:1;padding:12px;border-radius:12px;background:#ffffff10;font-weight:800}
+.tabs button.on{background:var(--red);box-shadow:0 4px 0 #7a0012}
+.err{color:#ff8a95;min-height:22px;margin:8px 0;font-size:15px}
+.note{color:var(--dim);font-size:13px;text-align:center;margin:8px 0}
+.check{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}
+.check input{width:24px;height:24px;accent-color:var(--red)}
+.link{color:var(--dim);text-decoration:underline;padding:10px;font-size:15px}
+#corner{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:40;display:none;align-items:center;gap:8px;background:#000a;border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;font-size:14px}
+#corner.on{display:flex}
+.bar{height:22px;border-radius:11px;background:#0009;border:2px solid #ffffff33;overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff2a3d,#ff7a3d);transition:width .4s}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff6,transparent) no-repeat;background-size:120px 100%;animation:shimmer 1.6s linear infinite}
+.boss-name{font:900 22px/1.1 "Arial Black",Impact,sans-serif;letter-spacing:.03em}
+.mini{font-size:13px;color:var(--dim)}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:#ffffff18;font-size:13px;margin:2px}
+.event{background:linear-gradient(90deg,#ffd23f,#ff7a3d);color:#2a0a00;border-radius:14px;padding:8px 12px;font-weight:900;text-align:center;width:min(520px,100%);animation:shake 2.5s ease-in-out infinite}
+.event.soon{background:#ffffff14;color:#fff;animation:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:min(760px,100%)}
+.card{background:#ffffff10;border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center;transition:transform .12s,border-color .12s;animation:pop .35s both}
+.card:hover{transform:translateY(-3px)}
+.card.sel{border-color:var(--red);background:#ff2a3d22;box-shadow:0 0 0 3px #ff2a3d55}
+.card.locked{opacity:.5}
+.card canvas{width:64px;height:64px}
+.card h3{margin:4px 0;font:900 18px "Arial Black",Impact,sans-serif}
+.card p{margin:0;font-size:13px;color:var(--dim);font-weight:500}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20;display:none;padding:max(8px,env(safe-area-inset-top)) 10px 10px}
+#hud.on{display:block}
+#hud .top{display:flex;gap:10px;align-items:center}
+#xpbar{position:fixed;left:0;right:0;top:0;height:8px;background:#0008}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3be0ff,#5bff6a);width:0}
+#hpbar{width:min(220px,36vw);height:16px}
+#hpbar i{background:linear-gradient(90deg,#5bff6a,#c6ff3d)}
+.hudtxt{font:900 16px "Arial Black",Impact,sans-serif;text-shadow:0 2px 0 #000,0 0 6px #000}
+#htime{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
+#hright{margin-left:auto;text-align:right}
+#hicons{margin-top:6px;font-size:18px;display:flex;gap:4px;flex-wrap:wrap;max-width:60vw}
+#hicons span{background:#0009;border-radius:8px;padding:1px 5px;font-size:14px}
+#hicons span.evo{background:#ffd23f;color:#000}
+#pausebtn{pointer-events:auto;width:46px;height:46px;border-radius:12px;background:#000a;border:1px solid var(--line);font-size:20px}
+#bossbar,#colbar{position:fixed;left:50%;transform:translateX(-50%);top:max(64px,calc(env(safe-area-inset-top) + 56px));width:min(560px,92vw);display:none;text-align:center}
+#colbar{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+#colbar .bar{height:26px}
+#colbar .bar i{background:linear-gradient(90deg,#b3001b,#ff2a3d,#ffd23f)}
+#coldmg{font:900 26px "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 3px 0 #7a0012}
+#banner{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:25;text-align:center}
+#banner.go{animation:bannerIn 2.4s ease forwards}
+#banner b{font:900 clamp(30px,8vw,64px)/1.05 "Arial Black",Impact,sans-serif;text-shadow:0 5px 0 var(--red2),0 0 30px #000}
+#banner span{font-weight:800;color:var(--gold);text-shadow:0 2px 0 #000;margin-top:6px}
+#s-title,#s-select,#s-boards,#s-coll,#s-results{padding-top:calc(58px + env(safe-area-inset-top))}
+#toasts{position:fixed;bottom:max(120px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:90vw}
+.toast{background:#000c;border:1px solid var(--red);border-radius:12px;padding:8px 14px;font-weight:800;animation:pop .3s both;text-align:center}
+#hurt{position:fixed;inset:0;pointer-events:none;z-index:15;box-shadow:inset 0 0 120px #ff000000;transition:box-shadow .3s}
+#hurt.on{box-shadow:inset 0 0 120px #ff0000aa;transition:none}
+/* touch joystick */
+#touch{position:fixed;inset:0;z-index:18;display:none;touch-action:none}
+#touch.on{display:block}
+#jbase,#jknob{position:fixed;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+#jbase{width:130px;height:130px;border:3px solid #ffffff55;background:#ffffff12}
+#jknob{width:60px;height:60px;background:#ff2a3dcc;border:3px solid #fff}
+/* level-up cards */
+.lv{font:900 clamp(34px,9vw,56px)/1 "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 5px 0 #7a4a00;margin-bottom:14px;animation:pop .4s}
+.cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(900px,100%)}
+.cards .card{flex:1 1 190px;max-width:260px;cursor:pointer;padding:16px 12px;min-height:150px}
+.cards .card .ic{font-size:40px;line-height:1.1}
+.cards .card .new{color:var(--gold);font-size:12px;font-weight:900}
+.cards .card:nth-child(2){animation-delay:.06s}.cards .card:nth-child(3){animation-delay:.12s}.cards .card:nth-child(4){animation-delay:.18s}
+/* results & boards */
+.big-num{font:900 clamp(40px,11vw,72px)/1 "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 5px 0 #7a0012;animation:pop .5s}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 6px;border-bottom:1px solid var(--line)}
+td:first-child{width:38px;color:var(--dim)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.me{background:#ff2a3d33}
+.range{width:100%;accent-color:var(--red);height:30px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
+.set select{font:inherit;background:#0008;color:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.close{position:sticky;top:0;align-self:flex-end;z-index:2}
+.offline{color:#ffb03b;font-weight:800;text-align:center;margin:4px 0}
+.lite .logo,.lite .btn.big,.lite .event,.lite .bar i::after{animation:none}
+@media (max-height:560px){.logo{font-size:40px;margin:4px 0}.panel{padding:10px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hurt"></div>
+
+<!-- loading -->
+<section class="screen on" id="s-load"><div class="logo" style="margin-top:30vh">COLOSSUS</div><p class="sub">Loading…</p></section>
+
+<!-- login -->
+<section class="screen" id="s-auth">
+  <div class="logo">COLOSSUS</div>
+  <p class="sub">Every run hits this week's giant boss. The whole school shares its health bar.</p>
+  <div class="panel">
+    <div class="tabs"><button id="t-login" class="on" type="button">Log in</button><button id="t-new" type="button">New player</button></div>
+    <form id="authform" autocomplete="on" onsubmit="return false">
+      <label class="f" for="a-name">Username</label>
+      <div class="inp"><input id="a-name" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next"></div>
+      <label class="f" for="a-pass">Password</label>
+      <div class="inp"><input id="a-pass" type="password" maxlength="64" autocomplete="current-password" enterkeyhint="go"><button class="eye" type="button" data-eye="a-pass" aria-label="Show password">👁</button></div>
+      <div id="confirmwrap" hidden><label class="f" for="a-pass2">Confirm password</label>
+      <div class="inp"><input id="a-pass2" type="password" maxlength="64" autocomplete="new-password" enterkeyhint="go"><button class="eye" type="button" data-eye="a-pass2" aria-label="Show password">👁</button></div></div>
+      <label class="check"><input type="checkbox" id="a-remember"> Remember me on this device</label>
+      <p class="err" id="a-err" role="alert"></p>
+      <button class="btn red" style="width:100%" id="a-go" type="submit">Log in</button>
+    </form>
+    <p class="note" id="a-help">Names: 3–16 letters, numbers or _. Forgot your password? Ask Tyz to reset it.</p>
+  </div>
+  <p class="offline" id="a-offline" hidden>Offline: can't reach the server. Scores won't count.</p>
+  <button class="link" id="a-guest" type="button">Play as guest (scores won't count)</button>
+</section>
+
+<!-- title -->
+<section class="screen" id="s-title">
+  <div class="logo">COLOSSUS</div>
+  <div id="evt" class="event" hidden></div>
+  <div class="panel" id="colpanel">
+    <div class="mini">THIS WEEK'S COLOSSUS</div>
+    <div class="boss-name" id="c-name">…</div>
+    <div class="mini" id="c-gim"></div>
+    <div class="bar" style="margin:8px 0"><i id="c-bar" style="width:100%"></i></div>
+    <div class="row" style="justify-content:space-between"><span id="c-hp" class="mini"></span><span id="c-time" class="mini"></span></div>
+    <div class="mini" id="c-last" style="margin-top:6px"></div>
+  </div>
+  <p class="sub" id="who" style="margin:10px 0 6px"></p>
+  <button class="btn red big" id="play" type="button">PLAY</button>
+  <p class="mini" id="playas" style="margin:8px 0"></p>
+  <div class="mini" id="daily" style="text-align:center;margin-bottom:10px"></div>
+  <div class="row" style="width:min(520px,100%)">
+    <button class="btn" id="b-chars" type="button">🧍 Characters</button>
+    <button class="btn" id="b-boards" type="button">🏆 Leaderboards</button>
+    <button class="btn" id="b-coll" type="button">🎨 Unlocks</button>
+    <button class="btn" id="b-set" type="button">⚙ Settings</button>
+  </div>
+  <p class="offline" id="t-offline" hidden></p>
+</section>
+
+<!-- character select -->
+<section class="screen" id="s-select">
+  <button class="btn small close" data-back type="button">✕ Back</button>
+  <h2 style="margin:4px 0 10px;font:900 30px 'Arial Black',Impact,sans-serif">PICK A CHARACTER</h2>
+  <div class="grid" id="chars"></div>
+  <div class="panel" style="width:min(760px,100%)">
+    <b>Extra modifiers</b> <span class="mini">(harder, but more Colossus damage)</span>
+    <div id="opts" class="row" style="justify-content:flex-start;margin-top:8px"></div>
+    <label class="check" id="twopwrap"><input type="checkbox" id="twop"> 2 players on one keyboard (P1: WASD, P2: arrow keys)</label>
+  </div>
+  <button class="btn red big" id="play2" type="button">PLAY</button>
+</section>
+
+<!-- leaderboards -->
+<section class="screen" id="s-boards">
+  <button class="btn small close" data-back type="button">✕ Back</button>
+  <h2 style="margin:4px 0 10px;font:900 30px 'Arial Black',Impact,sans-serif">LEADERBOARDS</h2>
+  <div class="panel" style="width:min(620px,100%)">
+    <div class="tabs" id="lbtabs"><button data-lb="week" class="on" type="button">This week</button><button data-lb="all" type="button">All-time</button><button data-lb="best" type="button">Best run</button><button data-lb="fast" type="button">Fastest kill</button></div>
+    <div id="lbbody"><p class="note">Loading…</p></div>
+  </div>
+</section>
+
+<!-- unlocks -->
+<section class="screen" id="s-coll">
+  <button class="btn small close" data-back type="button">✕ Back</button>
+  <h2 style="margin:4px 0 4px;font:900 30px 'Arial Black',Impact,sans-serif">UNLOCKS</h2>
+  <p class="sub" id="coins"></p>
+  <div class="panel" style="width:min(760px,100%)"><b>Weapons shop</b><div class="grid" id="shop" style="margin-top:8px"></div></div>
+  <div class="panel" style="width:min(760px,100%)"><b>Cosmetics</b> <span class="mini">(earned, never bought)</span><div id="cos"></div></div>
+  <div class="panel" style="width:min(760px,100%)"><b>Evolutions found</b><div id="evos" class="mini" style="margin-top:6px"></div></div>
+</section>
+
+<!-- settings -->
+<section class="screen overlay" id="s-set">
+  <div class="panel">
+    <h2 style="margin:0 0 8px">Settings</h2>
+    <div class="set"><span>Sound effects</span><input class="range" type="range" min="0" max="1" step="0.05" id="v-sfx" style="width:50%"></div>
+    <div class="set"><span>Music</span><input class="range" type="range" min="0" max="1" step="0.05" id="v-music" style="width:50%"></div>
+    <label class="check"><input type="checkbox" id="v-lite"> Lite mode (smoother on slow devices)</label>
+    <div class="set"><span>Touch joystick</span><select id="v-stick"><option value="any">Anywhere</option><option value="left">Left half</option><option value="right">Right half</option></select></div>
+    <div class="row" style="margin-top:12px"><button class="btn red" id="set-done" type="button">Done</button></div>
+  </div>
+</section>
+
+<!-- in-run HUD -->
+<div id="hud">
+  <div id="xpbar"><i id="h-xp"></i></div>
+  <div class="top" style="margin-top:6px">
+    <div><div class="bar" id="hpbar"><i id="h-hp"></i></div><div class="hudtxt" id="h-lv" style="margin-top:4px">LV 1</div><div id="hicons"></div></div>
+    <div id="htime" class="hudtxt"><div id="h-zone" style="font-size:13px;color:#ffd23f"></div><div id="h-t" style="font-size:24px">0:00</div></div>
+    <div id="hright"><button id="pausebtn" type="button" aria-label="Pause">❚❚</button><div class="hudtxt" id="h-k" style="font-size:14px;margin-top:4px"></div></div>
+  </div>
+  <div id="bossbar"><div class="hudtxt" id="h-bn" style="font-size:15px"></div><div class="bar"><i id="h-bb"></i></div></div>
+  <div id="colbar"><div class="hudtxt" id="h-cn" style="font-size:15px"></div><div class="bar"><i id="h-cb"></i></div><div id="coldmg">0</div><div class="mini" id="h-cm"></div></div>
+</div>
+<div id="touch"></div><div id="jbase"></div><div id="jknob"></div>
+<div id="banner"><b id="bn-t"></b><span id="bn-s"></span></div>
+
+<!-- level up / chest -->
+<section class="screen overlay" id="s-level"><div class="lv" id="lv-t">LEVEL UP!</div><div class="cards" id="cards"></div><p class="note" id="lv-n">Tap a card (or press 1, 2, 3)</p></section>
+
+<!-- pause -->
+<section class="screen overlay" id="s-pause"><div class="panel" style="text-align:center">
+  <h2 style="font:900 36px 'Arial Black',Impact,sans-serif;margin:4px 0 12px">PAUSED</h2>
+  <div class="row" style="flex-direction:column"><button class="btn red" id="p-resume" type="button">Resume</button><button class="btn" id="p-set" type="button">Settings</button><button class="btn" id="p-quit" type="button">Quit run</button></div>
+  <p class="note" id="p-info"></p></div></section>
+
+<!-- results -->
+<section class="screen" id="s-results">
+  <h2 id="r-title" style="margin:16px 0 4px;font:900 clamp(30px,8vw,48px) 'Arial Black',Impact,sans-serif"></h2>
+  <div class="mini">COLOSSUS DAMAGE</div>
+  <div class="big-num" id="r-dmg">0</div>
+  <p class="sub" id="r-rank"></p>
+  <div class="panel" id="r-stats"></div>
+  <div class="panel" id="r-unl" hidden></div>
+  <button class="btn red big" id="again" type="button">PLAY AGAIN</button>
+  <div class="row" style="width:min(520px,100%);margin-top:12px"><button class="btn" id="r-menu" type="button">Menu</button><button class="btn" id="r-boards" type="button">🏆 Leaderboards</button></div>
+</section>
+
+<div id="corner"><span id="cn-name"></span><button class="btn small red" id="logout" type="button">Not you? Log out</button></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="../../firebase-config.js"></script>
+<script>
+  // the site's stats tracker: the homepage already tracks plays when this runs inside it, so only load it when opened directly
+  window.trackPlayStart=function(){}; window.trackPlayEnd=function(){};
+  if (window.top===window){ var t=document.createElement('script'); t.src='../../tracker.js'; t.defer=true; document.head.appendChild(t); }
+</script>
+<script src="phaser.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/blocklist.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

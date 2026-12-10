@@ -2,6 +2,21 @@
 window.SITE = {
  "games": [
   {
+   "id": "colossus",
+   "tags": [
+    "Survivor",
+    "Roguelike"
+   ],
+   "title": "COLOSSUS",
+   "short": "CO",
+   "a": "#ff2a3d",
+   "b": "#3a0a10",
+   "badge": "New",
+   "desc": "Survivor runs through 3 zones, then hit this week's giant Colossus. The whole school shares its health bar. Log in so your damage counts.",
+   "file": "games/colossus/index.html",
+   "drive": ""
+  },
+  {
    "id": "wheelie-legend",
    "tags": [
     "Arcade",
