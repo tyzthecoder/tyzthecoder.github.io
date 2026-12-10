@@ -10,7 +10,11 @@
   const siteLite = () => { try { return localStorage.getItem('tyz-fx')==='lite'; } catch { return false; } };
   const DEF = () => ({coins:0, lastChar:'spark', tut:false,
     unlocks:{chars:{}, weapons:{}, cos:{}, evos:{}, flags:{}}, equipped:{skin:'classic', trail:'none', color:'white'},
-    stats:{runs:0, colDmg:0, best:0, bosses:0, time:0, kills:0, strikes:0}, settings:{sfx:0.6, music:0.4, lite:siteLite(), stick:'any'}});
+    stats:{runs:0, colDmg:0, best:0, bosses:0, time:0, kills:0, strikes:0}, settings:{sfx:0.6, music:0.4, gfx:siteLite()?'low':'auto', stick:'any'}});
+  const QS={low:0, med:1, high:2};
+  // Auto starts from a guess (phones, Chromebooks and small CPUs start on Medium), then remembers where it settled
+  const guessQ = () => /CrOS|Android|iPhone|iPad|Mobile/.test(navigator.userAgent) || (navigator.hardwareConcurrency||4)<=4 || (navigator.deviceMemory||8)<=4 ? 1 : 2;
+  const runQ = () => S.settings.gfx in QS ? QS[S.settings.gfx] : Math.min(guessQ(), S.settings.autoQ ?? 2);
   const merge = (d,s) => { for (const k in s){ const v=s[k]; if (v && typeof v==='object' && d[k] && typeof d[k]==='object') merge(d[k],v); else if (v!==undefined && v!==null) d[k]=v; } return d; };
 
   let S = DEF(), mode = null, week = UK.week(), col = colossusFor(week.id), shared = {damage:0, killedAt:null}, unwatch = ()=>{};
@@ -35,7 +39,7 @@
     if (mode==='user'){ try { await Net.save(S); } catch (e) { toast('Couldn\'t save to your account. Check your internet.'); } }
     else try { localStorage.setItem('colossus-guest', JSON.stringify(S)); } catch {}
   }, now?0:800); }
-  function applySettings(){ document.documentElement.classList.toggle('lite', !!S.settings.lite); Sfx.setVol({sfx:S.settings.sfx, music:S.settings.music}); }
+  function applySettings(){ document.documentElement.classList.toggle('lite', runQ()===0); /* Low also stills the menu animations */ Sfx.setVol({sfx:S.settings.sfx, music:S.settings.music}); }
 
   /* ---------- login ---------- */
   let authMode = 'login';
@@ -197,7 +201,7 @@
     for (const s of SCREENS) $(s).classList.remove('on'); $('corner').classList.remove('on'); cur=null;
     $('hud').classList.add('on'); $('touch').classList.add('on'); $('bossbar').style.display='none'; $('colbar').style.display='none';
     inRun=true; modal=false; hudCache={}; downShown=!!shared.killedAt; tutStep=S.tut?99:0;
-    Game.start({char:ch, daily:dailyMod(), opt:{...opt}, twoP:$('twop').checked && !isTouch, lite:!!S.settings.lite, skin:S.equipped.skin, trail:S.equipped.trail,
+    Game.start({char:ch, daily:dailyMod(), opt:{...opt}, twoP:$('twop').checked && !isTouch, q:runQ(), auto:!(S.settings.gfx in QS), skin:S.equipped.skin, trail:S.equipped.trail,
       unlocked:S.unlocks.weapons, colossus:col, colLost:Net.online?Math.min(1,shared.damage/col.hp):0, lunch:activeEvent('lunch'), horde:activeEvent('horde'), hooks});
     try { trackPlayStart('colossus'); } catch {}
   }
@@ -241,7 +245,7 @@
     strike(crimson){ banner(crimson?`??? ${col.name} ???`:col.name, crimson?'THE CRIMSON COLOSSUS · 90 seconds':'COLOSSUS STRIKE · 90 seconds · every hit counts', true);
       $('colbar').style.display='block'; $('h-cn').textContent=crimson?'??? '+col.name+' ???':col.name;
       const ev = activeEvent('lunch'); $('h-cm').textContent = mode==='user'&&Net.online ? (ev?'LUNCH RUSH: 2× damage!':'Your damage goes into the shared bar') : 'Guest/offline: this damage won\'t count'; },
-    autoLite(){ S.settings.lite=true; applySettings(); save(); toast('Lite mode is on to keep things smooth'); },
+    quality(q){ S.settings.autoQ=q; applySettings(); save(); toast(`Graphics set to ${['Low','Medium','High'][q]} to keep it smooth`); },
     end: finishRun,
   };
   let levelChoices=null;
@@ -264,6 +268,7 @@
   /* ---------- results ---------- */
   async function finishRun(res){
     endRunUI(); Game.stop();
+    if (!(S.settings.gfx in QS) && res.q<guessQ() && res.time>60 && res.slow<1) S.settings.autoQ=res.q+1; // smooth the whole run: try one level up next time
     const before = JSON.stringify(S.unlocks), gold = activeEvent('gold');
     let coins = res.coins + Math.floor(res.kills/12) + Math.floor(res.colDmg/2000); if (gold) coins*=2;
     const st=S.stats; S.coins+=coins; st.runs++; st.kills+=res.kills; st.time+=Math.round(res.time); st.colDmg+=res.colDmg; st.best=Math.max(st.best,res.colDmg);
@@ -366,10 +371,10 @@
   }
 
   /* ---------- settings ---------- */
-  function openSettings(){ $('v-sfx').value=S.settings.sfx; $('v-music').value=S.settings.music; $('v-lite').checked=!!S.settings.lite; $('v-stick').value=S.settings.stick; overlay('s-set',true); }
+  function openSettings(){ $('v-sfx').value=S.settings.sfx; $('v-music').value=S.settings.music; $('v-gfx').value=S.settings.gfx in QS?S.settings.gfx:'auto'; $('v-stick').value=S.settings.stick; overlay('s-set',true); }
   $('v-sfx').oninput = e => { S.settings.sfx=+e.target.value; applySettings(); Sfx.play('gem'); };
   $('v-music').oninput = e => { S.settings.music=+e.target.value; applySettings(); };
-  $('v-lite').onchange = e => { S.settings.lite=e.target.checked; applySettings(); try { localStorage.setItem('tyz-fx', e.target.checked?'lite':'full'); } catch {} };
+  $('v-gfx').onchange = e => { S.settings.gfx=e.target.value; delete S.settings.autoQ; applySettings(); try { localStorage.setItem('tyz-fx', e.target.value==='low'?'lite':'full'); } catch {} };
   $('v-stick').onchange = e => { S.settings.stick=e.target.value; };
   $('set-done').onclick = () => { overlay('s-set',false); save(); };
 

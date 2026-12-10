@@ -43,7 +43,7 @@ const Game = (() => {
     create(){
       const c = this.cfg, D = c.daily;
       api.scene = this;
-      this.lite = c.lite; this.H = c.hooks;
+      this.q = c.q ?? 2; this.lite = this.q===0; this.H = c.hooks; this.ema = 16.7; this.slowT = 0; this.slowTot = 0; this.qT = 0; // quality: 0 low, 1 medium, 2 high
       this.ch = CHARS[c.char];
       this.mod = {dmg: D==='glass'?2:1, hp: D==='glass'?0.5:1, ehp: (D==='giant'?1.5:1)*(D==='swarm'?0.5:1)*(c.opt.tough?1.6:1),
         escale: D==='giant'?1.6:1, rate: (D==='swarm'?2:1)*(c.horde?2:1), espd: c.opt.zoom?1.3:1, time: D==='double'?2:1,
@@ -67,21 +67,22 @@ const Game = (() => {
       this.EB = pool(220,'eb',9);
       this.G = pool(320,'gem1',3);
       this.I = pool(24,'heart',4);
-      this.PT = pool(this.lite?90:260,'drop',12); this.ptI=0;
-      this.N = Array.from({length:this.lite?14:40},()=>({txt:this.add.bitmapText(0,0,'dmg','0').setVisible(false).setDepth(30).setOrigin(0.5), alive:false}));
+      this.PT = pool(260,'drop',12); this.ptI=0;
+      this.N = Array.from({length:40},()=>({txt:this.add.bitmapText(0,0,'dmg','0').setVisible(false).setDepth(30).setOrigin(0.5), alive:false}));
       this.cars = pool(8,'car',7);
       // atmosphere: corpses, floor decals, props + their lights, ambient particles, fog, vignette
-      this.CO = pool(this.lite?12:40,'glow',4); this.coI=0;
-      this.DC = pool(this.lite?30:90,'splat0',-4); this.dcI=0;
-      this.props = pool(70,'glow',1); this.lights = pool(this.lite?0:12,'light',-3); this.lights.forEach(o=>o.spr.setBlendMode(1)); this.propKey='';
-      this.AMB = pool(this.lite?14:44,'glow',14);
-      this.fog = Array.from({length:this.lite?0:2},()=>this.add.image(0,0,'fog').setDepth(15).setScale(3.6,2.6));
+      this.CO = pool(40,'glow',4); this.coI=0;
+      this.DC = pool(90,'splat0',-4); this.dcI=0;
+      this.props = pool(70,'glow',1); this.lights = pool(12,'light',-3); this.lights.forEach(o=>o.spr.setBlendMode(1)); this.propKey='';
+      this.AMB = pool(44,'glow',14);
+      this.fog = Array.from({length:2},()=>this.add.image(0,0,'fog').setDepth(15).setScale(3.6,2.6));
       this.vig = ['vedge','vedge','vedgeh','vedgeh'].map((k,i)=>this.add.image(0,0,k).setDepth(24).setOrigin(i===2?0:i===3?1:0.5, i===0?0:i===1?1:0.5).setFlipY(i===1).setFlipX(i===3));
       this.stopT = 0;
       this.ringImgs = [];
       this.bigs = []; this.grid = new Map();
       // players
       this.players = [this.mkPlayer(0)]; if (c.twoP) this.players.push(this.mkPlayer(1));
+      this.setQuality(this.q);
       this.addWeapon(this.ch.start); if (this.ch.start2) this.addWeapon(this.ch.start2);
       if (c.char==='duck') this.weapons[0].lvl=3;
       const kb = this.input.keyboard;
@@ -93,7 +94,14 @@ const Game = (() => {
       Sfx.music(true, 0);
     }
 
-    resize(){ const w=this.scale.width, h=this.scale.height; this.baseZoom = Phaser.Math.Clamp(Math.sqrt(w*h)/Math.sqrt(1050*640), 0.5, 2.2); this.cam.setZoom(this.baseZoom); }
+    resize(){ const w=innerWidth, h=innerHeight; this.baseZoom = Phaser.Math.Clamp(Math.sqrt(w*h)/Math.sqrt(1050*640), 0.5, 2.2)*res; this.cam.setZoom(this.baseZoom); } // sized from the screen, scaled to the render resolution
+    setQuality(q){ // caps on particles, decals, numbers and corpses, the fill-heavy layers, and the render resolution
+      this.q=q; this.lite=q===0; const L=[0,1,2].map(i=>i===q);
+      this.ptCap=[90,170,260][q]; this.dcCap=[30,60,90][q]; this.nCap=[16,28,40][q]; this.coCap=[0,20,40][q]; this.ambCap=[14,28,44][q]; this.lightCap=[0,6,12][q];
+      this.fog.forEach(f=>f.setVisible(L[2])); this.players.forEach(p=>p.light.setVisible(q>0));
+      this.lights.forEach((l,i)=>{ if (i>=this.lightCap) l.spr.setVisible(false); }); this.propKey=''; // rebuilt next frame with the new light count
+      this.AMB.forEach((a,i)=>{ if (i>=this.ambCap){ a.spr.setVisible(false); a.type=null; } });
+      setRes(q); }
     xpNeed(l){ return Math.floor(6 + l*4.5 + l*l*0.05); }
 
     mkPlayer(i){
@@ -101,7 +109,7 @@ const Game = (() => {
       const ds=0.8*this.mod.head, spr = this.add.image(i*60,0,ch.tex,'w0').setDepth(10).setOrigin(0.5,0.7).setScale(ds*(this.textures.get(ch.tex).customData.k||1));
       const g=Art.heroGlow(c.char,'w0'), torch = g ? this.add.image(i*60,0,'glow').setDepth(11).setBlendMode(1).setTint(g[2]) : null;
       if (skin.tint) spr.setTint(skin.tint);
-      const light = this.add.image(i*60,0,'light').setDepth(-3).setBlendMode(1).setScale(1.7).setAlpha(0.22).setTint(0xfff0d8).setVisible(!this.lite);
+      const light = this.add.image(i*60,0,'light').setDepth(-3).setBlendMode(1).setScale(1.7).setAlpha(0.22).setTint(0xfff0d8).setVisible(this.q>0);
       return {i, spr, light, torch, ds, tint:skin.tint, x:i*60, y:0, vx:0, vy:0, hp:ch.hp*this.mod.hp, alive:true, iframe:0, fx:1, fy:0, still:0, ram:0, trailT:0, wt:[], atk:0, wc:0, fr:'w0'};
     }
 
@@ -330,8 +338,9 @@ const Game = (() => {
       const rdt = Math.min(delta,50)/1000; let dt = rdt*this.mod.time;
       if (this.stopT>0){ this.stopT-=rdt; dt*=0.15; } // hit-stop on big kills
       // auto Lite mode if the device is struggling
-      if (!this.lite && delta>26) { if ((this.fpsLow+=rdt)>5){ this.lite=true; this.H.autoLite(); // drop the fill-heavy layers too
-        this.fog.forEach(f=>f.setVisible(false)); this.lights.forEach(l=>l.spr.setVisible(false)); this.lights.length=0; this.players.forEach(p=>p.light.setVisible(false)); } } else this.fpsLow=Math.max(0,this.fpsLow-rdt);
+      // auto quality: if frames keep coming in slow (under ~52 fps for 2.5 s), step the graphics down a level
+      if (delta<100 && (this.qT+=rdt)>2){ this.ema+=(delta-this.ema)*0.05; const slow=this.ema>19.2; if (slow) this.slowTot+=rdt; // gaps over 100 ms are pauses or tab switches, not slowness
+        if (this.cfg.auto && this.q>0 && slow){ if ((this.slowT+=rdt)>2.5){ this.slowT=0; this.ema=16.7; this.qT=0; this.slowTot=0; this.setQuality(this.q-1); this.H.quality(this.q); } } else this.slowT=Math.max(0,this.slowT-rdt); }
       this.T+=dt; this.zoneT+=dt;
       this.fx.clear(); this.fxLow.clear(); for (const i of this.ringImgs){ i.used=false; i.img.setVisible(false); }
       this.movePlayers(dt);
@@ -761,7 +770,7 @@ const Game = (() => {
 
     /* ---------- juice ---------- */
     part(x,y,vx,vy,col,life,sc=1,key='drop',add=false,grow=0,grav=0){ // ring buffer: the oldest particle is reused
-      const p=this.PT[this.ptI++%this.PT.length]; p.alive=true; p.x=x; p.y=y; p.vx=vx; p.vy=vy; p.life=p.max=life; p.sc=sc; p.grow=grow; p.grav=grav;
+      const p=this.PT[this.ptI++%this.ptCap]; p.alive=true; p.x=x; p.y=y; p.vx=vx; p.vy=vy; p.life=p.max=life; p.sc=sc; p.grow=grow; p.grav=grav;
       p.spr.setTexture(key).setPosition(x,y).setVisible(true).setTint(col).setScale(sc).setAlpha(1).setBlendMode(add?1:0).setRotation(key==='spark'?Math.atan2(vy,vx):key==='chunk'?rnd(0,TAU):0); }
     burst(x,y,col,n){ for (let i=0;i<n;i++){ const a=Math.random()*TAU, s=rnd(60,260); this.part(x,y,Math.cos(a)*s,Math.sin(a)*s,col,rnd(0.25,0.55),rnd(0.6,1.2),i%2?'drop':'chunk'); } }
     boom(x,y,r,col){ // explosion: flash, fireball, smoke, sparks, scorch mark
@@ -770,15 +779,15 @@ const Game = (() => {
       for (let i=0;i<(lite?2:6);i++){ const a=rnd(0,TAU), v=rnd(20,70)*k; this.part(x+Math.cos(a)*r*0.3,y+Math.sin(a)*r*0.3,Math.cos(a)*v,Math.sin(a)*v-30,0x2a2224,rnd(0.5,0.9),rnd(0.6,1)*k,'puff',false,1.4); }
       for (let i=0;i<(lite?3:9);i++){ const a=rnd(0,TAU), v=rnd(250,520); this.part(x,y,Math.cos(a)*v,Math.sin(a)*v,i%2?col:0xffe08a,rnd(0.15,0.3),rnd(0.6,1.1),'spark',true); }
       this.decal(x,y,'scorch',0xffffff,k*0.9,0.7); this.ring(x,y,r,col); this.cam.shake(70,0.0022); }
-    decal(x,y,key,col,sc,a){ const d=this.DC[this.dcI++%this.DC.length]; d.alive=true; d.t=0; d.a=a; d.spr.setTexture(key).setPosition(x,y).setTint(col).setScale(sc).setRotation(rnd(0,TAU)).setAlpha(a).setVisible(true); }
+    decal(x,y,key,col,sc,a){ const d=this.DC[this.dcI++%this.dcCap]; d.alive=true; d.t=0; d.a=a; d.spr.setTexture(key).setPosition(x,y).setTint(col).setScale(sc).setRotation(rnd(0,TAU)).setAlpha(a).setVisible(true); }
     gore(e){ // blood splat that stays on the floor, flying drops and chunks, and the body's death frame
       const x=e.x, y=e.y, c=e.blood, s=Math.min(1.4,e.sc), lite=this.lite;
       this.decal(x,y+4,'splat'+(Math.random()*4|0),c,s*rnd(0.6,0.9),0.85);
       for (let i=0;i<(lite?3:8);i++){ const a=rnd(0,TAU), v=rnd(90,320); this.part(x,y-10,Math.cos(a)*v,Math.sin(a)*v-80,c,rnd(0.3,0.6),rnd(0.6,1.3)*s,i%3?'drop':'chunk',false,0,700); }
-      if (e.anim && !lite){ const o=this.CO[this.coI++%this.CO.length]; o.alive=true; o.life=o.max=0.6; o.sc=e.sc;
+      if (e.anim && this.coCap){ const o=this.CO[this.coI++%this.coCap]; o.alive=true; o.life=o.max=0.6; o.sc=e.sc;
         o.spr.setTexture(e.key,'dead').setOrigin(0.5,0.7).setPosition(x,y).setFlipX(e.spr.flipX).setScale(e.sc).setTint(e.tint0).setAlpha(1).setVisible(true); } }
     ring(x,y,r,col){ this.rings.push({x,y,r,t:0,col}); }
-    num(x,y,v,col){ const n=this.N.find(o=>!o.alive); if(!n) return; n.alive=true; n.life=n.max=0.7; n.vy=-90; n.vx=rnd(-30,30); n.sc=(v>=100?0.9:0.7)*(col===0xffd23f?1.3:1);
+    num(x,y,v,col){ let n=null; for (let i=0;i<this.nCap;i++) if (!this.N[i].alive){ n=this.N[i]; break; } if(!n) return; n.alive=true; n.life=n.max=0.7; n.vy=-90; n.vx=rnd(-30,30); n.sc=(v>=100?0.9:0.7)*(col===0xffd23f?1.3:1);
       n.txt.setText(v?String(v)+(col===0xffd23f?'!':''):'0').setPosition(x,y).setVisible(true).setTint(col).setScale(n.sc*1.4).setAlpha(1); }
     updateFx(dt){
       const drag=Math.pow(0.0015,dt);
@@ -814,11 +823,11 @@ const Game = (() => {
           for (let n=0;n<2;n++){ h=Math.imul(h^(h>>>13),1274126177)>>>0; if (n && h%100>45) break; const h2=Math.imul(h^(h>>>16),2246822519)>>>0;
             const pr=ZT[zk].props[h%ZT[zk].props.length], px=cx*C+(h2%997)/997*C, py=cy*C+((h2>>>10)%991)/991*C, o=this.props[pi++]; if (!o) break;
             o.spr.setTexture(pr.key).setOrigin(0.5,0.85).setPosition(px,py).setScale(1.2).setFlipX(!!(h2&1)).setVisible(true);
-            if (pr.light && this.lights[li]){ const l=this.lights[li++]; l.spr.setPosition(px,py-30).setTint(pr.light).setScale(0.95).setVisible(true); l.ph=h2%100; } } }
+            if (pr.light && li<this.lightCap){ const l=this.lights[li++]; l.spr.setPosition(px,py-30).setTint(pr.light).setScale(0.95).setVisible(true); l.ph=h2%100; } } }
         for (;pi<this.props.length;pi++) this.props[pi].spr.setVisible(false); for (let i=li;i<this.lights.length;i++) this.lights[i].spr.setVisible(false); }
       for (const l of this.lights) if (l.spr.visible) l.spr.setAlpha(0.55+0.12*Math.sin(this.T*9+l.ph)+0.06*Math.sin(this.T*23+l.ph));
       const type=strike?'ember':z.amb, col=strike?this.colTint:z.ambC;
-      for (const a of this.AMB){
+      for (let ai=0; ai<this.ambCap; ai++){ const a=this.AMB[ai];
         if (a.type!==type || (a.life-=dt)<=0 || a.x<v.x-60||a.x>v.right+60||a.y<v.y-80||a.y>v.bottom+80){
           a.type=type; a.x=rnd(v.x,v.right); a.y=rnd(v.y,v.bottom); a.life=rnd(2,5); a.ph=rnd(0,TAU);
           if (type==='rain'){ a.vx=-140; a.vy=rnd(650,820); a.spr.setTexture('spark').setRotation(Math.atan2(a.vy,a.vx)).setScale(1.4,0.4).setBlendMode(1).setAlpha(0.3); }
@@ -842,7 +851,7 @@ const Game = (() => {
       if (this.over) return; this.over=true; Sfx.music(false);
       if (win && this.crimson) this.found.push('c:crimson');
       const res={win, char:this.cfg.char, kills:this.kills, level:this.level, time:this.T, dealt:Math.round(this.dealt), coins:this.coins,
-        colDmg:Math.min(RUN_DMG_CAP, Math.round(this.colDmg*this.colMult)), reachedStrike:this.phase==='strike', found:this.found, crimson:this.crimson,
+        colDmg:Math.min(RUN_DMG_CAP, Math.round(this.colDmg*this.colMult)), reachedStrike:this.phase==='strike', found:this.found, q:this.q, slow:this.slowTot, crimson:this.crimson,
         weapons:this.weapons.map(w=>w.evoName||w.def.name)};
       this.cam.setRotation(0);
       this.time.delayedCall(win?600:900, ()=>this.H.end(res));
@@ -850,11 +859,15 @@ const Game = (() => {
     }
   }
 
-  api.boot = () => new Promise(res => { ready=res;
+  let res=1; const BUDGET=[520e3,820e3,Infinity]; // pixels drawn per frame at low / medium / high
+  function setRes(q){ if (q!==undefined) res=Math.min(1,Math.sqrt(BUDGET[q]/(innerWidth*innerHeight)));
+    if (game){ game.scale.resize(Math.round(innerWidth*res), Math.round(innerHeight*res)); const s=api.scene; if (s&&s.cam) s.resize(); } }
+  addEventListener('resize', ()=>setRes()); // rotating a phone or resizing the window
+  api.boot = () => new Promise(done => { ready=done;
     game = new Phaser.Game({type:Phaser.AUTO, parent:'stage', backgroundColor:'#0a0508', banner:false,
-      scale:{mode:Phaser.Scale.RESIZE, width:innerWidth, height:innerHeight}, render:{antialias:true, powerPreference:'high-performance'},
+      scale:{mode:Phaser.Scale.NONE, width:innerWidth, height:innerHeight}, render:{antialias:true, powerPreference:'high-performance'},
       input:{mouse:false, touch:false, keyboard:true}, scene:[Boot, Run]}); });
-  api.start = cfg => { game.scene.stop('run'); game.scene.start('run', cfg); };
+  api.start = cfg => { game.loop.wake(); game.scene.stop('run'); game.scene.start('run', cfg); };
   api.tex = k => { // first frame of a texture as its own canvas (for menu portraits)
     const t=game.textures.get(k), f=t.has('w0')?t.get('w0'):t.get(), c=document.createElement('canvas');
     // crop to the drawn pixels (a square around them), so the character fills its portrait
@@ -864,7 +877,7 @@ const Game = (() => {
     const s=Math.round(Math.max(x1-x0,y1-y0)*1.08)+2, sx=Math.round((x0+x1-s)/2), sy=Math.round((y0+y1-s)/2);
     c.width=c.height=s; c.getContext('2d').drawImage(f.source.image,f.cutX+sx,f.cutY+sy,s,s,0,0,s,s); return c; };
   api.colossusArt = (C,lost) => Art.titleCanvas(game.scene.getScene('boot'), C, lost);
-  api.stop = () => { game.scene.stop('run'); Sfx.music(false); };
+  api.stop = () => { game.scene.stop('run'); Sfx.music(false); game.events.once('postrender', ()=>game.loop.sleep()); }; // nothing to draw on the menus: save the battery
   api.pause = on => { const s=api.scene; if (s && !s.over) s.paused = on; };
   api.choose = c => api.scene && api.scene.choose(c);
   return api;

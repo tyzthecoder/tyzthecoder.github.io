@@ -12,7 +12,7 @@ html{font-size:clamp(14px,calc(.55vw + .45vh + 6px),20px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:600 1rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #stage{position:fixed;top:0;left:0;right:0;bottom:0}
-#stage canvas{display:block}
+#stage canvas{display:block;width:100%!important;height:100%!important} /* drawn smaller on Low/Medium, stretched to fill */
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 input{font:inherit;user-select:text;-webkit-user-select:text}
 /* explicit edges, not inset: older Chromebook browsers don't know inset and pin the screen to the left */
@@ -21,13 +21,13 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
   background:radial-gradient(120vw 80vh at 50% -15%,#6a0c1a 0%,#24080e 50%,#0c0306 100%)}
 .screen.on{display:flex;animation:fadeIn .25s ease}
 .screen.center>:first-child{margin-top:auto}.screen.center>:last-child{margin-bottom:auto}
-/* drifting embers behind every menu */
-.screen:not(.overlay)::before,.screen:not(.overlay)::after{content:"";position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:-1;
+/* drifting embers behind every menu: moved with transform (GPU), not background-position, which repainted the whole screen every frame */
+.screen:not(.overlay)::before,.screen:not(.overlay)::after{content:"";position:fixed;top:0;left:0;right:0;bottom:-1040px;pointer-events:none;z-index:-1;will-change:transform;
   background-image:radial-gradient(2px 2px at 10% 20%,#ff7a3d,transparent),radial-gradient(2px 2px at 60% 70%,#ffd23f,transparent),radial-gradient(3px 3px at 85% 40%,#ff2a3d,transparent),radial-gradient(2px 2px at 35% 90%,#ff9a5a,transparent);
   background-size:320px 320px;animation:embers 14s linear infinite;opacity:.55}
-.screen:not(.overlay)::after{background-size:520px 520px;animation-duration:22s;opacity:.35;filter:blur(1px)}
-@keyframes embers{from{background-position:0 0}to{background-position:40px -640px}}
-.overlay{background:#0b0306d9;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);justify-content:center;z-index:30}
+.screen:not(.overlay)::after{background-size:520px 520px;animation-name:embers2;animation-duration:22s;opacity:.35}
+@keyframes embers{to{transform:translateY(-640px)}}@keyframes embers2{to{transform:translateY(-1040px)}}
+.overlay{background:#0b0306ec;justify-content:center;z-index:30}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #ff2a3d88,0 .5rem 0 #7a0012}50%{transform:scale(1.04);box-shadow:0 0 0 .9rem #ff2a3d00,0 .5rem 0 #7a0012}}
@@ -44,7 +44,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 .logo{font:900 clamp(2.8rem,10vw,5.6rem)/1 var(--disp);letter-spacing:.04em;margin:.6rem 0 .3rem;color:#fff;
   text-shadow:0 .25rem 0 var(--red2),0 .5rem 0 #4a0010,0 0 2.5rem #ff2a3d88;animation:float 3s ease-in-out infinite}
 .sub{color:var(--dim);font-weight:600;margin:0 0 .75rem;max-width:36rem}
-.panel{width:min(34rem,100%);background:var(--card);border:1px solid var(--line);border-radius:1.1rem;padding:1rem 1.1rem;margin:.5rem 0;box-shadow:0 .7rem 2rem #000a,inset 0 1px 0 #ffffff14;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.panel{width:min(34rem,100%);background:var(--card);border:1px solid var(--line);border-radius:1.1rem;padding:1rem 1.1rem;margin:.5rem 0;box-shadow:0 .7rem 2rem #000a,inset 0 1px 0 #ffffff14;}
 .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.6rem 1.1rem;border-radius:.9rem;background:#ffffff12;border:1px solid var(--line);font-weight:800;font-size:1rem;
   transition:transform .15s cubic-bezier(.2,1.4,.4,1),background .15s,box-shadow .15s,border-color .15s}
 .btn:hover{transform:translateY(-2px);background:#ffffff22;border-color:#ff2a3d88;box-shadow:0 .4rem 1.2rem #000a,0 0 1rem #ff2a3d33}
@@ -305,7 +305,7 @@ tr.me{background:#ff2a3d33}
     <h2 class="t" style="margin-top:0">SETTINGS</h2>
     <div class="set"><span>Sound effects</span><input class="range" type="range" min="0" max="1" step="0.05" id="v-sfx" style="width:50%"></div>
     <div class="set"><span>Music</span><input class="range" type="range" min="0" max="1" step="0.05" id="v-music" style="width:50%"></div>
-    <label class="check"><input type="checkbox" id="v-lite"> Lite mode (smoother on slow devices)</label>
+    <div class="set"><span>Graphics</span><select id="v-gfx"><option value="auto">Auto</option><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></div>
     <div class="set"><span>Touch joystick</span><select id="v-stick"><option value="any">Anywhere</option><option value="left">Left half</option><option value="right">Right half</option></select></div>
     <div class="row" style="margin-top:12px"><button class="btn red" id="set-done" type="button">Done</button></div>
   </div>
