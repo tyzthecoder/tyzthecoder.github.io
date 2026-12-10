@@ -6,68 +6,101 @@
 <meta name="theme-color" content="#14060a">
 <title>COLOSSUS</title>
 <style>
-:root{--red:#ff2a3d;--red2:#b3001b;--gold:#ffd23f;--bg:#14060a;--card:#22101499;--line:#ffffff1f;--txt:#fff;--dim:#c9b6ba}
+:root{--red:#ff2a3d;--red2:#b3001b;--gold:#ffd23f;--bg:#14060a;--card:#1c0b10cc;--line:#ffffff1f;--txt:#fff;--dim:#d4c2c6;--disp:"Arial Black","Arial Bold",Impact,system-ui,sans-serif}
+/* everything in the menus is sized in rem, and rem follows the screen size */
+html{font-size:clamp(14px,calc(.55vw + .45vh + 6px),20px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-#stage{position:fixed;inset:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:600 1rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;top:0;left:0;right:0;bottom:0}
 #stage canvas{display:block}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 input{font:inherit;user-select:text;-webkit-user-select:text}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px 24px;z-index:10;
-  background:radial-gradient(1200px 700px at 50% -10%,#5a0a16 0%,#1a070c 55%,#0c0306 100%)}
+/* explicit edges, not inset: older Chromebook browsers don't know inset and pin the screen to the left */
+.screen{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;
+  padding:max(.9rem,env(safe-area-inset-top)) 1rem 1.5rem;z-index:10;text-align:center;
+  background:radial-gradient(120vw 80vh at 50% -15%,#6a0c1a 0%,#24080e 50%,#0c0306 100%)}
 .screen.on{display:flex;animation:fadeIn .25s ease}
-.overlay{background:#0b0306d9;backdrop-filter:blur(3px);justify-content:center;z-index:30}
+.screen.center>:first-child{margin-top:auto}.screen.center>:last-child{margin-bottom:auto}
+/* drifting embers behind every menu */
+.screen:not(.overlay)::before,.screen:not(.overlay)::after{content:"";position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:-1;
+  background-image:radial-gradient(2px 2px at 10% 20%,#ff7a3d,transparent),radial-gradient(2px 2px at 60% 70%,#ffd23f,transparent),radial-gradient(3px 3px at 85% 40%,#ff2a3d,transparent),radial-gradient(2px 2px at 35% 90%,#ff9a5a,transparent);
+  background-size:320px 320px;animation:embers 14s linear infinite;opacity:.55}
+.screen:not(.overlay)::after{background-size:520px 520px;animation-duration:22s;opacity:.35;filter:blur(1px)}
+@keyframes embers{from{background-position:0 0}to{background-position:40px -640px}}
+.overlay{background:#0b0306d9;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);justify-content:center;z-index:30}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
-@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #ff2a3d88,0 10px 0 #7a0012}50%{transform:scale(1.04);box-shadow:0 0 0 14px #ff2a3d00,0 10px 0 #7a0012}}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #ff2a3d88,0 .5rem 0 #7a0012}50%{transform:scale(1.04);box-shadow:0 0 0 .9rem #ff2a3d00,0 .5rem 0 #7a0012}}
 @keyframes shimmer{from{background-position:-200px 0}to{background-position:200px 0}}
-@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}
 @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-3px,2px)}75%{transform:translate(3px,-2px)}}
 @keyframes bannerIn{0%{transform:scale(2.4);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(.95)}}
-.logo{font:900 clamp(44px,12vw,92px)/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:.04em;margin:18px 0 4px;color:#fff;
-  text-shadow:0 4px 0 var(--red2),0 8px 0 #4a0010,0 0 40px #ff2a3d88;animation:float 3s ease-in-out infinite}
-.sub{color:var(--dim);font-weight:600;margin:0 0 12px;text-align:center}
-.panel{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:8px 0;box-shadow:0 10px 30px #0008}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:14px;background:#ffffff14;border:1px solid var(--line);font-weight:800;transition:transform .1s,background .15s}
-.btn:hover{background:#ffffff22}.btn:active{transform:scale(.96)}
-.btn.red{background:linear-gradient(#ff4152,#d4001c);border-color:#ff6a78;box-shadow:0 5px 0 #7a0012}
-.btn.big{font:900 clamp(30px,8vw,46px)/1 "Arial Black",Impact,sans-serif;padding:18px 54px;border-radius:22px;letter-spacing:.05em;animation:pulse 1.6s ease-in-out infinite;min-width:min(340px,90%)}
-.btn.small{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
-.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
-.row .btn{flex:1 1 140px}
-label.f{display:block;font-size:14px;color:var(--dim);margin:10px 0 4px}
-.inp{display:flex;gap:6px}
-.inp input{flex:1;min-width:0;height:50px;border-radius:12px;border:2px solid #ffffff33;background:#0008;color:#fff;padding:0 14px;font-size:18px;outline:none}
-.inp input:focus{border-color:var(--red)}
-.eye{width:50px;border-radius:12px;background:#ffffff14;border:1px solid var(--line);font-size:20px}
-.tabs{display:flex;gap:6px;margin-bottom:6px}
-.tabs button{flex:1;padding:12px;border-radius:12px;background:#ffffff10;font-weight:800}
-.tabs button.on{background:var(--red);box-shadow:0 4px 0 #7a0012}
-.err{color:#ff8a95;min-height:22px;margin:8px 0;font-size:15px}
-.note{color:var(--dim);font-size:13px;text-align:center;margin:8px 0}
-.check{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}
-.check input{width:24px;height:24px;accent-color:var(--red)}
-.link{color:var(--dim);text-decoration:underline;padding:10px;font-size:15px}
-#corner{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:40;display:none;align-items:center;gap:8px;background:#000a;border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;font-size:14px}
+@keyframes loom{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-51.5%) scale(1.035)}}
+@keyframes sweep{from{left:-60%}to{left:130%}}
+/* the week's Colossus looms behind the title screen */
+#bgart{position:fixed;left:50%;top:52%;width:min(105vh,100vw);height:min(105vh,100vw);transform:translate(-50%,-50%);opacity:.3;pointer-events:none;z-index:-1;
+  filter:drop-shadow(0 0 50px #ff2a3d55);animation:loom 7s ease-in-out infinite}
+#bgart canvas{width:100%;height:100%}
+.logo{font:900 clamp(2.8rem,10vw,5.6rem)/1 var(--disp);letter-spacing:.04em;margin:.6rem 0 .3rem;color:#fff;
+  text-shadow:0 .25rem 0 var(--red2),0 .5rem 0 #4a0010,0 0 2.5rem #ff2a3d88;animation:float 3s ease-in-out infinite}
+.sub{color:var(--dim);font-weight:600;margin:0 0 .75rem;max-width:36rem}
+.panel{width:min(34rem,100%);background:var(--card);border:1px solid var(--line);border-radius:1.1rem;padding:1rem 1.1rem;margin:.5rem 0;box-shadow:0 .7rem 2rem #000a,inset 0 1px 0 #ffffff14;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.6rem 1.1rem;border-radius:.9rem;background:#ffffff12;border:1px solid var(--line);font-weight:800;font-size:1rem;
+  transition:transform .15s cubic-bezier(.2,1.4,.4,1),background .15s,box-shadow .15s,border-color .15s}
+.btn:hover{transform:translateY(-2px);background:#ffffff22;border-color:#ff2a3d88;box-shadow:0 .4rem 1.2rem #000a,0 0 1rem #ff2a3d33}
+.btn:active{transform:translateY(1px) scale(.97)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.red{background:linear-gradient(#ff4152,#d4001c);border-color:#ff6a78;box-shadow:0 .3rem 0 #7a0012}
+.btn.red:hover{background:linear-gradient(#ff5a69,#e8102c);box-shadow:0 .3rem 0 #7a0012,0 0 1.4rem #ff2a3d88}
+.btn.red::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);opacity:0}
+.btn.red:hover::after{opacity:1;animation:sweep .7s ease}
+.btn.big{font:900 clamp(1.9rem,7vw,2.9rem)/1 var(--disp);padding:1.1rem 3.4rem;border-radius:1.4rem;letter-spacing:.05em;animation:pulse 1.6s ease-in-out infinite;min-width:min(21rem,90%)}
+.btn.big:hover{animation-play-state:paused}
+.btn.small{min-height:2.3rem;padding:.35rem .8rem;font-size:.9rem;border-radius:.65rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;width:100%}
+.row .btn{flex:1 1 8.5rem}
+.menu4{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;width:min(34rem,100%)}
+.menu4 .btn{min-height:3.3rem;font-size:1.05rem}
+label.f{display:block;font-size:.9rem;color:var(--dim);margin:.6rem 0 .25rem;text-align:left}
+.inp{display:flex;gap:.4rem}
+.inp input{flex:1;min-width:0;height:3.1rem;border-radius:.75rem;border:2px solid #ffffff33;background:#0008;color:#fff;padding:0 .9rem;font-size:1.1rem;outline:none;transition:border-color .15s,box-shadow .15s}
+.inp input:focus{border-color:var(--red);box-shadow:0 0 0 3px #ff2a3d44}
+.eye{width:3.1rem;border-radius:.75rem;background:#ffffff14;border:1px solid var(--line);font-size:1.2rem}
+.tabs{display:flex;gap:.4rem;margin-bottom:.4rem}
+.tabs button{flex:1;padding:.75rem;border-radius:.75rem;background:#ffffff10;font-weight:800;transition:background .15s,transform .15s}
+.tabs button:hover{background:#ffffff1c}
+.tabs button.on{background:var(--red);box-shadow:0 .25rem 0 #7a0012}
+.err{color:#ff8a95;min-height:1.4rem;margin:.5rem 0;font-size:.95rem}
+.note{color:var(--dim);font-size:.82rem;text-align:center;margin:.5rem 0}
+.check{display:flex;align-items:center;gap:.6rem;margin:.75rem 0;font-size:.95rem;text-align:left}
+.check input{width:1.5rem;height:1.5rem;accent-color:var(--red);flex:none}
+.link{color:var(--dim);text-decoration:underline;padding:.6rem;font-size:.95rem}.link:hover{color:#fff}
+#corner{position:fixed;top:max(.5rem,env(safe-area-inset-top));left:.5rem;z-index:40;display:none;align-items:center;gap:.5rem;background:#000a;border:1px solid var(--line);border-radius:.75rem;padding:.35rem .5rem .35rem .75rem;font-size:.9rem}
 #corner.on{display:flex}
-.bar{height:22px;border-radius:11px;background:#0009;border:2px solid #ffffff33;overflow:hidden;position:relative}
-.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff2a3d,#ff7a3d);transition:width .4s}
-.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff6,transparent) no-repeat;background-size:120px 100%;animation:shimmer 1.6s linear infinite}
-.boss-name{font:900 22px/1.1 "Arial Black",Impact,sans-serif;letter-spacing:.03em}
-.mini{font-size:13px;color:var(--dim)}
-.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:#ffffff18;font-size:13px;margin:2px}
-.event{background:linear-gradient(90deg,#ffd23f,#ff7a3d);color:#2a0a00;border-radius:14px;padding:8px 12px;font-weight:900;text-align:center;width:min(520px,100%);animation:shake 2.5s ease-in-out infinite}
+.bar{height:1.35rem;border-radius:.7rem;background:#0009;border:2px solid #ffffff33;overflow:hidden;position:relative}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,#ff2a3d,#ff7a3d);transition:width .4s}
+.bar i::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,transparent,#fff6,transparent) no-repeat;background-size:120px 100%;animation:shimmer 1.6s linear infinite}
+.boss-name{font:900 clamp(1.4rem,4.5vw,2rem)/1.1 var(--disp);letter-spacing:.03em;color:#fff;margin:.15rem 0 .2rem;
+  text-shadow:0 .18rem 0 #000,0 0 1.1rem var(--bc,#ff2a3d),0 0 .3rem var(--bc,#ff2a3d)}
+.mini{font-size:.82rem;color:var(--dim)}
+.kicker{font:900 .75rem var(--disp);letter-spacing:.2em;color:var(--gold)}
+.chip{display:inline-block;padding:.2rem .65rem;border-radius:99px;background:#ffffff18;font-size:.82rem;margin:.12rem}
+.event{background:linear-gradient(90deg,#ffd23f,#ff7a3d);color:#2a0a00;border-radius:.9rem;padding:.5rem .75rem;font-weight:900;text-align:center;width:min(34rem,100%);animation:shake 2.5s ease-in-out infinite}
 .event.soon{background:#ffffff14;color:#fff;animation:none}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:min(760px,100%)}
-.card{background:#ffffff10;border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center;transition:transform .12s,border-color .12s;animation:pop .35s both}
-.card:hover{transform:translateY(-3px)}
-.card.sel{border-color:var(--red);background:#ff2a3d22;box-shadow:0 0 0 3px #ff2a3d55}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.65rem;width:min(48rem,100%)}
+.card{background:linear-gradient(#ffffff12,#ffffff06);border:2px solid var(--line);border-radius:1rem;padding:.75rem;text-align:center;transition:transform .15s cubic-bezier(.2,1.4,.4,1),border-color .15s,box-shadow .15s;animation:pop .35s both}
+.card:hover{transform:translateY(-4px);border-color:#ff2a3d88;box-shadow:0 .6rem 1.4rem #000a}
+.card.sel{border-color:var(--red);background:#ff2a3d22;box-shadow:0 0 0 3px #ff2a3d55,0 0 1.4rem #ff2a3d55}
 .card.locked{opacity:.5}
-.card canvas{width:64px;height:64px}
-.card h3{margin:4px 0;font:900 18px "Arial Black",Impact,sans-serif}
-.card p{margin:0;font-size:13px;color:var(--dim);font-weight:500}
+.card canvas{width:4.5rem;height:4.5rem;display:block;margin:0 auto;filter:drop-shadow(0 .2rem .3rem #000a)}
+.card:hover canvas{animation:float 1s ease-in-out infinite}
+.card h3{margin:.25rem 0;font:900 1.1rem var(--disp)}
+.card p{margin:0;font-size:.82rem;color:var(--dim);font-weight:500}
+#play2{position:sticky;bottom:.6rem;z-index:2;margin-top:.5rem}
+#s-pause .row .btn{flex:none;width:100%}
+h2.t{margin:.25rem 0 .65rem;font:900 clamp(1.6rem,5vw,2.1rem) var(--disp);text-shadow:0 .2rem 0 var(--red2)}
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none;z-index:20;display:none;padding:max(8px,env(safe-area-inset-top)) 10px 10px}
+#hud{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:20;display:none;padding:max(8px,env(safe-area-inset-top)) 10px 10px}
 #hud.on{display:block}
 #hud .top{display:flex;gap:10px;align-items:center}
 #xpbar{position:fixed;left:0;right:0;top:0;height:8px;background:#0008}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,#3be0ff,#5bff6a);width:0}
@@ -85,32 +118,34 @@ label.f{display:block;font-size:14px;color:var(--dim);margin:10px 0 4px}
 #colbar .bar{height:26px}
 #colbar .bar i{background:linear-gradient(90deg,#b3001b,#ff2a3d,#ffd23f)}
 #coldmg{font:900 26px "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 3px 0 #7a0012}
-#banner{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:25;text-align:center}
-#banner.go{animation:bannerIn 2.4s ease forwards}
-#banner b{font:900 clamp(30px,8vw,64px)/1.05 "Arial Black",Impact,sans-serif;text-shadow:0 5px 0 var(--red2),0 0 30px #000}
-#banner span{font-weight:800;color:var(--gold);text-shadow:0 2px 0 #000;margin-top:6px}
+/* hidden unless a run is showing it, and never while the HUD is off (menus) */
+#banner{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:25;text-align:center;opacity:0;visibility:hidden}
+#banner.go{visibility:visible;animation:bannerIn 2.4s ease forwards}
+#hud:not(.on)~#banner{display:none}
+#banner b{font:900 clamp(30px,7vw,72px)/1.05 var(--disp);text-shadow:0 5px 0 var(--red2),0 0 30px #000;padding:0 16px}
+#banner span{font-weight:800;font-size:clamp(15px,2.2vw,22px);color:var(--gold);text-shadow:0 2px 0 #000,0 0 10px #000;margin-top:8px}
 #s-title,#s-select,#s-boards,#s-coll,#s-results{padding-top:calc(58px + env(safe-area-inset-top))}
 #toasts{position:fixed;bottom:max(120px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:90vw}
 .toast{background:#000c;border:1px solid var(--red);border-radius:12px;padding:8px 14px;font-weight:800;animation:pop .3s both;text-align:center}
-#hurt{position:fixed;inset:0;pointer-events:none;z-index:15;box-shadow:inset 0 0 120px #ff000000;transition:box-shadow .3s}
+#hurt{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:15;box-shadow:inset 0 0 120px #ff000000;transition:box-shadow .3s}
 #hurt.on{box-shadow:inset 0 0 120px #ff0000aa;transition:none}
 /* touch joystick */
-#touch{position:fixed;inset:0;z-index:18;display:none;touch-action:none}
+#touch{position:fixed;top:0;left:0;right:0;bottom:0;z-index:18;display:none;touch-action:none}
 #touch.on{display:block}
 #jbase,#jknob{position:fixed;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
 #jbase{width:130px;height:130px;border:3px solid #ffffff55;background:#ffffff12}
 #jknob{width:60px;height:60px;background:#ff2a3dcc;border:3px solid #fff}
 /* level-up cards */
-.lv{font:900 clamp(34px,9vw,56px)/1 "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 5px 0 #7a4a00;margin-bottom:14px;animation:pop .4s}
-.cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;width:min(900px,100%)}
-.cards .card{flex:1 1 190px;max-width:260px;cursor:pointer;padding:16px 12px;min-height:150px}
-.cards .card .ic{font-size:40px;line-height:1.1}
+.lv{font:900 clamp(2.2rem,8vw,3.6rem)/1 var(--disp);color:var(--gold);text-shadow:0 5px 0 #7a4a00;margin-bottom:14px;animation:pop .4s}
+.cards{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center;width:min(58rem,100%)}
+.cards .card{flex:1 1 12rem;max-width:16rem;cursor:pointer;padding:1rem .75rem;min-height:9.5rem}
+.cards .card .ic{font-size:2.6rem;line-height:1.1}
 .cards .card .new{color:var(--gold);font-size:12px;font-weight:900}
 .cards .card:nth-child(2){animation-delay:.06s}.cards .card:nth-child(3){animation-delay:.12s}.cards .card:nth-child(4){animation-delay:.18s}
 /* results & boards */
-.big-num{font:900 clamp(40px,11vw,72px)/1 "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 5px 0 #7a0012;animation:pop .5s}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td{padding:7px 6px;border-bottom:1px solid var(--line)}
+.big-num{font:900 clamp(2.6rem,10vw,4.6rem)/1 var(--disp);color:var(--gold);text-shadow:0 5px 0 #7a0012;animation:pop .5s}
+table{width:100%;border-collapse:collapse;font-size:.95rem;text-align:left}
+td{padding:.45rem .4rem;border-bottom:1px solid var(--line)}
 td:first-child{width:38px;color:var(--dim)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 tr.me{background:#ff2a3d33}
 .range{width:100%;accent-color:var(--red);height:30px}
@@ -118,8 +153,11 @@ tr.me{background:#ff2a3d33}
 .set select{font:inherit;background:#0008;color:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
 .close{position:sticky;top:0;align-self:flex-end;z-index:2}
 .offline{color:#ffb03b;font-weight:800;text-align:center;margin:4px 0}
-.lite .logo,.lite .btn.big,.lite .event,.lite .bar i::after{animation:none}
-@media (max-height:560px){.logo{font-size:40px;margin:4px 0}.panel{padding:10px}}
+.lite .logo,.lite .btn.big,.lite .event,.lite .bar i::after,.lite #bgart,.lite .screen::before,.lite .screen::after{animation:none}
+/* phones: shorter HP bar so the timer fits, boss bar moves to the bottom (the weapon icons wrap at the top) */
+@media (max-width:600px){#hpbar{width:28vw}.hudtxt{font-size:14px}#h-zone{font-size:11px!important}#hicons{max-width:58vw}#bossbar{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}
+@media (max-height:560px){.logo{font-size:2.4rem;margin:.25rem 0}.panel{padding:.6rem}.btn.big{padding:.7rem 2.4rem}}
+@media (prefers-reduced-motion:reduce){.logo,.btn.big,.event,#bgart,.screen::before,.screen::after,.card:hover canvas{animation:none}}
 </style>
 </head>
 <body>
@@ -127,10 +165,10 @@ tr.me{background:#ff2a3d33}
 <div id="hurt"></div>
 
 <!-- loading -->
-<section class="screen on" id="s-load"><div class="logo" style="margin-top:30vh">COLOSSUS</div><p class="sub">Loading…</p></section>
+<section class="screen center on" id="s-load"><div class="logo">COLOSSUS</div><p class="sub">Loading…</p></section>
 
 <!-- login -->
-<section class="screen" id="s-auth">
+<section class="screen center" id="s-auth">
   <div class="logo">COLOSSUS</div>
   <p class="sub">Every run hits this week's giant boss. The whole school shares its health bar.</p>
   <div class="panel">
@@ -153,11 +191,12 @@ tr.me{background:#ff2a3d33}
 </section>
 
 <!-- title -->
-<section class="screen" id="s-title">
+<section class="screen center" id="s-title">
   <div class="logo">COLOSSUS</div>
+  <div id="bgart"></div>
   <div id="evt" class="event" hidden></div>
   <div class="panel" id="colpanel">
-    <div class="mini">THIS WEEK'S COLOSSUS</div>
+    <div class="kicker">THIS WEEK'S COLOSSUS</div>
     <div class="boss-name" id="c-name">…</div>
     <div class="mini" id="c-gim"></div>
     <div class="bar" style="margin:8px 0"><i id="c-bar" style="width:100%"></i></div>
@@ -168,7 +207,7 @@ tr.me{background:#ff2a3d33}
   <button class="btn red big" id="play" type="button">PLAY</button>
   <p class="mini" id="playas" style="margin:8px 0"></p>
   <div class="mini" id="daily" style="text-align:center;margin-bottom:10px"></div>
-  <div class="row" style="width:min(520px,100%)">
+  <div class="menu4">
     <button class="btn" id="b-chars" type="button">🧍 Characters</button>
     <button class="btn" id="b-boards" type="button">🏆 Leaderboards</button>
     <button class="btn" id="b-coll" type="button">🎨 Unlocks</button>
@@ -180,9 +219,9 @@ tr.me{background:#ff2a3d33}
 <!-- character select -->
 <section class="screen" id="s-select">
   <button class="btn small close" data-back type="button">✕ Back</button>
-  <h2 style="margin:4px 0 10px;font:900 30px 'Arial Black',Impact,sans-serif">PICK A CHARACTER</h2>
+  <h2 class="t">PICK A CHARACTER</h2>
   <div class="grid" id="chars"></div>
-  <div class="panel" style="width:min(760px,100%)">
+  <div class="panel" style="width:min(48rem,100%)">
     <b>Extra modifiers</b> <span class="mini">(harder, but more Colossus damage)</span>
     <div id="opts" class="row" style="justify-content:flex-start;margin-top:8px"></div>
     <label class="check" id="twopwrap"><input type="checkbox" id="twop"> 2 players on one keyboard (P1: WASD, P2: arrow keys)</label>
@@ -193,8 +232,8 @@ tr.me{background:#ff2a3d33}
 <!-- leaderboards -->
 <section class="screen" id="s-boards">
   <button class="btn small close" data-back type="button">✕ Back</button>
-  <h2 style="margin:4px 0 10px;font:900 30px 'Arial Black',Impact,sans-serif">LEADERBOARDS</h2>
-  <div class="panel" style="width:min(620px,100%)">
+  <h2 class="t">LEADERBOARDS</h2>
+  <div class="panel" style="width:min(40rem,100%)">
     <div class="tabs" id="lbtabs"><button data-lb="week" class="on" type="button">This week</button><button data-lb="all" type="button">All-time</button><button data-lb="best" type="button">Best run</button><button data-lb="fast" type="button">Fastest kill</button></div>
     <div id="lbbody"><p class="note">Loading…</p></div>
   </div>
@@ -203,17 +242,17 @@ tr.me{background:#ff2a3d33}
 <!-- unlocks -->
 <section class="screen" id="s-coll">
   <button class="btn small close" data-back type="button">✕ Back</button>
-  <h2 style="margin:4px 0 4px;font:900 30px 'Arial Black',Impact,sans-serif">UNLOCKS</h2>
+  <h2 class="t">UNLOCKS</h2>
   <p class="sub" id="coins"></p>
-  <div class="panel" style="width:min(760px,100%)"><b>Weapons shop</b><div class="grid" id="shop" style="margin-top:8px"></div></div>
-  <div class="panel" style="width:min(760px,100%)"><b>Cosmetics</b> <span class="mini">(earned, never bought)</span><div id="cos"></div></div>
-  <div class="panel" style="width:min(760px,100%)"><b>Evolutions found</b><div id="evos" class="mini" style="margin-top:6px"></div></div>
+  <div class="panel" style="width:min(48rem,100%)"><b>Weapons shop</b><div class="grid" id="shop" style="margin-top:8px"></div></div>
+  <div class="panel" style="width:min(48rem,100%)"><b>Cosmetics</b> <span class="mini">(earned, never bought)</span><div id="cos"></div></div>
+  <div class="panel" style="width:min(48rem,100%)"><b>Evolutions found</b><div id="evos" class="mini" style="margin-top:6px"></div></div>
 </section>
 
 <!-- settings -->
 <section class="screen overlay" id="s-set">
   <div class="panel">
-    <h2 style="margin:0 0 8px">Settings</h2>
+    <h2 class="t" style="margin-top:0">SETTINGS</h2>
     <div class="set"><span>Sound effects</span><input class="range" type="range" min="0" max="1" step="0.05" id="v-sfx" style="width:50%"></div>
     <div class="set"><span>Music</span><input class="range" type="range" min="0" max="1" step="0.05" id="v-music" style="width:50%"></div>
     <label class="check"><input type="checkbox" id="v-lite"> Lite mode (smoother on slow devices)</label>
@@ -241,20 +280,20 @@ tr.me{background:#ff2a3d33}
 
 <!-- pause -->
 <section class="screen overlay" id="s-pause"><div class="panel" style="text-align:center">
-  <h2 style="font:900 36px 'Arial Black',Impact,sans-serif;margin:4px 0 12px">PAUSED</h2>
+  <h2 class="t" style="font-size:2.2rem">PAUSED</h2>
   <div class="row" style="flex-direction:column"><button class="btn red" id="p-resume" type="button">Resume</button><button class="btn" id="p-set" type="button">Settings</button><button class="btn" id="p-quit" type="button">Quit run</button></div>
   <p class="note" id="p-info"></p></div></section>
 
 <!-- results -->
-<section class="screen" id="s-results">
-  <h2 id="r-title" style="margin:16px 0 4px;font:900 clamp(30px,8vw,48px) 'Arial Black',Impact,sans-serif"></h2>
-  <div class="mini">COLOSSUS DAMAGE</div>
+<section class="screen center" id="s-results">
+  <h2 id="r-title" class="t" style="font-size:clamp(2rem,7vw,3.2rem);margin-top:0"></h2>
+  <div class="kicker">COLOSSUS DAMAGE</div>
   <div class="big-num" id="r-dmg">0</div>
   <p class="sub" id="r-rank"></p>
   <div class="panel" id="r-stats"></div>
   <div class="panel" id="r-unl" hidden></div>
   <button class="btn red big" id="again" type="button">PLAY AGAIN</button>
-  <div class="row" style="width:min(520px,100%);margin-top:12px"><button class="btn" id="r-menu" type="button">Menu</button><button class="btn" id="r-boards" type="button">🏆 Leaderboards</button></div>
+  <div class="row" style="width:min(34rem,100%);margin-top:.75rem"><button class="btn" id="r-menu" type="button">Menu</button><button class="btn" id="r-boards" type="button">🏆 Leaderboards</button></div>
 </section>
 
 <div id="corner"><span id="cn-name"></span><button class="btn small red" id="logout" type="button">Not you? Log out</button></div>
@@ -271,6 +310,7 @@ tr.me{background:#ff2a3d33}
 <script src="js/blocklist.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
+<script src="js/art.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>

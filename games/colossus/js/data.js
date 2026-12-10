@@ -39,45 +39,53 @@ const PASSIVES = {
 
 /* ---- Characters: each has a different playstyle flag that game.js checks ---- */
 const CHARS = {
-  spark:  {name:'Spark',   tex:'c_spark',  color:0xff3b3b, hp:100, speed:180, start:'bolt',  desc:'Quick runner. Fires magic bolts at whatever is closest.'},
-  brick:  {name:'Brick',   tex:'c_brick',  color:0xb0743c, hp:200, speed:135, start:'aura',  ram:true, armor:0.4, desc:'Huge and slow. Body-slams anything he touches and takes 40% less damage.'},
-  tess:   {name:'Tess',    tex:'c_tess',   color:0x3be0ff, hp:110,  speed:165, start:'laser', plant:true, desc:'Turret girl. Stand still: guns fire 2× faster and hit 50% harder. Moving slows them.'},
-  gremlin:{name:'Gremlin', tex:'c_gremlin',color:0x7dff4a, hp:80,  speed:170, start:'plane', minions:true, desc:'Summoner. Kills can release little gremlins that hunt enemies and go boom.'},
-  mirror: {name:'Mirror',  tex:'c_mirror', color:0xd0d0ff, hp:100, speed:170, start:'spread',mirror:true, unlock:{runs:5}, desc:'Every shot fires a copy backwards. Unlocks after 5 runs.'},
-  statue: {name:'Statue',  tex:'c_statue', color:0x9a9a9a, hp:160, speed:0,   start:'nova', start2:'orbit', noMove:true, armor:0.5, secret:true, desc:'Cannot move. Ever. Stone skin, huge pickup range and +60% damage.'},
-  duck:   {name:'Duck',    tex:'c_duck',   color:0xffe14a, hp:100, speed:175, start:'duck',  onlyDuck:true, secret:true, desc:'Only ducks. Every level-up adds another duck.'},
-  crimson:{name:'Crimson', tex:'c_crimson',color:0xff0033, hp:66,  speed:185, start:'bolt',  chain:true, secret:true, desc:'Every kill explodes. Pressed the button, didn\'t you?'},
+  spark:  {name:'Spark',   tex:'h_spark',  color:0xff3b3b, hp:100, speed:180, start:'bolt',  desc:'Quick runner. Fires magic bolts at whatever is closest.'},
+  brick:  {name:'Brick',   tex:'h_brick',  color:0xb0743c, hp:200, speed:135, start:'aura',  ram:true, armor:0.4, desc:'Huge and slow. Body-slams anything he touches and takes 40% less damage.'},
+  tess:   {name:'Tess',    tex:'h_tess',   color:0x3be0ff, hp:110,  speed:165, start:'laser', plant:true, desc:'Turret girl. Stand still: guns fire 2× faster and hit 50% harder. Moving slows them.'},
+  gremlin:{name:'Gremlin', tex:'h_gremlin',color:0x7dff4a, hp:80,  speed:170, start:'plane', minions:true, desc:'Summoner. Kills can release little gremlins that hunt enemies and go boom.'},
+  mirror: {name:'Mirror',  tex:'h_mirror', color:0xd0d0ff, hp:100, speed:170, start:'spread',mirror:true, unlock:{runs:5}, desc:'Every shot fires a copy backwards. Unlocks after 5 runs.'},
+  statue: {name:'Statue',  tex:'h_statue', color:0x9a9a9a, hp:160, speed:0,   start:'nova', start2:'orbit', noMove:true, armor:0.5, secret:true, desc:'Cannot move. Ever. Stone skin, huge pickup range and +60% damage.'},
+  duck:   {name:'Duck',    tex:'h_duck',   color:0xffe14a, hp:100, speed:175, start:'duck',  onlyDuck:true, secret:true, desc:'Only ducks. Every level-up adds another duck.'},
+  crimson:{name:'Crimson', tex:'h_crimson',color:0xff0033, hp:66,  speed:185, start:'bolt',  chain:true, secret:true, desc:'Every kill explodes. Pressed the button, didn\'t you?'},
 };
 const SECRET_HINT = {statue:'???', duck:'???', crimson:'???'};
 
 /* ---- Enemies (hp is multiplied by zone and time) ---- */
 const ENEMY = {
-  walker: {tex:'e_blob',  hp:12, speed:62,  dmg:8,  xp:1, r:13, scale:1},
-  runner: {tex:'e_tri',   hp:8,  speed:115, dmg:6,  xp:1, r:11, scale:0.85},
-  tank:   {tex:'e_square',hp:55, speed:42,  dmg:14, xp:4, r:20, scale:1.5},
-  spitter:{tex:'e_spike', hp:18, speed:50,  dmg:7,  xp:2, r:13, scale:1, shoot:true},
-  ghost:  {tex:'e_ghost', hp:14, speed:78,  dmg:8,  xp:2, r:13, scale:1, wobble:true},
+  walker: {art:'walker', pal:[0x8fbf6a,0xff3b3b], hp:12, speed:62,  dmg:8,  xp:1, r:13, scale:0.72},
+  runner: {art:'runner', pal:[0xb04a3a,0xffd23f], hp:8,  speed:115, dmg:6,  xp:1, r:11, scale:0.62},
+  tank:   {art:'tank',   pal:[0x8a5a3a,0xffd23f], hp:55, speed:42,  dmg:14, xp:4, r:20, scale:1.0},
+  spitter:{art:'spitter',pal:[0x9a4ad0,0x7dff4a], hp:18, speed:50,  dmg:7,  xp:2, r:13, scale:0.72, beh:'shoot'},
+  ghost:  {art:'ghost',  pal:[0xd8f0ff,0x6aff9e], hp:14, speed:78,  dmg:8,  xp:2, r:13, scale:0.74, beh:'wobble', blood:0x9fffe0},
+  bomber: {art:'bomber', pal:[0x3a3a4a,0xffd23f], hp:10, speed:105, dmg:0,  xp:2, r:12, scale:0.62, beh:'bomb', blood:0x333333},
+  slime:  {art:'slime',  pal:[0x6aff7a,0xffffff], hp:26, speed:55,  dmg:8,  xp:2, r:15, scale:0.78, split:true},
+  charger:{art:'charger',pal:[0x7a5a4a,0xff3b3b], hp:34, speed:48,  dmg:16, xp:3, r:16, scale:0.85, beh:'dash'},
 };
 
 /* ---- Zones: 3 are picked at random each run ---- */
 const ZONES = {
-  flood: {name:'Flooded Mall', bg:0x123a55, line:0x1d5278, hazard:'water', tint:[0x5fd3ff,0x9df0ff,0x3a7bd5,0x7ab8ff], mix:['walker','runner','tank','spitter'],
-          boss:{name:'MALL COP KRAKEN', tex:'e_spike', color:0x2aa7ff, pattern:'burst'}, hint:'Water slows you down'},
-  neon:  {name:'Neon City', bg:0x1a0f2e, line:0x3b1f66, hazard:'traffic', tint:[0xff3df0,0x3dffe8,0xffe83d,0xa03dff], mix:['runner','walker','spitter','tank'],
-          boss:{name:'TURBO TAXI', tex:'e_square', color:0xffe83d, pattern:'charge'}, hint:'Watch out for traffic'},
-  grave: {name:'Graveyard', bg:0x1b2418, line:0x2c3a26, hazard:'rise', tint:[0x9fff7a,0xc8c8c8,0x6aff9e,0xb0a0ff], mix:['walker','ghost','tank','runner'],
-          boss:{name:'THE BONE BARON', tex:'e_ghost', color:0xe8ffd0, pattern:'summon'}, hint:'The dead rise around you'},
-  lava:  {name:'Lava Labs', bg:0x2a1010, line:0x441a14, hazard:'lava', tint:[0xff7a3d,0xffc23d,0xff3d3d,0xffa0a0], mix:['walker','spitter','runner','tank'],
-          boss:{name:'DR. MAGMA', tex:'e_blob', color:0xff5a1f, pattern:'burst'}, hint:'Fire bursts from the floor'},
-  ice:   {name:'Freezer Aisle', bg:0x16303a, line:0x234a58, hazard:'ice', tint:[0xbff4ff,0xffffff,0x7ad9ff,0xd0c0ff], mix:['runner','ghost','walker','tank'],
-          boss:{name:'BRAIN FREEZE', tex:'e_tri', color:0xbff4ff, pattern:'charge'}, hint:'It\'s slippery in here'},
+  flood: {name:'Flooded Mall', bg:0x123a55, line:0x1d5278, hazard:'water', tint:[0x5fd3ff,0x9df0ff,0x3a7bd5,0x7ab8ff], mix:['walker','runner','tank','spitter','slime','bomber'],
+          pal:[[0x6fa8a0,0xff3b3b],[0x3a7bd5,0x9df0ff],[0x4a7a9a,0xffd23f],[0x2aa7c8,0x9df0ff],[0x3ad0ff,0xffffff],[0x2a4a6a,0xffd23f]], fog:0x9ad0ff, amb:'rain', ambC:0x9ad0ff,
+          boss:{name:'MALL COP KRAKEN', art:'spitter', color:0x2a6aff, acc:0x9df0ff, pattern:'burst'}, hint:'Water slows you down'},
+  neon:  {name:'Neon City', bg:0x1a0f2e, line:0x3b1f66, hazard:'traffic', tint:[0xff3df0,0x3dffe8,0xffe83d,0xa03dff], mix:['runner','walker','spitter','tank','charger','bomber'],
+          pal:[[0xff3df0,0x3dffe8],[0x8a6aff,0xff3df0],[0x3dffe8,0xff3df0],[0x6a3aa0,0x3dffe8],[0xffe83d,0xff3df0],[0x3a3a5a,0x3dffe8]], fog:0xff60f0, amb:'rain', ambC:0xc0a0ff,
+          boss:{name:'TURBO TAXI', art:'charger', color:0xffe83d, acc:0xff3df0, pattern:'charge'}, hint:'Watch out for traffic'},
+  grave: {name:'Graveyard', bg:0x1b2418, line:0x2c3a26, hazard:'rise', tint:[0x9fff7a,0xc8c8c8,0x6aff9e,0xb0a0ff], mix:['walker','ghost','tank','runner','slime','charger'],
+          pal:[[0x8fbf6a,0xff3b3b],[0xd8f0ff,0x6aff9e],[0x6a7a5a,0xff3b3b],[0xa89a88,0xff3b3b],[0x6aff9e,0xd8ffd0],[0x7a6a5a,0x9fff7a]], fog:0xa8d0a8, amb:'firefly', ambC:0xb8ff6a,
+          boss:{name:'THE BONE BARON', art:'walker', color:0xe8e0c8, acc:0x6aff9e, pattern:'summon'}, hint:'The dead rise around you'},
+  lava:  {name:'Lava Labs', bg:0x2a1010, line:0x441a14, hazard:'lava', tint:[0xff7a3d,0xffc23d,0xff3d3d,0xffa0a0], mix:['walker','spitter','runner','tank','bomber','charger'],
+          pal:[[0xc85a3a,0xffd23f],[0xff7a3d,0xffd23f],[0xff3d3d,0xffd23f],[0x8a3a2a,0xff7a3d],[0x5a2a1a,0xffd23f],[0xb04a2a,0xffd23f]], fog:0x803020, amb:'ember', ambC:0xff8a3a,
+          boss:{name:'DR. MAGMA', art:'tank', color:0xff5a1f, acc:0xffd23f, pattern:'burst'}, hint:'Fire bursts from the floor'},
+  ice:   {name:'Freezer Aisle', bg:0x16303a, line:0x234a58, hazard:'ice', tint:[0xbff4ff,0xffffff,0x7ad9ff,0xd0c0ff], mix:['runner','ghost','walker','tank','slime','charger'],
+          pal:[[0x9ad0ff,0x3b6aff],[0xe8f8ff,0x7ad9ff],[0x8ab8d0,0x3b6aff],[0x6a8ab0,0xbff4ff],[0xbff4ff,0xffffff],[0x5a7a9a,0xbff4ff]], fog:0xe0f8ff, amb:'snow', ambC:0xffffff,
+          boss:{name:'BRAIN FREEZE', art:'slime', color:0x9ae8ff, acc:0xffffff, pattern:'charge'}, hint:'It\'s slippery in here'},
 };
 
 /* ---- Weekly Colossus: rotates each week. hp = shared health for the whole site.
    Tune hp so the school kills it in ~4-6 days. ---- */
 const COLOSSI = [
   {id:'gorgatron', name:'GORGATRON THE WALL', hp:3000000, color:0x9a8a7a, eye:0xff3b3b, bg:0x221c18, line:0x342a22, gimmick:'shield', attacks:['ring','slam','summon'], reward:'stone', gimmickText:'Shielded until you kill its orbs'},
-  {id:'splitzilla',name:'SPLITZILLA',         hp:3000000, color:0x6aff7a, eye:0x111111, bg:0x0f2216, line:0x1a3a24, gimmick:'split',  attacks:['spiral','slam'],        reward:'slime', gimmickText:'Splits in half'},
+  {id:'splitzilla',name:'SPLITZILLA',         hp:3000000, color:0x6aff7a, eye:0xffd23f, bg:0x0f2216, line:0x1a3a24, gimmick:'split',  attacks:['spiral','slam'],        reward:'slime', gimmickText:'Splits in half'},
   {id:'flipnado',  name:'FLIPNADO',           hp:3000000, color:0x8fa8ff, eye:0xffffff, bg:0x121633, line:0x1f2550, gimmick:'flip',   attacks:['spiral','ring'],        reward:'storm', gimmickText:'Flips the screen'},
   {id:'maw',       name:'THE MEGABYTE MAW',   hp:3000000, color:0xff3b8a, eye:0x3bffea, bg:0x22101c, line:0x3a1a30, gimmick:'hell',   attacks:['spiral','ring','summon'],reward:'glitch', gimmickText:'Bullet storm'},
 ];

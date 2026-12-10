@@ -24,7 +24,7 @@
     $('cn-name').textContent = mode==='user' ? Net.name : 'Guest';
     $('logout').textContent = mode==='user' ? 'Not you? Log out' : 'Log in';
   }
-  const overlay = (id,on) => $(id).classList.toggle('on', on);
+  const overlay = (id,on) => { $(id).classList.toggle('on', on); if (on) $('banner').classList.remove('go'); }; // a banner never shows through a menu
   function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; $('toasts').appendChild(d); setTimeout(()=>d.remove(), 3200); }
   function banner(t,s){ const b=$('banner'); $('bn-t').textContent=t; $('bn-s').textContent=s||''; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { Sfx.play('click'); enterTitle(); });
@@ -119,7 +119,8 @@
   }
   function renderColossus(){
     const left = Math.max(0, col.hp - shared.damage), f = left/col.hp;
-    $('c-name').textContent = col.name; $('c-name').style.color = '#'+col.color.toString(16).padStart(6,'0');
+    $('c-name').textContent = col.name; $('c-name').style.setProperty('--bc', '#'+col.eye.toString(16).padStart(6,'0'));
+    const art=$('bgart'); if (art.dataset.id!==col.id){ art.innerHTML=''; try { art.appendChild(Game.colossusArt(col)); art.dataset.id=col.id; } catch(e){} } // retried next render if the game isn't booted yet
     $('c-gim').textContent = 'Gimmick: '+col.gimmickText;
     $('c-bar').style.width = (f*100).toFixed(2)+'%';
     $('c-hp').textContent = Net.online ? `${fmt(left)} HP left (${(f*100).toFixed(1)}%)` : 'Offline: can\'t see the shared health bar';
@@ -161,11 +162,7 @@
 
   /* ---------- characters ---------- */
   function charUnlocked(id){ const c=CHARS[id]; if (!c) return false; if (c.secret || c.unlock) return !!S.unlocks.chars[id] || (c.unlock && S.stats.runs>=c.unlock.runs); return true; }
-  function portrait(id){
-    const cv=document.createElement('canvas'); cv.width=cv.height=48; const x=cv.getContext('2d'), src=Game.tex(CHARS[id].tex);
-    x.drawImage(src,0,0); x.globalCompositeOperation='multiply'; x.fillStyle='#'+CHARS[id].color.toString(16).padStart(6,'0'); x.fillRect(0,0,48,48);
-    x.globalCompositeOperation='destination-in'; x.drawImage(src,0,0); return cv;
-  }
+  function portrait(id){ const c=Game.tex(CHARS[id].tex); c.className='portrait'; return c; }
   function renderSelect(){
     selChar = charUnlocked(S.lastChar) ? S.lastChar : 'spark';
     const g=$('chars'); g.innerHTML='';
@@ -250,7 +247,9 @@
   $('p-resume').onclick = () => togglePause(false);
   $('p-set').onclick = () => openSettings();
   $('p-quit').onclick = () => { overlay('s-pause',false); endRunUI(); Game.stop(); enterTitle(); };
-  function endRunUI(){ inRun=false; modal=false; $('banner').classList.remove('go'); $('hud').classList.remove('on'); $('touch').classList.remove('on'); stickEnd(); try { trackPlayEnd(); } catch {} }
+  function endRunUI(){ // nothing from the run may stay on screen once it's over
+    inRun=false; modal=false; $('banner').classList.remove('go'); $('bn-t').textContent=''; $('bn-s').textContent=''; $('toasts').innerHTML=''; $('hurt').classList.remove('on');
+    overlay('s-level',false); overlay('s-pause',false); $('hud').classList.remove('on'); $('touch').classList.remove('on'); stickEnd(); try { trackPlayEnd(); } catch {} }
 
   /* ---------- results ---------- */
   async function finishRun(res){
