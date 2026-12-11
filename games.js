@@ -130,7 +130,7 @@ window.SITE = {
    "short": "CH",
    "a": "#ff3d8b",
    "b": "#7a35e0",
-   "badge": "",
+   "badge": "Updated",
    "desc": "A calm little racing game.",
    "file": "games/cyber-highway.html",
    "drive": ""
@@ -237,6 +237,10 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Cyber Survivors + Cyber Highway fixes",
+   "text": "Thanks for the suggestions!\n\nCyber Survivors: new COPY SAVE CODE and PASTE SAVE CODE buttons in Saves & Profiles. Your progress only lives on the device you played on, so copy your code, keep it in an email or Google Doc, and paste it on any Chromebook or phone to get it all back. Importing save files on phones works now too.\n\nCyber Highway: hold the mouse, Space or the FIRE button to shoot, so no more blasting civilians by accident (you can switch back to auto-fire in Settings). Enemy cars now have a red marker above them."
+  },
   {
    "title": "COLOSSUS",
    "text": "COLOSSUS is an action-roguelike game where every week there is a new boss for everyone to work together and kill, each run chips of chunks of its health, but you have only until the end of the week until its a new boss.\n\nThere are also leaderboards, accounts ( so you can easily access data and put ur name on the leadboard )",
