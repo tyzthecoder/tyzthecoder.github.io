@@ -238,6 +238,10 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Site touch-ups",
+   "text": "Some polish around the site:\n- Games with screenshots now show one behind the big letters at the top\n- Fixed the search bar and buttons getting squashed on phones\n- What's new shows the latest posts first, tap Show older updates for the rest\n- Graveward and Beaver Dam no longer need an outside website to load their 3D, so they should work even if that gets blocked\n- Deep Dig, Rewind and Echo Arena tell you to turn your phone sideways for a bigger screen"
+  },
+  {
    "title": "Cyber Survivors + Cyber Highway fixes",
    "text": "Thanks for the suggestions!\n\nCyber Survivors: new COPY SAVE CODE and PASTE SAVE CODE buttons in Saves & Profiles. Your progress only lives on the device you played on, so copy your code, keep it in an email or Google Doc, and paste it on any Chromebook or phone to get it all back. Importing save files on phones works now too.\n\nCyber Highway: hold the mouse, Space or the FIRE button to shoot, so no more blasting civilians by accident (you can switch back to auto-fire in Settings). Enemy cars now have a red marker above them."
   },
