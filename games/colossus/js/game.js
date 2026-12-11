@@ -391,7 +391,7 @@ const Game = (() => {
         // Brick body-slams whatever he touches
         if (this.ch.ram && (p.ram-=dt)<=0){ p.ram=0.25; this.near(p.x,p.y,26,e=>{ const a=Math.atan2(e.y-p.y,e.x-p.x); this.hurt(e,(12+this.level*1.2)*(1+0.12*this.pl('might'))*this.mod.dmg,Math.cos(a)*260,Math.sin(a)*260); }); }
         // player HP bar
-        const w=40, hy=p.y+22*this.mod.head, hpw=w*Math.max(0,p.hp/this.maxHp); this.fx.fillStyle(0x000000,0.7).fillRoundedRect(p.x-w/2-2,hy-2,w+4,8,3).fillStyle(p.hp/this.maxHp<0.3?0xff3b3b:0x5bff6a).fillRoundedRect(p.x-w/2,hy,Math.max(1,hpw),4,2);
+        const w=40, hy=p.y+22*this.mod.head, hpw=w*Math.max(0,p.hp/this.maxHp); this.fx.fillStyle(0x000000,0.7).fillRoundedRect(p.x-w/2-2,hy-2,w+4,8,3).fillStyle(p.hp/this.maxHp<0.3?0xff3b3b:0x5bff6a).fillRect(p.x-w/2,hy,Math.max(1,hpw),4);
         if (two) this.fx.fillStyle(p.i?0x3be0ff:0xff3b3b).fillTriangle(p.x-7,p.y-56,p.x+7,p.y-56,p.x,p.y-47);
       }
       // 2 players: keep them on one screen
@@ -575,7 +575,8 @@ const Game = (() => {
       else if (pat==='charge'){ e.mode='charge'; e.ct=0.75; }
       else if (pat==='summon'){ this.ring(e.x,e.y,90,0x6aff9e); for (let i=0;i<5+this.zi*2;i++){ const a=i/5*TAU; const m=this.spawnEnemy(ENEMY.ghost,e.x+Math.cos(a)*70,e.y+Math.sin(a)*70,'wobble'); if (m){ m.rise=0.6; } } }
     }
-    bar(e){ const w=Math.max(50,e.r*2.2), f=Math.max(0,e.hp/e.max), y=e.y-e.spr.displayHeight*e.spr.originY-6; this.fx.fillStyle(0x000000,0.75).fillRoundedRect(e.x-w/2-2,y-2,w+4,10,4).fillStyle(0xff3b3b).fillRoundedRect(e.x-w/2,y,Math.max(1,w*f),6,3); }
+    bar(e){ // fills are plain rects: a rounded rect narrower than its corners makes Phaser spin (10 fps at 1 HP)
+      const w=Math.max(50,e.r*2.2), f=Math.max(0,e.hp/e.max), y=e.y-e.spr.displayHeight*e.spr.originY-6; this.fx.fillStyle(0x000000,0.75).fillRoundedRect(e.x-w/2-2,y-2,w+4,10,4).fillStyle(0xff3b3b).fillRect(e.x-w/2,y,Math.max(1,w*f),6); }
     bossDown(e){
       this.boss=null; this.aura.setVisible(false); this.dropItem(e.x,e.y,'chest'); this.cam.shake(500,0.012); this.ring(e.x,e.y,200,0xffd23f); this.boom(e.x,e.y,140,0xffd23f); this.stopT=0.25; Sfx.play('boom');
       // weird hidden challenges
@@ -867,7 +868,8 @@ const Game = (() => {
     game = new Phaser.Game({type:Phaser.AUTO, parent:'stage', backgroundColor:'#0a0508', banner:false,
       scale:{mode:Phaser.Scale.NONE, width:innerWidth, height:innerHeight}, render:{antialias:true, powerPreference:'high-performance'},
       input:{mouse:false, touch:false, keyboard:true}, scene:[Boot, Run]}); });
-  api.start = cfg => { game.loop.wake(); game.scene.stop('run'); game.scene.start('run', cfg); };
+  const nap = () => game.loop.sleep();
+  api.start = cfg => { game.events.off('postrender', nap); game.loop.wake(); game.scene.stop('run'); game.scene.start('run', cfg); };
   api.tex = k => { // first frame of a texture as its own canvas (for menu portraits)
     const t=game.textures.get(k), f=t.has('w0')?t.get('w0'):t.get(), c=document.createElement('canvas');
     // crop to the drawn pixels (a square around them), so the character fills its portrait
@@ -877,7 +879,7 @@ const Game = (() => {
     const s=Math.round(Math.max(x1-x0,y1-y0)*1.08)+2, sx=Math.round((x0+x1-s)/2), sy=Math.round((y0+y1-s)/2);
     c.width=c.height=s; c.getContext('2d').drawImage(f.source.image,f.cutX+sx,f.cutY+sy,s,s,0,0,s,s); return c; };
   api.colossusArt = (C,lost) => Art.titleCanvas(game.scene.getScene('boot'), C, lost);
-  api.stop = () => { game.scene.stop('run'); Sfx.music(false); game.events.once('postrender', ()=>game.loop.sleep()); }; // nothing to draw on the menus: save the battery
+  api.stop = () => { game.scene.stop('run'); Sfx.music(false); game.events.once('postrender', nap); }; // nothing to draw on the menus: save the battery
   api.pause = on => { const s=api.scene; if (s && !s.over) s.paused = on; };
   api.choose = c => api.scene && api.scene.choose(c);
   return api;
