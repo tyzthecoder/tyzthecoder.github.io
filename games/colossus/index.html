@@ -10,7 +10,7 @@
 /* everything in the menus is sized in rem, and rem follows the screen size */
 html{font-size:clamp(14px,calc(.55vw + .45vh + 6px),20px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:600 1rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+html,body{touch-action:manipulation;margin:0;height:100%;background:var(--bg);color:var(--txt);font:600 1rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #stage{position:fixed;top:0;left:0;right:0;bottom:0}
 #stage canvas{display:block;width:100%!important;height:100%!important} /* drawn smaller on Low/Medium, stretched to fill */
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
@@ -27,7 +27,8 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
   background-size:320px 320px;animation:embers 14s linear infinite;opacity:.55}
 .screen:not(.overlay)::after{background-size:520px 520px;animation-name:embers2;animation-duration:22s;opacity:.35}
 @keyframes embers{to{transform:translateY(-640px)}}@keyframes embers2{to{transform:translateY(-1040px)}}
-.overlay{background:#0b0306ec;justify-content:center;z-index:30}
+.overlay{background:#0b0306ec;justify-content:flex-start;z-index:30}
+.overlay>:first-child{margin-top:auto}.overlay>:last-child{margin-bottom:auto} /* centred, but still scrolls from the top when too tall */
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #ff2a3d88,0 .5rem 0 #7a0012}50%{transform:scale(1.04);box-shadow:0 0 0 .9rem #ff2a3d00,0 .5rem 0 #7a0012}}
@@ -56,7 +57,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 .btn.red:hover::after{opacity:1;animation:sweep .7s ease}
 .btn.big{font:900 clamp(1.9rem,7vw,2.9rem)/1 var(--disp);padding:1.1rem 3.4rem;border-radius:1.4rem;letter-spacing:.05em;animation:pulse 1.6s ease-in-out infinite;min-width:min(21rem,90%)}
 .btn.big:hover{animation-play-state:paused}
-.btn.small{min-height:2.3rem;padding:.35rem .8rem;font-size:.9rem;border-radius:.65rem}
+.btn.small{min-height:2.75rem;padding:.35rem .8rem;font-size:.9rem;border-radius:.65rem}
 .row{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;width:100%}
 .row .btn{flex:1 1 8.5rem}
 /* title screen: logo, PLAY, four icon buttons, one small weekly card */
@@ -114,9 +115,9 @@ label.f{display:block;font-size:.9rem;color:var(--dim);margin:.6rem 0 .25rem;tex
 .tabs button.on{background:var(--red);box-shadow:0 .25rem 0 #7a0012}
 .err{color:#ff8a95;min-height:1.4rem;margin:.5rem 0;font-size:.95rem}
 .note{color:var(--dim);font-size:.82rem;text-align:center;margin:.5rem 0}
-.check{display:flex;align-items:center;gap:.6rem;margin:.75rem 0;font-size:.95rem;text-align:left}
+.check{display:flex;align-items:center;gap:.6rem;margin:.5rem 0;min-height:2.75rem;font-size:.95rem;text-align:left}
 .check input{width:1.5rem;height:1.5rem;accent-color:var(--red);flex:none}
-.link{color:var(--dim);text-decoration:underline;padding:.6rem;font-size:.95rem}.link:hover{color:#fff}
+.link{color:var(--dim);text-decoration:underline;display:inline-block;padding:.8rem 1rem;font-size:.95rem}.link:hover{color:#fff}
 #corner{position:fixed;top:max(.5rem,env(safe-area-inset-top));left:.5rem;z-index:40;display:none;align-items:center;gap:.5rem;background:#000a;border:1px solid var(--line);border-radius:.75rem;padding:.35rem .5rem .35rem .75rem;font-size:.9rem}
 #corner.on{display:flex}
 .bar{height:1.35rem;border-radius:.7rem;background:#0009;border:2px solid #ffffff33;overflow:hidden;position:relative}
@@ -152,7 +153,8 @@ h2.t{margin:.25rem 0 .65rem;font:900 clamp(1.6rem,5vw,2.1rem) var(--disp);text-s
 #hicons{margin-top:6px;font-size:18px;display:flex;gap:4px;flex-wrap:wrap;max-width:60vw}
 #hicons span{background:#0009;border-radius:8px;padding:1px 5px;font-size:14px}
 #hicons span.evo{background:#ffd23f;color:#000}
-#pausebtn{pointer-events:auto;width:46px;height:46px;border-radius:12px;background:#000a;border:1px solid var(--line);font-size:20px}
+#pausebtn{pointer-events:auto;width:52px;height:52px;border-radius:14px;background:#000a;border:1px solid var(--line);font-size:22px}
+@media (pointer:coarse){#pausebtn{width:60px;height:60px;font-size:24px}}
 #bossbar,#colbar{position:fixed;left:50%;transform:translateX(-50%);top:max(64px,calc(env(safe-area-inset-top) + 56px));width:min(560px,92vw);display:none;text-align:center}
 #colbar{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
 #colbar .bar{height:26px}
@@ -168,7 +170,7 @@ h2.t{margin:.25rem 0 .65rem;font:900 clamp(1.6rem,5vw,2.1rem) var(--disp);text-s
 @keyframes quake{0%,100%{translate:0 0}20%{translate:-9px 4px}40%{translate:8px -5px}60%{translate:-6px -3px}80%{translate:5px 4px}}
 #banner span{font-weight:800;font-size:clamp(15px,2.2vw,22px);color:var(--gold);text-shadow:0 2px 0 #000,0 0 10px #000;margin-top:8px}
 #s-title,#s-select,#s-boards,#s-coll,#s-results{padding-top:calc(58px + env(safe-area-inset-top))}
-#toasts{position:fixed;bottom:max(120px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:90vw}
+#toasts{position:fixed;bottom:max(120px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:25;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:90vw}
 .toast{background:#000c;border:1px solid var(--red);border-radius:12px;padding:8px 14px;font-weight:800;animation:pop .3s both;text-align:center}
 #hurt{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:15;box-shadow:inset 0 0 120px #ff000000;transition:box-shadow .3s}
 #hurt.on{box-shadow:inset 0 0 120px #ff0000aa;transition:none}
@@ -198,6 +200,9 @@ tr.me{background:#ff2a3d33}
 .offline{color:#ffb03b;font-weight:800;text-align:center;margin:4px 0}
 .lite .logo,.lite .btn.big,.lite #rays,.lite .bar i::after,.lite #bgart,.lite .screen::before,.lite .screen::after{animation:none}
 /* phones: shorter HP bar so the timer fits, boss bar moves to the bottom (the weapon icons wrap at the top) */
+@media (max-height:500px){.btn.big{font-size:clamp(1.5rem,7vh,2.2rem);padding:.55rem 2.2rem;min-width:0} /* sized by height on landscape phones */
+  #toasts{bottom:auto;top:calc(env(safe-area-inset-top) + 88px)}#bossbar{top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+  .intro h2{font-size:clamp(1.6rem,7vh,2.4rem);margin-bottom:.7rem}.intro p{font-size:1rem;line-height:1.4;margin-bottom:.9rem}}
 @media (max-width:600px){.icons{gap:.45rem}.ibtn{font-size:.68rem}#hpbar{width:28vw}.hudtxt{font-size:14px}#h-zone{font-size:11px!important}#hicons{max-width:58vw}#bossbar{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}
 @media (max-height:560px){.logo{font-size:2.4rem;margin:.25rem 0}#s-title .logo{margin-bottom:.8rem}.icons{margin-top:.8rem}.weekly{margin-top:.8rem}.panel{padding:.6rem}.btn.big{padding:.7rem 2.4rem}}
 @media (prefers-reduced-motion:reduce){.intro span,#in-go,.logo,.btn.big,#rays,#bgart,.screen::before,.screen::after,.card:hover canvas{animation:none}}
