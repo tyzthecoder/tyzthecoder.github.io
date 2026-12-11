@@ -238,6 +238,10 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "🎄 Christmas makeover",
+   "text": "The site's gone festive for December! Snow, fairy lights, a Santa hat, candy-cane Play buttons and a countdown to Christmas at the top. It all switches off by itself after New Year. If it's slow on your device, tap Effects at the bottom for Lite mode (less snow, no flashing lights)."
+  },
+  {
    "title": "Site touch-ups",
    "text": "Some polish around the site:\n- Games with screenshots now show one behind the big letters at the top\n- Fixed the search bar and buttons getting squashed on phones\n- What's new shows the latest posts first, tap Show older updates for the rest\n- Graveward and Beaver Dam no longer need an outside website to load their 3D, so they should work even if that gets blocked\n- Deep Dig, Rewind and Echo Arena tell you to turn your phone sideways for a bigger screen"
   },
