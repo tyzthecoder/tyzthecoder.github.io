@@ -34,6 +34,8 @@
   async function start(){
     const cfg=window.FIREBASE_CONFIG; if(!cfg||!cfg.databaseURL) return;
     try{ if(localStorage.getItem("tyz-admin-token")) return; }catch{} // don't count yourself
+    // don't count test bots (headless/automated browsers) or local test copies of the site
+    if(navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent) || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname)) return;
     const base="https://www.gstatic.com/firebasejs/10.12.2/";
     const [A,U,D]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-database.js")]);
     const app=A.initializeApp(cfg), auth=U.getAuth(app);

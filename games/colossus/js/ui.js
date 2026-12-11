@@ -203,7 +203,8 @@
     inRun=true; modal=false; hudCache={}; downShown=!!shared.killedAt; tutStep=S.tut?99:0;
     Game.start({char:ch, daily:dailyMod(), opt:{...opt}, twoP:$('twop').checked && !isTouch, q:runQ(), auto:!(S.settings.gfx in QS), skin:S.equipped.skin, trail:S.equipped.trail,
       unlocked:S.unlocks.weapons, colossus:col, colLost:Net.online?Math.min(1,shared.damage/col.hp):0, lunch:activeEvent('lunch'), horde:activeEvent('horde'), hooks});
-    try { trackPlayStart('colossus'); } catch {}
+    // one play per visit (like every other game), not one per run: retrying after a death isn't a new play
+    if (!window.__tyzPlayed) { window.__tyzPlayed=true; try { trackPlayStart('colossus'); } catch {} }
   }
   let tutStep=0;
   const TUT=[[1, isTouch?'Drag anywhere to move':'Move with WASD or the arrow keys'], [6,'Your weapons fire by themselves'], [13,'Grab the gems to level up'], [22,'Survive the zone, beat the mini-boss, then hit the COLOSSUS'], [32, isTouch?'Tap ❚❚ to pause':'Press Esc to pause']];
@@ -264,7 +265,7 @@
   $('p-quit').onclick = () => { overlay('s-pause',false); endRunUI(); Game.stop(); enterTitle(); };
   function endRunUI(){ // nothing from the run may stay on screen once it's over
     inRun=false; modal=false; $('banner').classList.remove('go'); $('bn-t').textContent=''; $('bn-s').textContent=''; $('toasts').innerHTML=''; $('hurt').classList.remove('on');
-    overlay('s-level',false); overlay('s-pause',false); $('hud').classList.remove('on'); $('touch').classList.remove('on'); stickEnd(); try { trackPlayEnd(); } catch {} }
+    overlay('s-level',false); overlay('s-pause',false); $('hud').classList.remove('on'); $('touch').classList.remove('on'); stickEnd(); }
 
   /* ---------- results ---------- */
   async function finishRun(res){
