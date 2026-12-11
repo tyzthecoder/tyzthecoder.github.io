@@ -28,6 +28,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 .screen:not(.overlay)::after{background-size:520px 520px;animation-name:embers2;animation-duration:22s;opacity:.35}
 @keyframes embers{to{transform:translateY(-640px)}}@keyframes embers2{to{transform:translateY(-1040px)}}
 .overlay{background:#0b0306ec;justify-content:flex-start;z-index:30}
+#s-set{z-index:35;background:#0b0306} /* opened from the pause menu: must sit above it, and hide it fully */
 .overlay>:first-child{margin-top:auto}.overlay>:last-child{margin-bottom:auto} /* centred, but still scrolls from the top when too tall */
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}

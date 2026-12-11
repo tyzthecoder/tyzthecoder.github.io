@@ -251,6 +251,7 @@
   let levelChoices=null;
   function pickCard(c){ if (!levelChoices) return; levelChoices=null; Sfx.play('click'); overlay('s-level',false); modal=false; Game.choose(c); }
   addEventListener('keydown', e => {
+    if (e.key==='Escape' && $('s-set').classList.contains('on')) return $('set-done').click(); // back to whatever opened it (pause menu stays)
     if (levelChoices && /^[1-4]$/.test(e.key) && levelChoices[e.key-1]) pickCard(levelChoices[e.key-1]);
     if (e.key==='Escape' && $('s-intro').classList.contains('on')) closeIntro();
     if (e.key==='Escape' && inRun && !modal) togglePause(!$('s-pause').classList.contains('on'));
