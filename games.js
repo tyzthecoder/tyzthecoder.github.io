@@ -2,6 +2,21 @@
 window.SITE = {
  "games": [
   {
+   "id": "splice",
+   "tags": [
+    "Roguelike",
+    "Shooter"
+   ],
+   "title": "SPLICE",
+   "short": "SP",
+   "a": "#7cff4f",
+   "b": "#c04aff",
+   "badge": "New",
+   "desc": "You are a little lab blob. Eat bugs, rats and worse, grow bigger and graft their body parts onto yourself: stingers, claws, wings, eyes. Find combos, beat 5 bosses and escape the city.",
+   "file": "games/splice/index.html",
+   "drive": ""
+  },
+  {
    "id": "colossus",
    "tags": [
     "Survivor",
@@ -237,6 +252,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "SPLICE is out",
+   "game": "splice",
+   "text": "Brand new game! Start as a tiny blob that escaped from a lab. Eat what you kill to grow, and graft enemy parts onto 8 slots around your body. Parts attack on their own in the direction they face, so where you put them matters.\n\n- 25 parts and 16 secret combos to find (check the Combo Book)\n- 5 zones from the Sewers to the Lab, each with its own boss\n- Spend DNA in the Petri Dish on new forms, parts and upgrades\n- A new Daily Mutation every day\n\nWorks on phones (drag anywhere on the left to move) and Chromebooks. Try Low graphics in Settings if it is slow."
+  },
   {
    "title": "🎄 Christmas makeover",
    "text": "The site's gone festive for December! Snow, fairy lights, a Santa hat, candy-cane Play buttons and a countdown to Christmas at the top. It all switches off by itself after New Year. If it's slow on your device, tap Effects at the bottom for Lite mode (less snow, no flashing lights)."
