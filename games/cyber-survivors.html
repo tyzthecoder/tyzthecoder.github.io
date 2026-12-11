@@ -392,7 +392,9 @@ p.subtitle{font-family:'Orbitron';color:var(--pink);margin:10px 0 22px;font-size
     <div class="row-actions">
       <button id="export-save-btn" class="btn btn-blue small">💾 EXPORT SAVE</button>
       <button id="import-save-btn" class="btn btn-blue small">📂 IMPORT SAVE</button>
-      <input type="file" id="import-file-input" accept=".cybersave" class="hidden">
+      <input type="file" id="import-file-input" class="hidden">
+      <button id="copy-code-btn" class="btn btn-blue small">📋 COPY SAVE CODE</button>
+      <button id="paste-code-btn" class="btn btn-blue small">📥 PASTE SAVE CODE</button>
       <button id="reset-save-btn" class="btn btn-secondary small">⚠️ RESET SLOT</button>
       <button id="back-from-saves-btn" class="btn small">BACK</button>
     </div>
@@ -403,7 +405,13 @@ p.subtitle{font-family:'Orbitron';color:var(--pink);margin:10px 0 22px;font-size
   <div class="panel armory-container" style="max-width:820px">
     <h1 class="title sm">UPDATE LOG</h1>
     <div class="log-body">
-      <div class="log-ver"><b>v5.0 — SYSTEM BREACH</b><span>The game fights back: an Adaptive Director, 6 new enemies, 4 new bosses, a final boss, maps, events, Heat and new modes</span></div>
+      <div class="log-ver"><b>v5.1 — SAVE CODES</b><span>Move your progress between devices</span></div>
+      <ul>
+        <li><b>📋 COPY SAVE CODE / 📥 PASTE SAVE CODE</b> in Saves &amp; Profiles. Your progress lives in this browser only, so on a different Chromebook or phone it's gone. Copy your code, keep it in an email or Google Doc, and paste it on any device to get everything back.</li>
+        <li>Works even where downloads are blocked. Codes are signed like .cybersave files, so edited codes are refused.</li>
+        <li>IMPORT SAVE now lets you pick your .cybersave file on phones (it used to be greyed out).</li>
+      </ul>
+      <div class="log-ver" style="margin-top:22px"><b>v5.0 — SYSTEM BREACH</b><span>The game fights back: an Adaptive Director, 6 new enemies, 4 new bosses, a final boss, maps, events, Heat and new modes</span></div>
       <h4>⚡ PERFORMANCE (SCHOOL CHROMEBOOKS)</h4>
       <ul>
         <li><b>New quality setting</b> (AUTO / HIGH / MEDIUM / LOW). AUTO starts at MEDIUM on Chromebooks and low-power devices, and if a run stays under ~45 FPS it steps down by itself and shows <b>⚡ PERFORMANCE MODE ON</b>.</li>
@@ -5929,22 +5937,39 @@ el('import-file-input').addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = evt => {
-    const body = decodeBlob(String(evt.target.result));
-    const slots = body ? [1, 2, 3].map(n => openSlot(body, n)) : null;
-    if (!body) alert('⚠ IMPORT REJECTED\nThis is not a valid .cybersave file. Plain JSON saves are no longer accepted.');
-    else if (slots.some(x => !x)) alert('⚠ IMPORT REJECTED\nThis save file has been modified or contains impossible stats. Nothing was changed.');
-    else {
-      const a = Number(body.a);
-      saveSystem = { activeSlot: [1, 2, 3].includes(a) ? a : 1, slots: { 1: slots[0], 2: slots[1], 3: slots[2] } };
-      saveAllSaves();
-      syncSelectionsFromSave();
-      renderSavesUI();
-      alert('Save file imported successfully!');
-    }
-    e.target.value = '';
-  };
+  reader.onload = evt => { importSaveText(String(evt.target.result), 'file'); e.target.value = ''; };
   reader.readAsText(file);
+});
+// Shared by IMPORT (file) and PASTE SAVE CODE. Spaces/line breaks that sneak in when a code is copied are ignored.
+function importSaveText(text, what) {
+  const body = decodeBlob(String(text || '').replace(/\s+/g, ''));
+  const slots = body ? [1, 2, 3].map(n => openSlot(body, n)) : null;
+  if (!body) alert(`⚠ IMPORT REJECTED\nThis is not a valid save ${what}. Plain JSON saves are no longer accepted.`);
+  else if (slots.some(x => !x)) alert(`⚠ IMPORT REJECTED\nThis save ${what} has been modified or contains impossible stats. Nothing was changed.`);
+  else {
+    const a = Number(body.a);
+    saveSystem = { activeSlot: [1, 2, 3].includes(a) ? a : 1, slots: { 1: slots[0], 2: slots[1], 3: slots[2] } };
+    saveAllSaves();
+    syncSelectionsFromSave();
+    renderSavesUI();
+    alert('Save imported successfully!');
+  }
+}
+// Save codes: the same signed save as a .cybersave file, but as text you can paste into an email, Google Doc or note.
+// Works on school Chromebooks where downloads are blocked, and moves your progress to another device.
+el('copy-code-btn').addEventListener('click', () => {
+  SFX.click();
+  saveAllSaves();
+  const code = encodeSystem(saveSystem);
+  const manual = () => prompt('Copy this save code (Ctrl+C) and keep it somewhere safe, like an email to yourself or a Google Doc:', code);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => showToast('📋', 'SAVE CODE COPIED', 'Paste it somewhere safe, then use PASTE SAVE CODE on any device'), manual);
+  } else manual();
+});
+el('paste-code-btn').addEventListener('click', () => {
+  SFX.click();
+  const code = prompt('Paste your save code here. This replaces ALL 3 slots on this device.', '');
+  if (code && code.trim()) importSaveText(code, 'code');
 });
 el('reset-save-btn').addEventListener('click', () => {
   SFX.click();

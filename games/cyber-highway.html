@@ -191,6 +191,13 @@
   }
   #touch-nitro.active { background: radial-gradient(circle, rgba(0, 255, 255, 0.85), rgba(0, 120, 255, 0.5)); transform: scale(0.94); }
   body:not(.touch) #touch-nitro { display: none; }
+  #touch-fire {
+    position: fixed; right: 22px; bottom: 26px; z-index: 6; width: 96px; height: 96px; border-radius: 50%; touch-action: none;
+    border: 2px solid #ff3366; color: #fff; font: italic 900 0.95rem var(--disp); letter-spacing: 0.08em;
+    background: radial-gradient(circle, rgba(255, 51, 102, 0.35), rgba(160, 0, 60, 0.25));
+  }
+  #touch-fire.active { background: radial-gradient(circle, rgba(255, 51, 102, 0.85), rgba(200, 0, 80, 0.5)); transform: scale(0.94); }
+  body:not(.touch) #touch-fire, body.autofire #touch-fire { display: none; }
   #tip {
     position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 7; pointer-events: none; opacity: 0;
     max-width: min(560px, 90vw); text-align: center; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 0.95rem;
@@ -238,7 +245,8 @@
   <div id="banner"></div>
   <div id="tip" aria-live="polite"></div>
   <button id="touch-nitro" class="hidden" aria-label="Nitro">NITRO</button>
-  <div class="controls-hint hidden" id="controls-hint">[A / D or ← / →] Steer · [W / ↑ / Shift] Nitro · Weapons fire automatically · [P] Pause</div>
+  <button id="touch-fire" class="hidden" aria-label="Fire">FIRE</button>
+  <div class="controls-hint hidden" id="controls-hint">[A / D or ← / →] Steer · [W / ↑ / Shift] Nitro · Hold Mouse / Space to shoot · [P] Pause</div>
 
   <!-- Main menu -->
   <div id="menu-overlay" class="overlay see-through">
@@ -300,6 +308,7 @@
     <div class="panel narrow">
       <div class="h2">Settings</div>
       <div class="settings-list">
+        <label class="set-row"><span>Hold to shoot<small>Mouse / Space / FIRE button. Turn off for auto-fire</small></span><input type="checkbox" class="toggle" id="set-holdfire"></label>
         <label class="set-row"><span>Screen shake</span><input type="checkbox" class="toggle" id="set-shake"></label>
         <label class="set-row"><span>Low graphics<small>Fewer effects and lower resolution for slow devices</small></span><input type="checkbox" class="toggle" id="set-lowgfx"></label>
         <label class="set-row"><span>Music volume</span><input type="range" min="0" max="100" class="slider" id="set-music"></label>
@@ -327,6 +336,12 @@
     <div class="panel narrow" style="width: min(720px, 100%);">
       <div class="h2">Update Log</div>
       <div class="update-list">
+        <h3>v2.1 · Hold to Shoot</h3>
+        <ul>
+          <li><b>Hold to shoot:</b> hold the mouse, Space or the new FIRE button (touch) to fire your main gun, so you don't blast civilians by accident. Prefer the old way? Turn off "Hold to shoot" in Settings.</li>
+          <li><b>Red markers</b> now float above every hostile car. No marker = civilian, don't shoot it.</li>
+          <li>Homing missiles and drones still fire on their own (they only ever lock onto hostiles).</li>
+        </ul>
         <h3>v2.0 · The Massive Update</h3>
         <ul>
           <li><b>All-new 3D highway:</b> curves, hills, a synthwave sun, neon grid, parallax city and mountains.</li>
@@ -460,7 +475,7 @@ const DIFFICULTIES = {
    ========================================================================== */
 const SAVE_KEY = 'cyber_highway_save_v1';
 const SAVE_VERSION = 2;
-const SETTINGS_DEFAULT = { shake: true, lowGfx: false, showFps: false, muted: false, music: 0.6, sfx: 0.8, tutorialDone: false };
+const SETTINGS_DEFAULT = { holdFire: true, shake: true, lowGfx: false, showFps: false, muted: false, music: 0.6, sfx: 0.8, tutorialDone: false };
 const BEST_KEYS = ['dist', 'speed', 'cash', 'kills', 'near', 'bosses', 'combo'];
 
 function defaultSlot(n) {
@@ -1476,7 +1491,7 @@ function triggerShake(intensity, duration) {
 const STATE = { MENU: 0, SAVES: 1, GARAGE: 2, PLAYING: 3, PAUSED: 4, GAMEOVER: 5, LEVELUP: 6 };
 let currentState = STATE.MENU;
 const keys = {};
-const input = { steer: 0, nitro: false };
+const input = { steer: 0, nitro: false, fire: false };
 
 // Builds the run's player from the car + the profile's garage upgrades.
 function newPlayer(car) {
@@ -1519,9 +1534,10 @@ function setZone(zi) { if (zi === curZone) return; bgFrom = bgTo; bgTo = zi; bgT
    10. PLAYER
    ========================================================================== */
 // Touch: hold the left/right half of the screen, or drag sideways like an analog stick.
-const touch = { id: null, x0: 0, steer: 0, drag: false, nitro: false };
+const touch = { id: null, x0: 0, steer: 0, drag: false, nitro: false, fire: false };
+let mouseFire = false; // left mouse button held on the game
 // Gamepad state, polled once per frame by pollPad().
-const pad = { steer: 0, nitro: false, prev: [] };
+const pad = { steer: 0, nitro: false, fire: false, prev: [] };
 
 function readInput() {
   let steer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
@@ -1529,11 +1545,12 @@ function readInput() {
   if (Math.abs(pad.steer) > Math.abs(steer)) steer = pad.steer;
   input.steer = clamp(steer, -1, 1);
   input.nitro = !!(keys.KeyW || keys.ArrowUp || keys.ShiftLeft || keys.ShiftRight) || touch.nitro || pad.nitro;
+  input.fire = !!(keys.Space || keys.KeyJ) || mouseFire || touch.fire || pad.fire;
 }
 
 function pollPad() {
   const gps = navigator.getGamepads ? navigator.getGamepads() : null;
-  pad.steer = 0; pad.nitro = false;
+  pad.steer = 0; pad.nitro = false; pad.fire = false;
   if (!gps) return;
   for (const g of gps) {
     if (!g || !g.connected) continue;
@@ -1542,6 +1559,7 @@ function pollPad() {
     const ax = g.axes[0] || 0;
     pad.steer = b(14) ? -1 : b(15) ? 1 : Math.abs(ax) < 0.2 ? 0 : ax; // stick dead zone
     pad.nitro = b(0) || b(5) || b(7);
+    pad.fire = b(6) || b(4) || (b(2) && currentState === STATE.PLAYING);
     if (tap(9)) { // Start: pause in a run, quick-start a run from the menus
       if (currentState === STATE.PLAYING || currentState === STATE.PAUSED) togglePause();
       else if (currentState === STATE.MENU || currentState === STATE.GARAGE || currentState === STATE.GAMEOVER) startGame();
@@ -1557,7 +1575,7 @@ const isTouch = () => document.body.classList.contains('touch');
 const TIPS = [
   [1, () => isTouch() ? 'Hold or drag left / right to steer' : 'Steer with A / D or ← / →'],
   [6, () => isTouch() ? 'Hold the NITRO button to boost' : 'Hold W / ↑ / Shift for NITRO'],
-  [11, () => 'Your guns fire automatically. Blast the RED hostile cars!'],
+  [11, () => settings().holdFire ? (isTouch() ? 'Hold FIRE to shoot. Only blast cars with a RED marker!' : 'Hold the mouse or Space to shoot. Only blast cars with a RED marker!') : 'Your guns fire automatically. Blast the cars with a RED marker!'],
   [17, () => "Pass close to traffic for a NEAR MISS bonus, but don't hit civilians!"],
   [23, () => 'Hit the glowing ramps to jump over traffic'],
   [29, () => 'Takedowns earn XP. Level up to pick a power-up']
@@ -1595,8 +1613,8 @@ function updatePlayer(dt) {
   }
   if (p.pw.shield && !p.shield && (p.shieldT -= dt) <= 0) p.shield = true;
 
-  p.cooldown -= dt;
-  if (p.cooldown <= 0) { shoot(); p.cooldown = 1 / (p.fireRate * Math.pow(1.2, p.pw.overclock || 0)); }
+  p.cooldown = Math.max(p.cooldown - dt, -0.05);
+  if (p.cooldown <= 0 && (!settings().holdFire || input.fire)) { shoot(); p.cooldown = 1 / (p.fireRate * Math.pow(1.2, p.pw.overclock || 0)); }
   if (p.pw.homing && (p.missileT -= dt) <= 0) { p.missileT = 3.6 - 0.8 * p.pw.homing; fireP(p.x, 22000, baseDmg() * 2.5 | 0, 0.08, '#ffaa00', 'missile'); }
   for (let d = 0; d < (p.pw.drone || 0); d++) if ((p.droneT[d] -= dt) <= 0) { p.droneT[d] = 0.8; droneShot(d); }
 }
@@ -2083,6 +2101,15 @@ function drawItem(it) {
       ctx.drawImage(it.spr.c, 0, 0, it.spr.c.width, lastDraw.sh, lastDraw.x, lastDraw.y, lastDraw.w, lastDraw.h);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
+    if (HOSTILE[it.kind] && it.kind !== 'boss' && it.hp > 0 && !(it.warn > 0)) { // red target marker so hostiles never look like civilians
+      const p = projectPoint(it.x, it.z, it.kind === 'truck' ? 1700 : 1250);
+      if (p.ok && p.sy < p.clip + 40 * U) {
+        const r = Math.max(6 * U, 0.09 * ROAD_W * p.s * W / 2), bob = Math.sin(gameTime * 8 + it.x * 5) * r * 0.25;
+        ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow('#ff0033'), p.sx - r * 2, p.sy - r * 2 + bob, r * 4, r * 4); ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ff1744'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, r * 0.18);
+        ctx.beginPath(); ctx.moveTo(p.sx - r, p.sy - r * 0.6 + bob); ctx.lineTo(p.sx + r, p.sy - r * 0.6 + bob); ctx.lineTo(p.sx, p.sy + r * 0.8 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
     if (it.warn > 0 && ((it.warn * 10) | 0) & 1) { // rammer telegraph: flashing warning sign above the car
       const p = projectPoint(it.x, it.z, 1300);
       if (p.ok) {
@@ -2260,8 +2287,8 @@ function showOverlay(id) {
   if (id) { touch.id = null; touch.nitro = false; } // the finger lifts on the overlay, so the canvas never sees pointerup
 }
 function setPlayingUi(on) {
-  for (const id of ['hud', 'controls-hint', 'pause-btn', 'touch-nitro']) $(id).classList.toggle('hidden', !on);
-  if (!on) { touch.id = null; touch.nitro = false; $('touch-nitro').classList.remove('active'); $('tip').classList.remove('show'); }
+  for (const id of ['hud', 'controls-hint', 'pause-btn', 'touch-nitro', 'touch-fire']) $(id).classList.toggle('hidden', !on);
+  if (!on) { touch.id = null; touch.nitro = false; touch.fire = false; mouseFire = false; $('touch-fire').classList.remove('active'); $('touch-nitro').classList.remove('active'); $('tip').classList.remove('show'); }
   SFX.engineOn(on);
 }
 function goMenu() { $('menu-profile').textContent = getActiveSave().name; showOverlay('menu-overlay'); currentState = STATE.MENU; }
@@ -2351,7 +2378,7 @@ function syncSelectionsFromSave() {
 let settingsReturn = 'menu-overlay';
 function openSettings(from) {
   settingsReturn = from;
-  $('set-shake').checked = settings().shake; $('set-lowgfx').checked = settings().lowGfx; $('set-fps').checked = settings().showFps;
+  $('set-holdfire').checked = settings().holdFire; $('set-shake').checked = settings().shake; $('set-lowgfx').checked = settings().lowGfx; $('set-fps').checked = settings().showFps;
   $('set-music').value = Math.round(settings().music * 100); $('set-sfx').value = Math.round(settings().sfx * 100); $('set-muted').checked = settings().muted;
   showOverlay('settings-overlay');
 }
@@ -2369,8 +2396,7 @@ function startGame() {
   clearWorld();
   player = newPlayer(CARS[selectedCarIndex]);
   runDistance = 0; runCash = 0; runKills = 0; runBosses = 0; runNear = 0; runJumps = 0; runBestCombo = 0; cleanDist = 0; runTopSpeed = 0; tipIdx = 0;
-  $('controls-hint').textContent = isTouch() ? 'Hold or drag left / right to steer · NITRO button to boost · Weapons fire automatically'
-    : '[A / D or ← / →] Steer · [W / ↑ / Shift] Nitro · Weapons fire automatically · [P] Pause · [M] Mute';
+  updateHint();
   $('controls-hint').style.display = settings().tutorialDone ? '' : 'none'; // first run shows the tutorial tips instead
   banked = { dist: 0, cash: 0, kills: 0, bosses: 0 };
   comboCount = 0; comboTimer = 0; spawnTimer = 0; gameTime = 0; bossTimer = 0; bossCount = 0; rampTimer = 0; missionTimer = 0; pendingLevelUps = 0;
@@ -2439,11 +2465,19 @@ window.addEventListener('keydown', e => {
 });
 $('levelup-choices').addEventListener('click', e => { const b = e.target.closest('.pu-card'); if (b) choosePowerup(+b.dataset.i); });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) mouseFire = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 // Releasing a key while the window is unfocused never fires keyup, so clear keys and pause.
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (currentState === STATE.PLAYING) togglePause(); });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseFire = false; if (currentState === STATE.PLAYING) togglePause(); });
 window.addEventListener('pagehide', () => { if (inRun() && currentState !== STATE.GAMEOVER) bankRun(); });
 
 function updateAudioUI() { $('audio-btn').textContent = settings().muted ? '🔇' : '🔊'; }
+function updateHint() {
+  const hold = settings().holdFire;
+  document.body.classList.toggle('autofire', !hold);
+  $('controls-hint').textContent = isTouch() ? `Hold or drag left / right to steer · NITRO to boost · ${hold ? 'Hold FIRE to shoot' : 'Weapons fire automatically'}`
+    : `[A / D or ← / →] Steer · [W / ↑ / Shift] Nitro · ${hold ? '[Hold Mouse / Space] Shoot' : 'Weapons fire automatically'} · [P] Pause · [M] Mute`;
+}
 function toggleMute() { settings().muted = !settings().muted; SFX.init(); SFX.applyVolumes(); updateAudioUI(); saveAllSaves(); SFX.click(); }
 $('audio-btn').addEventListener('click', toggleMute);
 $('pause-btn').addEventListener('click', togglePause);
@@ -2465,7 +2499,8 @@ $('updates-back-btn').addEventListener('click', () => { SFX.click(); goMenu(); }
 if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, { capture: true });
 canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' || currentState !== STATE.PLAYING) return;
+  if (e.pointerType === 'mouse') { if (e.button === 0) mouseFire = true; return; }
+  if (currentState !== STATE.PLAYING) return;
   touch.id = e.pointerId; touch.x0 = e.clientX; touch.drag = false; touch.steer = e.clientX < innerWidth / 2 ? -1 : 1;
 });
 canvas.addEventListener('pointermove', e => {
@@ -2475,6 +2510,9 @@ canvas.addEventListener('pointermove', e => {
   if (touch.drag) touch.steer = clamp(dx / 70, -1, 1);
 });
 for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { if (e.pointerId === touch.id) { touch.id = null; touch.steer = 0; } });
+const fireBtn = $('touch-fire');
+fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); touch.fire = true; fireBtn.classList.add('active'); try { fireBtn.setPointerCapture(e.pointerId); } catch (err) {} });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) fireBtn.addEventListener(ev, () => { touch.fire = false; fireBtn.classList.remove('active'); });
 const nitroBtn = $('touch-nitro');
 nitroBtn.addEventListener('pointerdown', e => {
   e.preventDefault(); touch.nitro = true; nitroBtn.classList.add('active');
@@ -2484,6 +2522,7 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) nitroBtn.
 
 // Audio can only start after a user gesture.
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => SFX.init(), { capture: true });
+$('set-holdfire').addEventListener('change', e => { settings().holdFire = e.target.checked; saveAllSaves(); updateHint(); });
 $('set-fps').addEventListener('change', e => { settings().showFps = e.target.checked; $('fps').classList.toggle('hidden', !e.target.checked); saveAllSaves(); });
 
 document.querySelectorAll('.diff-btn').forEach(btn => btn.addEventListener('click', () => {
