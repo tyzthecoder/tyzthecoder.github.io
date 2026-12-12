@@ -2,6 +2,21 @@
 window.SITE = {
  "games": [
   {
+   "id": "lumen",
+   "tags": [
+    "Survivor",
+    "Roguelike"
+   ],
+   "title": "LUMEN",
+   "short": "LU",
+   "a": "#9b6bff",
+   "b": "#140a3a",
+   "badge": "New",
+   "desc": "Survive the dark. Build an OP run, evolve your weapons, beat 7 bosses and find the secret cat.",
+   "file": "games/lumen.html",
+   "drive": ""
+  },
+  {
    "id": "cyber-survivors",
    "tags": [
     "Survivor",
