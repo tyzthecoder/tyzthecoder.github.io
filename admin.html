@@ -83,6 +83,13 @@
   .legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
   pre.rules{background:#000;border-radius:12px;padding:12px;font-size:.8rem;overflow:auto;max-height:280px}
   .steps li{margin:6px 0 6px 18px}
+  .olist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .orow{display:flex;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--deep);user-select:none;touch-action:none}
+  .orow.drag{border-color:var(--red-hi);opacity:.85;box-shadow:0 8px 24px -8px #000;position:relative;z-index:2}
+  .orow .grip{cursor:grab;font-size:1.3rem;color:var(--muted,#999);padding:0 4px;line-height:1}
+  .orow .num{width:24px;text-align:right;font-weight:800;color:var(--muted,#999)}
+  .orow .nm{flex:1;font-weight:600}
+  .orow button{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -105,6 +112,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="add" aria-selected="true">Add new game</button>
       <button role="tab" data-tab="edit" aria-selected="false">Update or edit a game</button>
+      <button role="tab" data-tab="order" aria-selected="false">Game order</button>
       <button role="tab" data-tab="news" aria-selected="false">Post an update</button>
       <button role="tab" data-tab="stats" aria-selected="false">Stats</button>
     </div>
@@ -144,6 +152,15 @@
         </div>
       </form>
       <div class="log" id="log"></div>
+    </section>
+
+    <!-- ORDER -->
+    <section class="card" id="orderCard" hidden>
+      <h2>Game order</h2>
+      <p class="muted">Drag games by the ⠿ handle (or use the arrows). Top of the list = top of the site. Hit Save when you're done.</p>
+      <div class="olist" id="olist"></div>
+      <div class="actions"><button class="primary" id="o-save" disabled>Save order</button><button id="o-reset" disabled>Undo changes</button><span class="muted" id="o-hint"></span></div>
+      <div class="log" id="olog"></div>
     </section>
 
     <!-- NEWS -->
@@ -303,7 +320,8 @@ function fill(g){
   $("f-id").readOnly=!!g; updChip();
 }
 function render(){
-  $("newsCard").hidden=mode!=="news"; $("formCard").hidden=mode==="news"||mode==="stats"; $("statsCard").hidden=mode!=="stats";
+  $("newsCard").hidden=mode!=="news"; $("formCard").hidden=mode==="news"||mode==="stats"||mode==="order"; $("statsCard").hidden=mode!=="stats"; $("orderCard").hidden=mode!=="order";
+  if(mode==="order") return renderOrder(true);
   if(mode==="stats") return window.openStats&&window.openStats();
   if(mode==="news") return renderNews();
   $("pickWrap").hidden=mode!=="edit"; $("del").hidden=true;
@@ -367,6 +385,52 @@ $("del").onclick=async()=>{
     for(let n=1;n<=5;n++) for(const ext of ["png","jpg","webp"]) await delFile(`screenshots/${editing.id}${n===1?"":"-"+n}.${ext}`,"Delete screenshots");
     log(L,"✓ Done","ok"); editing=null; render();
   }catch(err){ log(L,"✗ "+err.message,"err"); }
+};
+
+/* ---------- order ---------- */
+let order=[];
+const orderDirty=()=>order.join()!==site.games.map(g=>g.id).join();
+function renderOrder(reset){
+  if(reset) order=site.games.map(g=>g.id);
+  const byId=Object.fromEntries(site.games.map(g=>[g.id,g]));
+  order=order.filter(id=>byId[id]);
+  $("olist").innerHTML=order.map((id,i)=>{const g=byId[id]; return `<div class="orow" data-id="${id}"><span class="grip" title="Drag">⠿</span><span class="num">${i+1}</span><span class="chip" style="background:linear-gradient(135deg,${g.a},${g.b})">${g.short}</span><span class="nm">${g.title}</span><button data-mv="-1" ${i?"":"disabled"} aria-label="Move up">▲</button><button data-mv="1" ${i<order.length-1?"":"disabled"} aria-label="Move down">▼</button></div>`;}).join("");
+  const d=orderDirty(); $("o-save").disabled=!d; $("o-reset").disabled=!d; $("o-hint").textContent=d?"Unsaved changes":"";
+}
+$("olist").addEventListener("click",e=>{
+  const b=e.target.closest("[data-mv]"); if(!b) return;
+  const i=order.indexOf(b.closest(".orow").dataset.id), j=i+(+b.dataset.mv);
+  if(j<0||j>=order.length) return;
+  [order[i],order[j]]=[order[j],order[i]]; renderOrder();
+});
+$("olist").addEventListener("pointerdown",e=>{
+  const grip=e.target.closest(".grip"); if(!grip) return;
+  e.preventDefault();
+  const row=grip.closest(".orow"), list=$("olist"); row.classList.add("drag");
+  const startY=e.clientY, startOff=row.offsetTop;
+  const move=ev=>{
+    const y=ev.clientY;
+    const rows=[...list.children].filter(r=>r!==row);
+    const after=rows.find(r=>{const b=r.getBoundingClientRect(); return y<b.top+b.height/2;})||null;
+    if(row.nextElementSibling!==after) list.insertBefore(row,after);
+    row.style.transform=`translateY(${(y-startY)-(row.offsetTop-startOff)}px)`;
+  };
+  const up=()=>{
+    removeEventListener("pointermove",move); removeEventListener("pointerup",up); removeEventListener("pointercancel",up);
+    order=[...list.children].map(r=>r.dataset.id); renderOrder();
+  };
+  addEventListener("pointermove",move); addEventListener("pointerup",up); addEventListener("pointercancel",up);
+});
+$("o-reset").onclick=()=>renderOrder(true);
+$("o-save").onclick=async()=>{
+  const L=$("olog"); L.innerHTML=""; $("o-save").disabled=true;
+  try{
+    await loadSite(); // latest list, keep any games added since
+    const pos=Object.fromEntries(order.map((id,i)=>[id,i]));
+    site.games.sort((a,b)=>(pos[a.id]??-1)-(pos[b.id]??-1));
+    await saveSite("Reorder games");
+    renderOrder(true); log(L,"✓ Order saved. Live in about a minute.","ok");
+  }catch(err){ log(L,"✗ "+err.message,"err"); $("o-save").disabled=false; }
 };
 
 /* ---------- news ---------- */
