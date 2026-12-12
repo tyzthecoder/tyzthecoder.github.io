@@ -2,6 +2,83 @@
 window.SITE = {
  "games": [
   {
+   "id": "cyber-survivors",
+   "tags": [
+    "Survivor",
+    "Shooter"
+   ],
+   "title": "Cyber Survivors",
+   "short": "CS",
+   "a": "#14c6ea",
+   "b": "#4040f0",
+   "badge": "Updated",
+   "desc": "Survive the neon waves. Check the in-game update log to see what changed.",
+   "file": "games/cyber-survivors.html",
+   "drive": ""
+  },
+  {
+   "id": "soul-overload",
+   "tags": [
+    "Survivor",
+    "Roguelike"
+   ],
+   "title": "Soul Overload",
+   "short": "SO",
+   "a": "#7b34ea",
+   "b": "#1e0e4a",
+   "badge": "Updated",
+   "desc": "Necromancer survivor game. Kill the dead, evolve your weapons and slay the Reaper.",
+   "file": "games/soul-overload.html",
+   "drive": ""
+  },
+  {
+   "id": "last",
+   "tags": [
+    "Shooter",
+    "Roguelike",
+    "Horror"
+   ],
+   "title": "LAST",
+   "short": "LA",
+   "a": "#c4141f",
+   "b": "#3a0a10",
+   "badge": "",
+   "desc": "Gory top-down roguelike shooter. You only get one bullet, so make it count.",
+   "file": "games/LAST.html",
+   "drive": ""
+  },
+  {
+   "id": "wheelie-legend",
+   "tags": [
+    "Arcade",
+    "Racing"
+   ],
+   "title": "Wheelie Legend",
+   "short": "WL",
+   "a": "#ff5a3c",
+   "b": "#ffd23f",
+   "badge": "New",
+   "desc": "Hold the longest wheelie you can. Stay in the green zone, don't loop out, and upgrade your bike.",
+   "file": "games/wheelie-legend.html",
+   "drive": ""
+  },
+  {
+   "id": "graveward",
+   "tags": [
+    "Strategy",
+    "Horror",
+    "Roguelike"
+   ],
+   "title": "Graveward",
+   "short": "GW",
+   "a": "#4f8a3a",
+   "b": "#2a0f3a",
+   "badge": "Updated",
+   "desc": "PS1-style dark fantasy tower defense. Hold the gate against 20 waves of the undead, pick upgrade cards and kill the Lich King.",
+   "file": "games/graveward.html",
+   "drive": ""
+  },
+  {
    "id": "puff-riff",
    "tags": [
     "Survivor",
@@ -48,21 +125,6 @@ window.SITE = {
    "drive": ""
   },
   {
-   "id": "wheelie-legend",
-   "tags": [
-    "Arcade",
-    "Racing"
-   ],
-   "title": "Wheelie Legend",
-   "short": "WL",
-   "a": "#ff5a3c",
-   "b": "#ffd23f",
-   "badge": "New",
-   "desc": "Hold the longest wheelie you can. Stay in the green zone, don't loop out, and upgrade your bike.",
-   "file": "games/wheelie-legend.html",
-   "drive": ""
-  },
-  {
    "id": "cursor-exe",
    "tags": [
     "Incremental"
@@ -74,82 +136,6 @@ window.SITE = {
    "badge": "Updated",
    "desc": "Incremental game to reach BIG numbers!",
    "file": "games/cursor-exe.html",
-   "drive": ""
-  },
-  {
-   "id": "rewind",
-   "tags": [
-    "Story"
-   ],
-   "title": "Rewind",
-   "short": "RW",
-   "a": "#ffffff",
-   "b": "#6c6c6c",
-   "badge": "",
-   "desc": "Pixel art story game. Give it a shot!",
-   "file": "games/rewind.html",
-   "drive": ""
-  },
-  {
-   "id": "graveward",
-   "tags": [
-    "Strategy",
-    "Horror",
-    "Roguelike"
-   ],
-   "title": "Graveward",
-   "short": "GW",
-   "a": "#4f8a3a",
-   "b": "#2a0f3a",
-   "badge": "Updated",
-   "desc": "PS1-style dark fantasy tower defense. Hold the gate against 20 waves of the undead, pick upgrade cards and kill the Lich King.",
-   "file": "games/graveward.html",
-   "drive": ""
-  },
-  {
-   "id": "last",
-   "tags": [
-    "Shooter",
-    "Roguelike",
-    "Horror"
-   ],
-   "title": "LAST",
-   "short": "LA",
-   "a": "#c4141f",
-   "b": "#3a0a10",
-   "badge": "",
-   "desc": "Gory top-down roguelike shooter. You only get one bullet, so make it count.",
-   "file": "games/LAST.html",
-   "drive": ""
-  },
-  {
-   "id": "soul-overload",
-   "tags": [
-    "Survivor",
-    "Roguelike"
-   ],
-   "title": "Soul Overload",
-   "short": "SO",
-   "a": "#7b34ea",
-   "b": "#1e0e4a",
-   "badge": "Updated",
-   "desc": "Necromancer survivor game. Kill the dead, evolve your weapons and slay the Reaper.",
-   "file": "games/soul-overload.html",
-   "drive": ""
-  },
-  {
-   "id": "cyber-survivors",
-   "tags": [
-    "Survivor",
-    "Shooter"
-   ],
-   "title": "Cyber Survivors",
-   "short": "CS",
-   "a": "#14c6ea",
-   "b": "#4040f0",
-   "badge": "Updated",
-   "desc": "Survive the neon waves. Check the in-game update log to see what changed.",
-   "file": "games/cyber-survivors.html",
    "drive": ""
   },
   {
@@ -167,17 +153,17 @@ window.SITE = {
    "drive": ""
   },
   {
-   "id": "weird-game",
+   "id": "rewind",
    "tags": [
-    "Arcade"
+    "Story"
    ],
-   "title": "Weird Game",
-   "short": "WG",
-   "a": "#10b8a8",
-   "b": "#2a62e0",
+   "title": "Rewind",
+   "short": "RW",
+   "a": "#ffffff",
+   "b": "#6c6c6c",
    "badge": "",
-   "desc": "Switch gravity and dodge the obstacles.",
-   "file": "games/gravity-goblin.html",
+   "desc": "Pixel art story game. Give it a shot!",
+   "file": "games/rewind.html",
    "drive": ""
   },
   {
@@ -192,6 +178,63 @@ window.SITE = {
    "badge": "",
    "desc": "A clicker and idle game.",
    "file": "games/aether-alchemy.html",
+   "drive": ""
+  },
+  {
+   "id": "echo-arena",
+   "tags": [
+    "Shooter",
+    "Roguelike"
+   ],
+   "title": "Echo Arena",
+   "short": "EA",
+   "a": "#22c8dc",
+   "b": "#c42ee0",
+   "badge": "",
+   "desc": "Neon arena shooter where every round you fight your past selves.",
+   "file": "games/echo-arena.html",
+   "drive": ""
+  },
+  {
+   "id": "deep-dig",
+   "tags": [
+    "Idle"
+   ],
+   "title": "Deep Dig",
+   "short": "DD",
+   "a": "#d8962e",
+   "b": "#6e1c48",
+   "badge": "",
+   "desc": "Pixel mining game. Dig for gems, buy upgrades and reach the core.",
+   "file": "games/deep-dig.html",
+   "drive": ""
+  },
+  {
+   "id": "boomerangutan",
+   "tags": [
+    "Arcade"
+   ],
+   "title": "Boomerangutan",
+   "short": "BO",
+   "a": "#d0702a",
+   "b": "#6a3518",
+   "badge": "",
+   "desc": "Be an orangutan and throw boomerangs in an arena.",
+   "file": "games/boomerangutan.html",
+   "drive": ""
+  },
+  {
+   "id": "beaver-dam",
+   "tags": [
+    "Strategy"
+   ],
+   "title": "Beaver Dam",
+   "short": "BD",
+   "a": "#25909e",
+   "b": "#4f9a3e",
+   "badge": "",
+   "desc": "Build the dam before the storm floods the village.",
+   "file": "games/beaver-dam.html",
    "drive": ""
   },
   {
@@ -210,60 +253,17 @@ window.SITE = {
    "drive": ""
   },
   {
-   "id": "beaver-dam",
-   "tags": [
-    "Strategy"
-   ],
-   "title": "Beaver Dam",
-   "short": "BD",
-   "a": "#25909e",
-   "b": "#4f9a3e",
-   "badge": "",
-   "desc": "Build the dam before the storm floods the village.",
-   "file": "games/beaver-dam.html",
-   "drive": ""
-  },
-  {
-   "id": "boomerangutan",
+   "id": "weird-game",
    "tags": [
     "Arcade"
    ],
-   "title": "Boomerangutan",
-   "short": "BO",
-   "a": "#d0702a",
-   "b": "#6a3518",
+   "title": "Weird Game",
+   "short": "WG",
+   "a": "#10b8a8",
+   "b": "#2a62e0",
    "badge": "",
-   "desc": "Be an orangutan and throw boomerangs in an arena.",
-   "file": "games/boomerangutan.html",
-   "drive": ""
-  },
-  {
-   "id": "deep-dig",
-   "tags": [
-    "Idle"
-   ],
-   "title": "Deep Dig",
-   "short": "DD",
-   "a": "#d8962e",
-   "b": "#6e1c48",
-   "badge": "",
-   "desc": "Pixel mining game. Dig for gems, buy upgrades and reach the core.",
-   "file": "games/deep-dig.html",
-   "drive": ""
-  },
-  {
-   "id": "echo-arena",
-   "tags": [
-    "Shooter",
-    "Roguelike"
-   ],
-   "title": "Echo Arena",
-   "short": "EA",
-   "a": "#22c8dc",
-   "b": "#c42ee0",
-   "badge": "",
-   "desc": "Neon arena shooter where every round you fight your past selves.",
-   "file": "games/echo-arena.html",
+   "desc": "Switch gravity and dodge the obstacles.",
+   "file": "games/gravity-goblin.html",
    "drive": ""
   }
  ],
