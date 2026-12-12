@@ -2,6 +2,22 @@
 window.SITE = {
  "games": [
   {
+   "id": "puff-riff",
+   "tags": [
+    "Survivor",
+    "Shooter",
+    "Roguelike"
+   ],
+   "title": "PUFF RIFF",
+   "short": "PR",
+   "a": "#ff9a1f",
+   "b": "#b03cff",
+   "badge": "New",
+   "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed memes, blow them into gibs and survive long enough to deflate THE PUFFINATOR. Very trippy.",
+   "file": "games/puff-riff/index.html",
+   "drive": ""
+  },
+  {
    "id": "splice",
    "tags": [
     "Roguelike",
@@ -252,6 +268,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "PUFF RIFF is out",
+   "game": "puff-riff",
+   "text": "Brand new game, made in Godot! You're a pufferfish with an electric guitar, and every strum fires notes out the top of it.\n\n- Blast Meowl and other cursed memes into gibs\n- Level up and pick riffs: Power Chord, Bass Drop, Feedback Loop and more\n- Survive 2:30 and THE PUFFINATOR shows up. Beat it, then go back to the lobby or keep going in Endless\n- PC: WASD to swim, mouse to aim, hold click to shred (F for auto-shred)\n- Phones: left thumb swims, right thumb aims, and it auto-aims when you let go\n\nWarning: the whole game is very trippy and flashy."
+  },
   {
    "title": "SPLICE makeover",
    "game": "splice",
