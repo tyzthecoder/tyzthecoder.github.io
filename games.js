@@ -14,7 +14,7 @@ window.SITE = {
    "b": "#7a2cff",
    "badge": "Updated",
    "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Glitchy, trippy and very flashy.",
-   "file": "games/puff-riff/pr13.html",
+   "file": "games/puff-riff/pr14.html",
    "drive": ""
   },
   {
@@ -268,6 +268,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "PUFF RIFF: cleaner + harder",
+   "game": "puff-riff",
+   "text": "PUFF RIFF polish update:\n\n- New clean font and a tidier menu + HUD\n- Way less lag when you get overpowered\n- The game now gets harder as you get stronger: tougher, faster enemies and more of them\n- Some enemies start shooting at you once you're strong\n- Max level-ups don't fully heal you anymore, and Mega Puff heals 50 instead of full\n- Damage and fire rate upgrades are slightly weaker"
+  },
   {
    "title": "PUFF RIFF: more riffs",
    "game": "puff-riff",
