@@ -14,7 +14,7 @@ window.SITE = {
    "b": "#7a2cff",
    "badge": "Updated",
    "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Glitchy, trippy and very flashy.",
-   "file": "games/puff-riff/pr10.html",
+   "file": "games/puff-riff/pr11.html",
    "drive": ""
   },
   {
