@@ -10,10 +10,10 @@ window.SITE = {
    ],
    "title": "PUFF RIFF",
    "short": "PR",
-   "a": "#ff9a1f",
-   "b": "#b03cff",
-   "badge": "New",
-   "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed memes, blow them into gibs and survive long enough to deflate THE PUFFINATOR. Very trippy.",
+   "a": "#00ff66",
+   "b": "#ff00cc",
+   "badge": "Updated",
+   "desc": "You're a pufferfish with a guitar... and also a computer virus. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Strobing + flashing lights warning.",
    "file": "games/puff-riff/index.html",
    "drive": ""
   },
@@ -268,6 +268,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "PUFF RIFF: virus update",
+   "game": "puff-riff",
+   "text": "PUFF RIFF has been infected:\n\n- The whole screen glitches now: colour inverts, strobes on the beat, tearing and RGB split\n- Enemies glitch and invert too\n- New super distorted virus soundtrack\n- The guitar sounds WAY better and plays a riff while you shred\n- 6 new enemies: 4 new cats, a big-mouth thing and a snow leopard that high-fives you away\n- New main menu and font\n- SETTINGS: volume, flashing (Off / Low / Full), screen shake, fullscreen\n\nWarning: lots of flashing and strobing. If that bothers you, set FLASHING to OFF in Settings."
+  },
   {
    "title": "PUFF RIFF is out",
    "game": "puff-riff",
