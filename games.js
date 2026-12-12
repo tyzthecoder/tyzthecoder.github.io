@@ -14,7 +14,7 @@ window.SITE = {
    "b": "#7a2cff",
    "badge": "Updated",
    "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Glitchy, trippy and very flashy.",
-   "file": "games/puff-riff/pr9.html",
+   "file": "games/puff-riff/pr10.html",
    "drive": ""
   },
   {
@@ -268,6 +268,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "PUFF RIFF: the puffing of a god",
+   "game": "puff-riff",
+   "text": "Big update to PUFF RIFF:\n\n- WAY faster movement with momentum\n- New DASH (Space, right click or the DASH button on phones). Dash through enemies to hurt them\n- Everything is faster: notes, enemies, spawns\n- Auto-shred is on by default (F to toggle)\n- 4 weird zones that change during the run: The Blue Room, The Floor That Breathes, The Red Grid and The Puff Dimension\n- Brand new HUD and lobby, plus a kill feed\n- Something keeps talking to you..."
+  },
   {
    "title": "PUFF RIFF: glitch update",
    "game": "puff-riff",
