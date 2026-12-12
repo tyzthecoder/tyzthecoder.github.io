@@ -9,10 +9,10 @@ window.SITE = {
    ],
    "title": "SPLICE",
    "short": "SP",
-   "a": "#7cff4f",
-   "b": "#c04aff",
+   "a": "#9be07a",
+   "b": "#b79be8",
    "badge": "New",
-   "desc": "You are a little lab blob. Eat bugs, rats and worse, grow bigger and graft their body parts onto yourself: stingers, claws, wings, eyes. Find combos, beat 5 bosses and escape the city.",
+   "desc": "You are a little lab blob. Eat bugs, rats and worse, grow bigger and graft their body parts onto yourself: stingers, claws, wings, eyes. Aim with the mouse or twin sticks, find combos, beat 5 bosses and escape the city.",
    "file": "games/splice/index.html",
    "drive": ""
   },
@@ -252,6 +252,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "SPLICE makeover",
+   "game": "splice",
+   "text": "SPLICE got a full makeover: new art, proper aiming, and it feels way better to play.\n\n- Every monster, part and zone redrawn in a cute (and gross) cartoon style\n- The camera is much closer, so you can actually see what you are fighting\n- PC: your blob faces the mouse and front parts shoot where you aim. Auto-fire is on (turn it off in Settings to hold the mouse instead)\n- Phones: twin-stick. Left thumb moves, right thumb aims, and it auto-aims at the nearest enemy when you let go\n- Controllers: left stick moves, right stick aims\n- New DASH on Space, right-click or the phone button, with a moment of invincibility\n- Hits are crunchier and eating is more satisfying\n\nYour DNA, unlocks and Combo Book are all still there."
+  },
   {
    "title": "SPLICE is out",
    "game": "splice",
