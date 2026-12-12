@@ -14,7 +14,7 @@ window.SITE = {
    "b": "#ff00cc",
    "badge": "Updated",
    "desc": "You're a pufferfish with a guitar... and also a computer virus. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Strobing + flashing lights warning.",
-   "file": "games/puff-riff/index.html",
+   "file": "games/puff-riff/pr7.html",
    "drive": ""
   },
   {
