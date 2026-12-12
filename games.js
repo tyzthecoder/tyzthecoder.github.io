@@ -14,7 +14,7 @@ window.SITE = {
    "b": "#7a2cff",
    "badge": "Updated",
    "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Glitchy, trippy and very flashy.",
-   "file": "games/puff-riff/pr11.html",
+   "file": "games/puff-riff/pr12.html",
    "drive": ""
   },
   {
@@ -271,7 +271,7 @@ window.SITE = {
   {
    "title": "PUFF RIFF: the puffing of a god",
    "game": "puff-riff",
-   "text": "Big update to PUFF RIFF:\n\n- WAY faster movement with momentum\n- New DASH (Space, right click or the DASH button on phones). Dash through enemies to hurt them\n- Everything is faster: notes, enemies, spawns\n- Auto-shred is on by default (F to toggle)\n- 4 weird zones that change during the run: The Blue Room, The Floor That Breathes, The Red Grid and The Puff Dimension\n- Brand new HUD and lobby, plus a kill feed\n- Something keeps talking to you..."
+   "text": "Big update to PUFF RIFF:\n\n- WAY faster movement with momentum\n- New DASH (Space, right click or the DASH button on phones). Dash through enemies to hurt them\n- Everything is faster: notes, enemies, spawns\n- Auto-shred is on by default (F to toggle)\n- 4 weird zones that change during the run: The Blue Room, The Floor That Breathes, The Red Grid and The Puff Dimension\n- Brand new HUD and lobby, plus a kill feed\n- Something keeps talking to you...\n\nBalance: fewer enemies, you take less damage, levelling up is way faster and XP flies to you on its own. The boss is a bit weaker too."
   },
   {
    "title": "PUFF RIFF: glitch update",
