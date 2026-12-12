@@ -14,7 +14,7 @@ window.SITE = {
    "b": "#7a2cff",
    "badge": "Updated",
    "desc": "You're a puffed-up pufferfish with a guitar. Shred chords at cursed cats and memes, blow them into gibs and deflate THE PUFFINATOR. Glitchy, trippy and very flashy.",
-   "file": "games/puff-riff/pr12.html",
+   "file": "games/puff-riff/pr13.html",
    "drive": ""
   },
   {
@@ -268,6 +268,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "PUFF RIFF: more riffs",
+   "game": "puff-riff",
+   "text": "Another big PUFF RIFF update:\n\n- 5 new upgrades: Wah Pedal (homing notes), Double Neck (shoot behind you), Feedback Boom (exploding notes), Slide Guitar (better dash) and Pick Scrape (crits)\n- Critical hits and damage numbers (turn them off in Settings)\n- Combo counter: chain kills for bonus XP\n- Gold ELITE enemies that drop treasure chests (free upgrade) and hearts\n- Hearts drop sometimes and heal you\n- Reroll button when you level up (2 per run, +1 per boss)\n- Slow-mo when you kill the boss, and the music speeds up during the fight\n- Tutorial tips at the start, auto-pause when you tab out, and better stats when a run ends"
+  },
   {
    "title": "PUFF RIFF: the puffing of a god",
    "game": "puff-riff",
