@@ -271,7 +271,7 @@ window.SITE = {
   {
    "title": "PUFF RIFF: virus update",
    "game": "puff-riff",
-   "text": "PUFF RIFF has been infected:\n\n- The whole screen glitches now: colour inverts, strobes on the beat, tearing and RGB split\n- Enemies glitch and invert too\n- New super distorted virus soundtrack\n- The guitar sounds WAY better and plays a riff while you shred\n- 6 new enemies: 4 new cats, a big-mouth thing and a snow leopard that high-fives you away\n- New main menu and font\n- SETTINGS: volume, flashing (Off / Low / Full), screen shake, fullscreen\n\nWarning: lots of flashing and strobing. If that bothers you, set FLASHING to OFF in Settings."
+   "text": "PUFF RIFF has been infected:\n\n- The whole screen glitches now: colour inverts, strobes on the beat, tearing and RGB split\n- Enemies glitch and invert too\n- New super distorted virus soundtrack\n- The guitar sounds WAY better and plays a riff while you shred\n- 7 new enemies: 4 new cats, a big-mouth thing and a snow leopard that high-fives you away\n- New main menu and font\n- Slightly pixelated look, outlines on everything so you can always see what's going on\n- New enemy: armoured turtle cat (takes half damage)\n- SETTINGS: volume, flashing (Off / Low / Full), screen shake, fullscreen\n\nWarning: lots of flashing and strobing. If that bothers you, set FLASHING to OFF in Settings."
   },
   {
    "title": "PUFF RIFF is out",
