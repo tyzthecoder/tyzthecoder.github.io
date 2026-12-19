@@ -2,6 +2,22 @@
 window.SITE = {
  "games": [
   {
+   "id": "krampus",
+   "tags": [
+    "Survivor",
+    "Roguelike",
+    "Horror"
+   ],
+   "title": "KRAMPUS",
+   "short": "KR",
+   "a": "#d6243a",
+   "b": "#0b0d1a",
+   "badge": "New",
+   "desc": "Christmas survivor game. You're Krampus: rip naughty elves in half with your chains, evolve your weapons and kill Santa at 15:00 to unlock him.",
+   "file": "games/krampus.html",
+   "drive": ""
+  },
+  {
    "id": "lumen",
    "tags": [
     "Survivor",
@@ -283,6 +299,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "KRAMPUS is out",
+   "game": "krampus",
+   "text": "Brand new Christmas game! You play as Krampus in a snowy village at night, ripping naughty elves in half with your chains.\n\n- 6 weapons, 8 items and weapon evolutions (max a weapon, then open a chest with its partner item)\n- Dash on Space or the DASH button on phones\n- Combo counter with bonus XP every 50 kills in a row\n- Gingerbread men, snowmen, elf archers and Head Elf mini-bosses\n- Survive to 15:00 and Santa shows up to save his elves. Beat him to unlock Santa, then Krampus is the boss\n\nWorks on phones in portrait or landscape (drag anywhere to move) and on Chromebooks.\n\nWarning: very gory."
+  },
   {
    "title": "PUFF RIFF: cleaner + harder",
    "game": "puff-riff",
