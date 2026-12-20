@@ -186,4 +186,8 @@ button{font:inherit;color:#fff;cursor:pointer}
 .dmg{display:flex;flex-direction:column;gap:3px;margin:8px auto;max-width:300px}.dmg div{display:flex;align-items:center;gap:6px}.dmg img{width:16px;height:16px;image-rendering:pixelated}
 .dmg span{flex:1;height:8px;background:#d8c8a4;border:1px solid #2a1608}.dmg span i{display:block;height:100%;background:#b3121f}.dmg b{font-size:10px;width:42px;text-align:right;color:#2a1608}
 .post .stats b{font-size:20px}
-#lvov .panel{width:min(820px,100%)}@media (orientation:landscape){.card small{font-size:12px}.card b{font-size:15px}}
+#lvov .panel{width:min(820px,100%)}
+.card{display:flex!important;flex-direction:row;align-items:center;gap:10px;text-align:left}
+.card img{flex:none}.card>div{min-width:0;flex:1}
+.card b{overflow-wrap:anywhere;line-height:1.15;font-size:14px}.card i{display:block;margin:3px 0}
+@media (orientation:landscape){.card{flex-direction:column;justify-content:flex-start;text-align:center;padding:12px 8px}.card b{font-size:clamp(11px,1.5vw,15px)}.card small{font-size:clamp(10px,1.2vw,12px)}}
