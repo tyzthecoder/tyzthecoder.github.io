@@ -90,7 +90,7 @@ function kill(e,dx,dy){if(e.dead)return;e.dead=true;const n=Math.hypot(dx,dy)||1
   if(!red)for(let i=0;i<5*big;i++)addDecal(e.x+(Math.random()-.5)*8*big,e.y+(Math.random()-.5)*4*big,goreCol(g),2);
   sfx('splat');
   if(e.boss){bossDeath(e);return}
-  if(e.split){const k=e.big?'snowS':'snowS';for(let i=0;i<e.split;i++){const a=i/e.split*6.28,c=spawnEnemy(k,e.x+Math.cos(a)*8,e.y+Math.sin(a)*6);c.kx=Math.cos(a)*120;c.ky=Math.sin(a)*90;c.sp=0}}
+  if(e.split){const k=ET[e.type].splitT||'snowS';for(let i=0;i<e.split;i++){const a=i/e.split*6.28,c=spawnEnemy(k,e.x+Math.cos(a)*8,e.y+Math.sin(a)*6);c.kx=Math.cos(a)*120;c.ky=Math.sin(a)*90;c.sp=0}}
   if(e.explode&&!e.blown)explode(e.x,e.y-4,30*U,14,40,'ginger');
   const v=e.xp*(e.elite?8:1);G.gems.push({x:e.x,y:e.y-3,v,ph:Math.random()*6,z:4,vz:70+Math.random()*40});
   if(G.gems.length>320){let a=G.gems.shift(),b=G.gems.shift();G.gems.push({x:a.x,y:a.y,v:a.v+b.v,ph:0})}
@@ -116,11 +116,11 @@ function hurtPlayer(d){const p=G.p;if(p.hurt>0||p.dash>0||G.winT>=0||G.mode!=='p
 // ================= spawning =================
 function spawnPos(){const m=26,s=Math.random()*4|0,L=G.camX,T=G.camY;
   if(s===0)return[L-m,T+Math.random()*H];if(s===1)return[L+W+m,T+Math.random()*H];if(s===2)return[L+Math.random()*W,T-m];return[L+Math.random()*W,T+H+m+12]}
-function spawnEnemy(type,x,y,elite){const d=ET[type],fr=SPR[sprKey(type)],hm=(1+(G.pow||1)*.07+G.t/40*.1)*(G.hard?1.8:1)*(G.endless?1+Math.max(0,G.t-600)/300:1)*(elite?7:1);
+function spawnEnemy(type,x,y,elite){if(STG.map&&STG.map[type])type=STG.map[type];const d=ET[type],fr=SPR[sprKey(type)],hm=(1+(G.pow||1)*.07+G.t/40*.1)*(G.hard?1.8:1)*(G.endless?1+Math.max(0,G.t-600)/300:1)*(elite?7:1);
   const e={type,x,y,hp:d.hp*hm,maxHp:d.hp*hm,spd:d.spd*U*(.88+Math.random()*.24),dmg:d.dmg*(elite?1.5:1),r:d.r*U*(elite?1.15:1),xp:d.xp,fr,h:fr[0].s.height,sp:.35,kx:0,ky:0,flash:0,ph:Math.random()*10,face:1,mini:!!d.mini,big:!!d.big,gore:d.gore,
     ranged:d.ranged,explode:d.explode,charge:d.charge,shield:d.shield,split:d.split,kbr:d.kb,elite:!!elite,st:1+Math.random()*2,mode:0};
   G.enemies.push(e);if(SAVE&&SAVE.seen&&!SAVE.seen[type]){SAVE.seen[type]=1}return e}
-function spawnProp(){const p=G.p,a=Math.random()*6.28,d=Math.max(W,H)*.45+Math.random()*80,pk=Math.random()<.5?'lamp':'pile',img=pk==='lamp'?LAMP:PILE;
+function spawnProp(){const p=G.p,a=Math.random()*6.28,d=Math.max(W,H)*.45+Math.random()*80,pk=Math.random()<.5?'lamp':'pile',img=STG.id==='forest'?(pk==='lamp'?SHRINE:STUMP):pk==='lamp'?LAMP:PILE;
   G.enemies.push({type:'brk',prop:true,pk,x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,hp:1,maxHp:1,spd:0,dmg:0,r:7*U,xp:0,fr:[{s:img,w:whiteOf(img)}],h:img.height,sp:0,kx:0,ky:0,flash:0,ph:0,face:1})}
 function powerLvl(){let P=0;for(const w of G.weapons)P+=w.lvl*.8+(w.evo?3:0);for(const k in G.passives)P+=G.passives[k]*(k==='extra'?2:.6);return P+(G.lvl-1)*.2}
 function pickType(){const m=Math.max(G.t/40,(G.pow||1)/4.5);
@@ -150,7 +150,7 @@ function swarm(n){const s=Math.random()*4|0;toast('SWARM!');sfx('chains');for(le
   const pos=s===0?[L-30+o,T+Math.random()*H]:s===1?[L+W+30+o,T+Math.random()*H]:s===2?[L+Math.random()*W,T-30+o]:[L+Math.random()*W,T+H+40+o];spawnEnemy(Math.random()<.7?'elf':'elfR',pos[0],pos[1])}}
 function ring(n){toast(G.char==='santa'?'THE PERCHTEN SURROUND YOU':'THEY SURROUND YOU');const R=Math.max(W,H)*.6;for(let i=0;i<n;i++){const a=i/n*6.28;spawnEnemy(G.t>350?'elfR':'elf',G.p.x+Math.cos(a)*R,G.p.y+Math.sin(a)*R)}}
 function stampede(){toast('STAMPEDE!');sfx('siren');const rows=3+(G.t>480?1:0);for(let r=0;r<rows;r++){const left=Math.random()<.5,y=G.p.y+(r-(rows-1)/2)*48*U+(Math.random()-.5)*20;G.arrows.push({y,left,t:1.6,n:4+(Math.random()*3|0)})}}
-function updArrows(dt){for(const a of G.arrows){a.t-=dt;if(a.t<=0&&!a.done){a.done=true;sfx('roar');for(let i=0;i<a.n;i++){const e=spawnEnemy('deer',a.left?G.camX-30-i*34:G.camX+W+30+i*34,a.y+(Math.random()-.5)*10);e.mode=9;e.vx=(a.left?1:-1)*250*U;e.sp=0;e.face=a.left?1:-1;e.fr=SPR.deerRun}}}G.arrows=G.arrows.filter(a=>!a.done)}
+function updArrows(dt){for(const a of G.arrows){a.t-=dt;if(a.t<=0&&!a.done){a.done=true;sfx('roar');for(let i=0;i<a.n;i++){const e=spawnEnemy(a.type||'deer',a.left?G.camX-30-i*34:G.camX+W+30+i*34,a.y+(Math.random()-.5)*10);e.mode=9;e.vx=(a.left?1:-1)*(a.spd||250)*U;e.sp=0;e.face=a.left?1:-1;e.fr=a.fr||(e.type==='wolf'?SPR.wolfRun:SPR.deerRun)}}}G.arrows=G.arrows.filter(a=>!a.done)}
 
 // ================= enemies =================
 function updEnemies(dt){const p=G.p,frz=G.freezeT>0,bz=G.blizzT>0?.7:1;
@@ -164,11 +164,11 @@ function updEnemies(dt){const p=G.p,frz=G.freezeT>0,bz=G.blizzT>0?.7:1;
     let sp=(G.winT>=0?-e.spd:e.spd)*bz*(e.slowT>0?.6:1);if(e.slowT>0)e.slowT-=dt;
     let mvx=dx/d,mvy=dy/d,mv=G.stare>0?0:sp*(G.rushT>0?1.6:1);
     if(e.mode===9){e.x+=e.vx*dt;e.ph+=dt;if((e.vx>0&&e.x>G.camX+W+80)||(e.vx<0&&e.x<G.camX-80)){e.dead=true;continue}if(d<e.r+6*U)hurtPlayer(e.dmg);continue}
-    if(e.ranged&&G.winT<0){if(d<95*U)mv=-sp*.7;else if(d<150*U)mv=0;e.st-=dt;if(e.st<=0&&d<180*U){e.st=2.4;const a=Math.atan2(dy-6,dx);G.eproj.push({k:'present',x:e.x,y:e.y-10,vx:Math.cos(a)*92*U,vy:Math.sin(a)*92*U,a,life:3,dmg:e.dmg,pi:Math.random()*5|0});sfx('throw')}}
+    if(e.ranged&&G.winT<0){if(d<95*U)mv=-sp*.7;else if(d<150*U)mv=0;e.st-=dt;if(e.st<=0&&d<180*U){e.st=2.4;const a=Math.atan2(dy-6,dx);G.eproj.push({k:ET[e.type].pk||'present',x:e.x,y:e.y-10,vx:Math.cos(a)*92*U,vy:Math.sin(a)*92*U,a,life:3,dmg:e.dmg,pi:Math.random()*5|0});sfx('throw')}}
     if(e.explode){if(e.mode===1){e.st-=dt;mv=sp*.2;e.flash=(Math.floor(e.st*12)%2)?.05:0;if(e.st<=0){e.blown=true;e.hp=0;explode(e.x,e.y-4,30*U,14,40,null);kill(e,0,1)}}else if(d<28*U){e.mode=1;e.st=.6;sfx('fuse')}}
     if(e.charge&&G.winT<0){if(e.mode===0){if(d<150*U){e.st-=dt;if(e.st<=0){e.mode=1;e.st=.75;e.cdx=dx/d;e.cdy=dy/d;sfx('snort')}}}
-      else if(e.mode===1){mv=0;e.st-=dt;if(e.st>.2){e.cdx=dx/d;e.cdy=dy/d}if(e.st<=0){e.mode=2;e.st=.6;e.fr=SPR.deerRun}}
-      else if(e.mode===2){mvx=e.cdx;mvy=e.cdy;mv=260*U*bz;e.st-=dt;if(Math.random()<.5)part('k',e.x,e.y,1,-mvx*40,-mvy*40,30,'#fff',1);if(e.st<=0){e.mode=0;e.st=2+Math.random()*2;e.fr=SPR.deer}}}
+      else if(e.mode===1){mv=0;e.st-=dt;if(e.st>.2){e.cdx=dx/d;e.cdy=dy/d}if(e.st<=0){e.mode=2;e.st=.6;e.fr=e.type==='wolf'?SPR.wolfRun:SPR.deerRun;if(e.type==='wolf')sfx('growl')}}
+      else if(e.mode===2){mvx=e.cdx;mvy=e.cdy;mv=260*U*bz;e.st-=dt;if(Math.random()<.5)part('k',e.x,e.y,1,-mvx*40,-mvy*40,30,'#fff',1);if(e.st<=0){e.mode=0;e.st=2+Math.random()*2;e.fr=SPR[sprKey(e.type)]}}}
     if(e.type==='snowG'){e.st-=dt;if(e.st<=0){e.st=3;const n=10,o=Math.random()*6;for(let i=0;i<n;i++){const a=o+i/n*6.28;G.eproj.push({k:'snowball',x:e.x,y:e.y-30,vx:Math.cos(a)*75*U,vy:Math.sin(a)*75*U,life:4,dmg:10})}sfx('throw')}}
     if(e.type==='elfGiant'){e.st-=dt;if(e.st<=0){e.st=5;for(let i=0;i<6;i++){const a=i/6*6.28;spawnEnemy('elf',e.x+Math.cos(a)*40,e.y+Math.sin(a)*40)}sfx('chains')}e.cst=(e.cst||4)-dt;
       if(e.mode===0&&e.cst<=0){e.mode=1;e.mst=.9;e.cdx=dx/d;e.cdy=dy/d;G.zones.push({k:'line',x1:e.x,y1:e.y-10,x2:e.x+dx/d*260,y2:e.y-10+dy/d*260,warn:.9,t:0,w:18,vis:true,life:.9})}
@@ -180,21 +180,21 @@ function updEnemies(dt){const p=G.p,frz=G.freezeT>0,bz=G.blizzT>0?.7:1;
     if(d<e.r+5*U&&!(e.sp>0)&&!(G.stare>0)&&e.dmg>0)hurtPlayer(e.mode===2?e.dmg*1.5:e.dmg)}}
 
 // ================= boss =================
-function startBoss(){const s=CHARS[G.char].boss==='krampus',FR=s?SPR.krampusBoss:SPR.santaBoss,fr=FR.walk,p=G.p,n=G.bossN++;
+function startBoss(){const SB=STG.boss,s=!SB&&CHARS[G.char].boss==='krampus',FR=SB?SPR[SB.spr]:s?SPR.krampusBoss:SPR.santaBoss,fr=FR.walk,p=G.p,n=G.bossN++;
   const hp=(4000+(G.pow||G.lvl)*190+G.lvl*50)*(G.hard?1.8:1)*(1+n*.6);
   const lx=p.x+(Math.random()<.5?-1:1)*90*U,ly=p.y-20*U;
-  const b={type:'boss',x:lx,y:ly,hp,maxHp:hp,spd:44*U,dmg:18,r:16,xp:0,fr,fri:FR.idle,h:fr[0].s.height,kx:0,ky:0,flash:0,ph:0,face:1,boss:true,st:'enter',stT:2.6,atk:0,phase:1,gore:s?'krampus':'santa',inv:true,isK:s};
-  G.enemies.push(b);G.boss=b;G.bossHits=0;G.warnT=0;$('warn2').classList.remove('show');G.sleigh={x0:lx-260*U,y0:ly-220*U,x1:lx+20,y1:ly,t:0,isK:s};
-  $('bossname').textContent=s?'KRAMPUS':'SANTA CLAUS';$('bossbar').style.display='block';
+  const b={type:'boss',x:lx,y:ly,hp,maxHp:hp,spd:44*U,dmg:18,r:16,xp:0,fr,fri:FR.idle,h:fr[0].s.height,kx:0,ky:0,flash:0,ph:0,face:1,boss:true,st:'enter',stT:2.6,atk:0,phase:1,gore:SB?'elf':s?'krampus':'santa',inv:true,isK:s};
+  G.enemies.push(b);G.boss=b;G.bossHits=0;G.warnT=0;$('warn2').classList.remove('show');G.sleigh={x0:lx-260*U,y0:ly-220*U,x1:lx+20,y1:ly,t:0,isK:s,stg:!!SB};if(SB){sfx('toll');toast('BELLS IN THE FOG...')}
+  $('bossname').textContent=SB?SB.n:s?'KRAMPUS':'SANTA CLAUS';$('bossbar').style.display='block';
   for(const e of G.enemies)if(!e.boss&&!e.prop&&!e.mini&&Math.hypot(e.x-lx,e.y-ly)<120*U)e.dieAt=G.t+.2+Math.random()*.4}
-function bossLand(b){b.inv=false;addShake(16);G.flash=.5;sfx('big');sfx(b.isK?'roar':'laugh');bigText(b.isK?'KRAMPUS!':'HO HO HO');toast(b.isK?'KRAMPUS HAS BROKEN FREE. BIND HIM!':'SANTA HAS COME TO SAVE HIS ELVES');
+function bossLand(b){b.inv=false;addShake(16);G.flash=.5;sfx('big');sfx(b.isK?'roar':'laugh');bigText(STG.boss?STG.boss.n+'!':b.isK?'KRAMPUS!':'HO HO HO');toast(STG.boss?STG.boss.title:b.isK?'KRAMPUS HAS BROKEN FREE. BIND HIM!':'SANTA HAS COME TO SAVE HIS ELVES');
   for(let i=0;i<60;i++){const a=Math.random()*6.28,sp=40+Math.random()*140;part('k',b.x,b.y,2,Math.cos(a)*sp,Math.sin(a)*sp*.6,60+Math.random()*120,Math.random()<.3?'#c8cfe0':'#fff',Math.random()<.4?2:1)}
   for(const e of enemiesNear(b.x,b.y,70*U))if(!e.boss&&!e.prop)dmgEnemy(e,9999,e.x-b.x,e.y-b.y,300,null,true);b.st='walk';b.stT=1.6}
 function bossPhaseCheck(b){const f=b.hp/b.maxHp,np=f<.33?3:f<.66?2:1;if(np>b.phase){b.phase=np;b.st='roar';b.stT=1.6;b.inv=true;G.zones.length=0;addShake(12);G.flash=.4;sfx('roar');setTimeout(()=>sfx(b.isK?'growl':'laugh'),300);
   bigText(np===2?(b.isK?'KRAMPUS IS ANGRY':'SANTA IS ANGRY'):(b.isK?'KRAMPUS IS LOSING IT':'SANTA HAS LOST IT'));for(let i=0;i<(np===2?10:16);i++){const a=i/10*6.28;spawnEnemy(i%2?'elfR':'elf',b.x+Math.cos(a)*70,b.y+Math.sin(a)*70)}}}
 function updBoss(dt){const b=G.boss;if(!b||b.dead)return;const p=G.p,dx=p.x-b.x,dy=p.y-b.y,d=Math.hypot(dx,dy)||1,P=b.phase,spd=P===3?1.35:P===2?1.15:1;b.stT-=dt;b.face=dx>=0?1:-1;b.moving=false;
   if(G.freezeT>0&&b.st!=='enter'){b.stT+=dt*.7}
-  const sl=G.sleigh;if(sl){sl.t+=dt;if(b.st==='enter'&&sl.t>=2.2){bossLand(b)}}
+  const sl=G.sleigh;if(sl){sl.t+=dt;if(sl.stg&&sl.t<2.2){for(let i=0;i<3;i++){const a=Math.random()*6.28,r=(1-sl.t/2.2)*60+6;part('k',b.x+Math.cos(a)*r,b.y+Math.sin(a)*r*.6,4+Math.random()*30,-Math.cos(a)*30,-Math.sin(a)*20,20,Math.random()<.5?'#dfe6e2':'#ffe14a',2)}if(Math.random()<.04)sfx('bell')}if(b.st==='enter'&&sl.t>=2.2){bossLand(b)}}
   if(b.st!=='enter')bossPhaseCheck(b);
   switch(b.st){
   case'enter':break;

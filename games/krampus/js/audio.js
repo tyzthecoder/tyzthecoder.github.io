@@ -72,11 +72,11 @@ function gemDing(n){if(!AC||SET.sfx<=0)return;const t=AC.currentTime;if(sLast.ge
 // music: creepy Carol of the Bells ostinato that thickens with dread, plus a separate boss track
 setInterval(()=>{if(!AC||!G||G.demo)return;if(AC.state==='suspended')return;const b=G.boss&&!G.boss.dead?G.boss:null,D=G.D||0,ph=b?b.phase:0,tempo=b?(ph===3?.125:ph===2?.14:.155):.21*(1+D*.25);
   if(nextNote<AC.currentTime)nextNote=AC.currentTime+.05;OUT=MUSG;PR=1;
-  while(nextNote<AC.currentTime+.3){const st=noteI%6,bar=(noteI/6|0)%4,pat=[466.16,0,440,466.16,392,0],f=pat[st];
+  while(nextNote<AC.currentTime+.3){const st=noteI%6,bar=(noteI/6|0)%4,MS=(typeof STG!=='undefined'&&STG.mus)||null,pat=MS?MS.pat:[466.16,0,440,466.16,392,0],f=pat[st];
     const quiet=SET.music<=0||G.mode!=='play'||G.stare>0||G.warnT>0||(b&&b.st==='enter');
     if(!quiet){
       if(!b){if(f){const dt2=1+(Math.random()-.5)*D*.05;osc('triangle',f*dt2,nextNote,tempo*1.5,.045*(1-D*.3));if(D>.25)osc('sine',f*2*dt2*1.006,nextNote,tempo*2,.012*D)}
-        if(st===0){osc('square',[98,87.31,77.78,73.42][bar],nextNote,tempo*5,.03);if(D>.55)osc('sawtooth',[49,43.65,38.89,36.71][bar],nextNote,tempo*5,.025)}
+        if(st===0){osc(MS?MS.wave:'square',MS?MS.bass[bar]:[98,87.31,77.78,73.42][bar],nextNote,tempo*5,.03);if(D>.55)osc('sawtooth',[49,43.65,38.89,36.71][bar],nextNote,tempo*5,.025)}
         if(D>.3)nz(nextNote,.03,.02+D*.02,8000,1,'highpass');
         if(D>.55&&st%3===0)nz(nextNote,.12,.035,6500,6)}
       else{const arp=[[233.08,277.18,349.23],[220,261.63,329.63],[196,233.08,293.66],[185,220,277.18]][bar],nf=arp[st%3]*(st>=3?2:1);

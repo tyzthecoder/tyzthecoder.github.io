@@ -35,7 +35,7 @@ function opFx(f,dt){if(f.u){f.u(f,dt);return}if(!f.k){f.life-=dt;return}const p=
 function activateRage(){if(!G||G.demo||G.mode!=='play'||(G.rage||0)<100||G.winT>=0)return;const p=G.p;G.rage=0;G.rageT=9;domainStart();G.rageAng=0;G.rageTick=0;G.rageWave=0;
   sfx('roar');sfx('big');sfx('chains');bigText(RAGE_NAME[G.char]||'HELLRAGE');G.flash=.6;addShake(16);G.hs=.12;
   G.fx.push({op:1,k:'rnova',x:p.x,y:p.y-12,t:0,dur:.45,R:170*U,hit:new Set(),dmg:300*G.st.might,life:1});$('rageBtn').classList.remove('ready')}
-function opUpdate(dt){const p=G.p;balRefresh();
+function opUpdate(dt){const p=G.p;balRefresh();stgUpdate(dt);
   if((G.rage||0)>=100&&!G.rageAnn){G.rageAnn=true;toast(isTouch?'RAGE READY! TAP RAGE':'RAGE READY! PRESS Q');sfx('lvl');$('rageBtn').classList.add('ready')}
   if(G.dom&&!(G.rageT>0)&&G.dom.out>0){G.dom.out-=dt;if(G.dom.out<=0)G.dom=null}
   if(G.rageT>0){G.rageT-=dt;domainUpdate(dt);if(G.rageT<=0&&G.dom)G.dom.out=.6;p.hurt=Math.max(p.hurt,.12);G.rageAng+=dt*7.5;G.rageTick-=dt;G.rageWave-=dt;const R=165*U*G.st.area,oy=p.y-14;

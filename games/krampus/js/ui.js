@@ -29,7 +29,7 @@ const UNL={orbit:{k:'kills',n:500,t:'Kill 500 elves in total'},rods:{k:'maxT',n:
  robots:{k:'kills',n:2500,t:'Kill 2,500 elves in total'},nutcracker:{k:'heads',n:5,t:'Kill 5 elites or mini-bosses'},yoyo:{k:'maxLvl',n:25,t:'Reach level 25'},ribbon:{k:'chests',n:10,t:'Open 10 chests in total'},jackbox:{k:'maxT',n:420,t:'Survive 7:00 in one run'},beam:{k:'kills',n:4000,t:'Kill 4,000 elves in total'}};
 let slot=1,SAVE=null,santaUnlocked=false,startW='lash';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
-function blankSave(){return{v:2,santa:false,jingle:false,unl:{lash:1},kills:0,heads:0,runs:0,wins:0,maxT:0,maxLvl:0,best:null,gold:0,spent:0,shop:{},ach:{},seen:{},evo:{},chests:0,nohit:0,combo:0,jackpot:0,hard:false}}
+function blankSave(){return{v:2,stg:1,santa:false,jingle:false,unl:{lash:1},kills:0,heads:0,runs:0,wins:0,maxT:0,maxLvl:0,best:null,gold:0,spent:0,shop:{},ach:{},seen:{},evo:{},chests:0,nohit:0,combo:0,jackpot:0,hard:false}}
 function cleanSave(o){const b=blankSave();if(!o||typeof o!=='object')return b;for(const k in b){if(o[k]===undefined||typeof o[k]!==typeof b[k]&&b[k]!==null)continue;b[k]=o[k]}
   for(const k of['unl','shop','ach','seen','evo'])if(!b[k]||typeof b[k]!=='object'||Array.isArray(b[k]))b[k]={};b.unl.lash=1;for(const k of['kills','heads','runs','wins','maxT','maxLvl','gold','spent','chests','nohit','combo','jackpot'])if(!isFinite(b[k])||b[k]<0)b[k]=0;
   if(b.best&&(typeof b.best!=='object'||!isFinite(b.best.t)))b.best=null;return b}
@@ -101,7 +101,9 @@ $('metap').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
   else if(t.dataset.tog){const k=t.dataset.tog;if(k==='gore')SET.gore=SET.gore==='on'?'reduced':'on';else if(k==='nums')SET.nums=!SET.nums;else if(k==='q'){const o=['auto','low','med','high'];SET.q=o[(o.indexOf(SET.q)+1)%4];applyQ()}else if(k==='fps'){SET.fps=!SET.fps;$('fpsC').style.display=SET.fps?'block':'none'}else if(k==='scare')SET.scare=SET.scare==='full'?'mild':'full';saveSet();const b=metaBack;setScreen(b)}});
 function goFull(){try{document.documentElement.requestFullscreen().then(()=>{if(isTouch&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>toast('FULLSCREEN NOT ALLOWED HERE'))}catch(_){toast('FULLSCREEN NOT ALLOWED HERE')}}
 $('shopBtn').onclick=()=>shopScreen();$('collBtn').onclick=()=>collScreen('w');$('setBtn').onclick=()=>setScreen();
-function openLoadout(){if(SAVE){checkUnlocks();checkAch()}const ci=selChar==='santa'?1:selChar==='jingle'?2:0;$('loadSub').textContent=CHARS[selChar].n+' · pick a starting weapon. Unlock more by playing.';
+let selStage=0;
+function stageRow(){$('stageRow').innerHTML=STAGES.map((st,i)=>{const ok=!st.soon&&i<(SAVE.stg||1),sel=i===selStage;return`<button class="stg${ok?'':' lk'}${sel?' sel':''}" data-s="${i}" style="--c:${st.col}"><i>${i+1}</i><b>${ok?st.n:st.soon?'COMING SOON':'LOCKED'}</b><small>${ok?st.d:st.soon?st.n:'Beat '+STAGES[i-1].n+' to unlock'}</small></button>`}).join('')}
+function openLoadout(){if(selStage>=(SAVE.stg||1)||STAGES[selStage].soon)selStage=0;stageRow();if(SAVE){checkUnlocks();checkAch()}const ci=selChar==='santa'?1:selChar==='jingle'?2:0;$('loadSub').textContent=CHARS[selChar].n+' · pick a starting weapon. Unlock more by playing.';
   $('wgrid').innerHTML=CHAR_W[selChar].map((id,i)=>{const u=UNL[id],ok=startOk(selChar,id);const pr=u?Math.min(1,statVal(u.k)/u.n):1;
     return`<button class="wc${ok?'':' lk'}${ok&&id===startW?' sel':''}" data-w="${id}" style="animation-delay:${i*.04}s"><img alt="" src="${ICON_URL[id]}"><b>${ok?WDEF[id].n[ci]:'LOCKED'}</b><small>${ok?WDEF[id].d[0]:lockTxt(id)}</small>${ok?'':`<span class="bar"><i style="width:${(pr*100).toFixed(0)}%"></i></span><em class="prog">${progTxt(id)}</em>`}</button>`}).join('');
   $('hardRow').style.display=SAVE.wins>0?'flex':'none';$('hardBtn').textContent='HARD MODE: '+(SAVE.hard?'ON':'OFF');
@@ -127,7 +129,7 @@ let starting=false;
 function startGame(char,wid){if(starting)return;if(!charOk(char))char='krampus';wid=wid&&startOk(char,wid)?wid:CHARS[char].start;starting=true;audioInit();if(AC&&AC.state==='suspended')AC.resume();
   const fromTitle=$('title').style.display!=='none';if(fromTitle)$('title').classList.add('leave');$('card').classList.remove('show');$('msg').classList.remove('show');$('lvov').classList.remove('show');
   setTimeout(()=>{starting=false;$('title').style.display='none';$('title').classList.remove('leave');resetPools();
-    G=makeState(char);G.hard=!!SAVE.hard&&SAVE.wins>0;G.startW=wid;G.heads=0;const S=SAVE.shop;G.rerolls=2+(S.reroll||0);G.skips=2+(S.skip||0);G.banishes=1+(S.banish||0);recalc();G.p.hp=G.p.maxHp;addWeapon(wid);invDirty=true;for(const k in hc)delete hc[k];G.mode='intro';G.introT=0;
+    G=makeState(char);setStage(selStage);G.hard=!!SAVE.hard&&SAVE.wins>0;G.startW=wid;G.heads=0;const S=SAVE.shop;G.rerolls=2+(S.reroll||0);G.skips=2+(S.skip||0);G.banishes=1+(S.banish||0);recalc();G.p.hp=G.p.maxHp;addWeapon(wid);invDirty=true;for(const k in hc)delete hc[k];G.mode='intro';G.introT=0;
     $('hud').style.display='none';$('dashBtn').style.display='none';$('rageBtn').style.display='none';$('combo').style.display='none';$('bossbar').style.display='none';$('warn2').classList.remove('show');
     const io=$('intro'),sa=char==='santa';$('introSub').textContent=sa?'24 December · Christmas Eve':char==='jingle'?'5 December · the night you turned on your own':'5 December · the night before Saint Nicholas Day';
     io.querySelector('.i1').textContent=sa?'Christmas Eve':'Krampusnacht';$('introLore').textContent=loreLine();
@@ -166,7 +168,7 @@ function showBest(){if(!SAVE)return;const b=SAVE.best;$('best').innerHTML=`<span
 function endGame(win){if(G.mode==='over')return;G.mode='over';G.won=win;$('lvov').classList.remove('show');$('dashBtn').style.display='none';$('rageBtn').style.display='none';$('combo').style.display='none';$('hud').style.display='none';$('warn2').classList.remove('show');
   const runGold=G.gold-(G.baseGold||0);checkUnlocks();const nb=commitRun(win);
   const sa=G.char==='santa',bossIsK=CHARS[G.char].boss==='krampus';
-  let unlock='';if(win&&!SAVE.santa){SAVE.santa=true;santaUnlocked=true;saveNow();unlock='<p class="nb">SANTA UNLOCKED!</p>'}
+  let unlock='';if(win&&!G.endless){const si=STAGES.indexOf(STG),nx=si+1;if(STAGES[nx]&&!STAGES[nx].soon&&SAVE.stg<nx+1){SAVE.stg=nx+1;saveNow();unlock+='<p class="nb">NEW STAGE: '+STAGES[nx].n+'</p>'}}if(win&&!SAVE.santa){SAVE.santa=true;santaUnlocked=true;saveNow();unlock='<p class="nb">SANTA UNLOCKED!</p>'}
   if(G.newChar)unlock+='<p class="nb">JINGLE THE ELF UNLOCKED!</p>';
   if(G.newUnl&&G.newUnl.length)unlock+='<p class="nb">NEW WEAPON'+(G.newUnl.length>1?'S':'')+': '+G.newUnl.map(id=>WDEF[id].n[sa?1:0].toUpperCase()).join(', ')+'</p>';
   checkAch();
@@ -187,7 +189,7 @@ function endGame(win){if(G.mode==='over')return;G.mode='over';G.won=win;$('lvov'
     setTimeout(()=>requestAnimationFrame(drawArt),33)};drawArt();
   setTimeout(()=>{const els=[...$('card').querySelectorAll('[data-n]')],t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/900),e2=1-Math.pow(1-k,3);
     for(const el of els){const n=Math.round(+el.dataset.n*e2);el.textContent=el.dataset.time?fmtT(n):n}if(k<1)requestAnimationFrame(step);else sfx('pick')};step()},1150)}
-function toMenu(){viewChar=selChar;if(G&&!G.demo&&!G.committed&&G.mode!=='intro'){checkUnlocks();commitRun(false)}for(const id of['loadout','saves','meta','card','intro','msg','lvov'])$(id).classList.remove('show');$('chestOv').className='';chest=null;
+function toMenu(){viewChar=selChar;STG=STAGES[0];chunks.clear();if(G&&!G.demo&&!G.committed&&G.mode!=='intro'){checkUnlocks();commitRun(false)}for(const id of['loadout','saves','meta','card','intro','msg','lvov'])$(id).classList.remove('show');$('chestOv').className='';chest=null;
   $('lore').textContent=loreLine();$('dashBtn').style.display='none';$('rageBtn').style.display='none';$('combo').style.display='none';$('warn2').classList.remove('show');$('hud').style.display='none';$('title').style.display='flex';resetPools();G=makeState('krampus');G.demo=true;G.mode='title';refreshTitle();checkAch()}
 
 
@@ -214,3 +216,5 @@ function autoQ(){if(SET.fps){const el=$('fpsC');el.textContent=Math.round(fps)+'
   else if(fps>58.5){aqLow=0;if(++aqHigh>=20&&QL<2){QL++;Q=QT[QL];aqHigh=0}}else{aqLow=0;aqHigh=0}}
 if(SET.q==='auto'){QL=(navigator.hardwareConcurrency||4)<=4||isTouch?1:2;if((navigator.deviceMemory||8)<=2)QL=0}applyQ();
 $('fpsC').style.display=SET.fps?'block':'none';
+
+$('stageRow').addEventListener('click',e=>{const b=e.target.closest('.stg');if(!b)return;const i=+b.dataset.s,st=STAGES[i];if(st.soon||i>=(SAVE.stg||1)){toast(st.soon?'COMING IN THE NEXT UPDATE':'BEAT '+STAGES[i-1].n+' TO UNLOCK');sfx('hit');return}selStage=i;sfx('pick');stageRow()});
