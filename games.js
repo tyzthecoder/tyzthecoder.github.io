@@ -12,8 +12,8 @@ window.SITE = {
    "short": "KR",
    "a": "#d6243a",
    "b": "#0b0d1a",
-   "badge": "New",
-   "desc": "Christmas survivor game. You're Krampus: rip naughty elves in half with your chains, evolve your weapons and kill Santa at 15:00 to unlock him.",
+   "badge": "Updated",
+   "desc": "Christmas survivor game based on the real Krampusnacht folklore. Rip naughty elves in half with your chains, unlock new starting weapons and defeat Saint Nicholas at 15:00 to play as him.",
    "file": "games/krampus.html",
    "drive": ""
   },
@@ -299,6 +299,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "KRAMPUS: Krampusnacht update",
+   "game": "krampus",
+   "text": "Big KRAMPUS update!\n\n- New intro when you press Play: Krampus rises out of the snow\n- Dying now plays out in slow-mo and you get an old-school Krampus card (Gruss vom Krampus) with your stats\n- Pick your starting weapon. 5 more to unlock by playing (kill 500 elves, survive 5:00, reach level 20 and more)\n- 3 save files, plus COPY/LOAD SAVE CODE so you can take your progress to any Chromebook or phone\n- More true to the real folklore: Krampus has one hoof and one human foot, a basket on his back for naughty elves, bells on his chains, birch rods and schnapps\n- The final boss is now Saint Nicholas (the real Krampus folklore pairing) with his mitre and golden staff. Beat him to play as him\n- KRAMPUSLAUF at 5:00 and 10:00: a pack of Krampuses runs across the screen and wipes out elves\n- Folklore facts on the menu, intro and death card"
+  },
   {
    "title": "KRAMPUS is out",
    "game": "krampus",
