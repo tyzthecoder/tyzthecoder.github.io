@@ -20,6 +20,7 @@ function update(dt){
   p.moving=il>.1;if(ix>.15)p.face=1;else if(ix<-.15)p.face=-1;
   if(p.moving){p.anim+=dt*11*Math.min(1.4,G.st.spd);p.foot-=dt;if(p.foot<=0){p.foot=.15;p.fs^=1;G.feet.push({x:p.x+(p.fs?-3:2),y:p.y-1,a:1});if(G.feet.length>80)G.feet.shift();part('k',p.x-p.face*3,p.y,1,-p.vx*.3+(Math.random()-.5)*20,-p.vy*.3+(Math.random()-.5)*10,30+Math.random()*30,'#ffffff',1)}}else p.anim=0;
   p.hurt-=dt;p.flash-=dt;p.atk-=dt;G.hitT=(G.hitT||0)-dt;p.hp=Math.min(p.maxHp,p.hp+G.st.regen*dt);
+  G.fadeT=(G.fadeT||0)-dt;if(G.fadeT<=0){G.fadeT=1.5;fadeStains()}
   gridBuild();
   if(G.winT<0&&G.mode==='play')for(const w of G.weapons)WDEF[w.id].upd(w,dt);
   if(G.winT<0&&G.mode==='play')timeline(dt);

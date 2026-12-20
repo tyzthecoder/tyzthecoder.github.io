@@ -16,8 +16,8 @@ function osc(type,f,t,d,v,f2){const o=AC.createOscillator(),g=AC.createGain();o.
 function nzp(t,d,v,fc,q,pan){const s=AC.createBufferSource();s.buffer=NB;s.playbackRate.value=.7+Math.random()*.6;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(fc,t);f.frequency.linearRampToValueAtTime(fc*(.6+Math.random()*.8),t+d);f.Q.value=q;const g=AC.createGain();env(g,t,d*.4,d*.6,v);let n=g;if(AC.createStereoPanner){const P=AC.createStereoPanner();P.pan.value=pan;g.connect(P);n=P}s.connect(f);f.connect(g);n.connect(OUT);s.start(t);s.stop(t+d+.05)}
 function nz(t,d,v,fc,q,type){const s=AC.createBufferSource();s.buffer=NB;s.playbackRate.value=PR;const f=AC.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=fc*PR;f.Q.value=q||1;const g=AC.createGain();env(g,t,.003,d,v);s.connect(f);f.connect(g);g.connect(OUT);s.start(t);s.stop(t+d+.05)}
 function voice(t,f0,f1,dur,form,v){const o=AC.createOscillator(),bp=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f1,t+dur);bp.type='bandpass';bp.frequency.value=form;bp.Q.value=4;env(g,t,.03,dur,v);o.connect(bp);bp.connect(g);g.connect(OUT);o.start(t);o.stop(t+dur+.1)}
-const sLast={};const sGap={splat:.05,gem:.035,hit:.03,lash:.05,throw:.06,boom:.08,hurt:.1,clack:.04,shard:.08,coin:.04,hover:.05,strike:.05,shatter:.05,fuse:.1};
-function sfx(n){if(!AC||SET.sfx<=0)return;const t=AC.currentTime;if(sLast[n]&&t-sLast[n]<(sGap[n]||.02))return;sLast[n]=t;OUT=SFXG;PR=1+(Math.random()-.5)*.09;
+const sLast={};const sGap={splat:.09,gem:.05,hit:.05,lash:.08,throw:.1,boom:.12,hurt:.1,clack:.08,shard:.12,coin:.06,hover:.05,strike:.08,shatter:.08,fuse:.15,tick:.03};let sWin=0,sCount=0;const sPrio={lvl:1,hurt:1,big:1,laugh:1,roar:1,siren:1,win:1,lose:1,evolve:1,chest:1,ach:1,toll:1,growl:1,heart:1,drone:1,whisper:1,giggle:1,sting:1,static:1,land:1,click:1,pick:1};
+function sfx(n){if(!AC||SET.sfx<=0)return;const t=AC.currentTime;if(sLast[n]&&t-sLast[n]<(sGap[n]||.02))return;if(t-sWin>.1){sWin=t;sCount=0}if(!sPrio[n]&&++sCount>4)return;sLast[n]=t;OUT=SFXG;PR=1+(Math.random()-.5)*.09;
   switch(n){
   case'lash':nz(t,.12,.2,2600,.8,'highpass');osc('square',900,t,.06,.02,300);for(let i=0;i<3;i++)osc('triangle',2600+Math.random()*900,t+.02+i*.03,.04,.015);break;
   case'clack':osc('square',2100,t,.03,.05,900);nz(t,.05,.12,4200,3);osc('triangle',1300,t,.06,.03);break;
@@ -65,7 +65,7 @@ function sfx(n){if(!AC||SET.sfx<=0)return;const t=AC.currentTime;if(sLast[n]&&t-
   case'big':nz(t,.8,.45,200,.5,'lowpass');osc('sawtooth',60,t,.8,.18,25);break;
   case'ach':[784,988,1175,1568].forEach((f,i)=>osc('square',f,t+i*.07,.16,.04));break;
   }}
-function gemDing(n){if(!AC||SET.sfx<=0)return;const t=AC.currentTime;if(sLast.gem&&t-sLast.gem<.03)return;sLast.gem=t;OUT=SFXG;PR=1;const f=1050*Math.pow(1.0595,Math.min(n,24));osc('square',f,t,.05,.026,f*1.5);osc('sine',f*2,t,.08,.012)}
+function gemDing(n){if(!AC||SET.sfx<=0)return;const t=AC.currentTime;if(sLast.gem&&t-sLast.gem<.06)return;sLast.gem=t;OUT=SFXG;PR=1;const f=1050*Math.pow(1.0595,Math.min(n,24));osc('square',f,t,.05,.026,f*1.5);osc('sine',f*2,t,.08,.012)}
 // music: creepy Carol of the Bells ostinato that thickens with dread, plus a separate boss track
 setInterval(()=>{if(!AC||!G||G.demo)return;if(AC.state==='suspended')return;const b=G.boss&&!G.boss.dead?G.boss:null,D=G.D||0,ph=b?b.phase:0,tempo=b?(ph===3?.125:ph===2?.14:.155):.21*(1+D*.25);
   if(nextNote<AC.currentTime)nextNote=AC.currentTime+.05;OUT=MUSG;PR=1;

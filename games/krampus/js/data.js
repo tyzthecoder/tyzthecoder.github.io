@@ -24,11 +24,11 @@ const PDEF={
  extra:{n:['Extra Chains','Extra Hands'],d:'+1 projectile, flail or lash on every weapon.',max:2},
  luck:{n:['Black Cat','Lucky Sixpence'],d:'+12% luck: more crits, 4th card chance, better drops.',max:5},
  ledger:{n:['Naughty Ledger','Nice List'],d:'+10% XP gained.',max:5}};
-// Evolutions: weapon at level 8 + this passive + a chest after 10:00
+// Evolutions: weapon at level 8 + this passive + a chest after 6:00
 const EVO={lash:{p:'horns',n:['Hellfire Chain','Peppermint Lash']},orbit:{p:'fur',n:['Meat Grinder','Ornament Orbit']},rods:{p:'hooves',n:['Golden Rute','Blizzard Spikes']},bombs:{p:'wine',n:['Brimstone Coal','Mega Presents']},
  sack:{p:'bigsack',n:['Basket to Hell','Black Friday Sack']},bell:{p:'yule',n:['Krampuslauf Bells','Jingle Hell']},shards:{p:'tongue',n:['Blizzard','Whiteout']},yulelog:{p:'luck',n:['Yule Inferno','Yule Inferno']},
  candy:{p:'extra',n:['Peppermint Storm','Peppermint Storm']},naughty:{p:'ledger',n:['Eternal Damnation','The Final List']}};
-const EVO_T=600;
+const EVO_T=360;
 const LORE=['Krampusnacht is 5 December, the night before Saint Nicholas Day.','Saint Nicholas brought gifts to good children. Krampus brought coal and birch rods.','Krampus has one cloven goat hoof and one human foot.','His chains are said to stand for the Church binding the Devil.','Naughty children went in his basket, to be drowned, eaten or dragged to Hell.','In Styria, families kept a gold-painted birch bundle up all year as a warning.','It is a tradition to offer Krampus a glass of schnapps.','He has many names: Bartl, Klaubauf, Schmutzli, Parkelj, Krampusz.','Before Krampus there were the Perchten, masked devilish spirits of the Alps.','Krampus cards have been sent since the 1800s: Gruß vom Krampus, Greetings from Krampus.','In the Krampuslauf, people dressed as Krampus run through town ringing bells.','In the 1950s Austria handed out leaflets called Krampus Is an Evil Man.'];
 const loreLine=()=>LORE[Math.random()*LORE.length|0];
 // Enemies. spr = [normal, santa-mode]
@@ -43,12 +43,12 @@ const ET={
  snow:{n:'Snowman',hp:50,spd:21,dmg:10,r:6.5,xp:6,gore:'snow',split:2,spr:['snow','snow'],d:'Splits into 2 snowballs when it dies.'},
  snowS:{n:'Snowball',hp:10,spd:36,dmg:5,r:4,xp:1,gore:'snow',spr:['snowS','snowS'],d:'What is left of a snowman.'},
  elfBoss:{n:'Head Elf',hp:520,spd:28,dmg:13,r:8,xp:40,mini:true,gore:'elf',spr:['elfP','impC'],d:'Elite. Drops a chest.'},
- snowG:{n:'Giant Snowman',hp:1700,spd:17,dmg:16,r:17,xp:120,mini:true,big:true,gore:'snow',split:6,spr:['snowG','snowG'],d:'5:00 mini-boss. Throws snowballs, splits into 6.'},
- elfGiant:{n:'Elf Foreman',hp:3600,spd:25,dmg:18,r:16,xp:200,mini:true,big:true,gore:'elf',spr:['elfGiant','impGiant'],d:'10:00 mini-boss. Calls in elves and charges.'},
+ snowG:{n:'Giant Snowman',hp:1700,spd:17,dmg:16,r:17,xp:120,mini:true,big:true,gore:'snow',split:6,spr:['snowG','snowG'],d:'4:00 mini-boss. Throws snowballs, splits into 6.'},
+ elfGiant:{n:'Elf Foreman',hp:3600,spd:25,dmg:18,r:16,xp:200,mini:true,big:true,gore:'elf',spr:['elfGiant','impGiant'],d:'7:00 mini-boss. Calls in elves and charges.'},
  brk:{n:'Breakable',hp:1,spd:0,dmg:0,r:7,xp:0,prop:true,spr:[null,null]}};
 const CHARS={
  krampus:{n:'KRAMPUS',d:'Chains, birch rods and a basket for naughty elves.',hp:120,spd:1,start:'lash',boss:'santa',unl:null},
- santa:{n:'SANTA',d:'150 HP, a bit slower, very lucky. Krampus is the boss.',hp:150,spd:.92,start:'candy',luck:.25,boss:'krampus',unl:'Beat Santa at 15:00'},
+ santa:{n:'SANTA',d:'150 HP, a bit slower, very lucky. Krampus is the boss.',hp:150,spd:.92,start:'candy',luck:.25,boss:'krampus',unl:'Beat Santa at 10:00'},
  jingle:{n:'JINGLE',d:'A turncoat elf. Fast, fragile, 10% faster weapons.',hp:90,spd:1.18,start:'shards',cd:.9,boss:'santa',unl:'Kill 1,500 elves in total'}};
 const SHOP={
  might:{n:'Might',d:'+5% damage',max:5,c:90},hp:{n:'Max HP',d:'+10 max HP',max:5,c:70},armor:{n:'Armor',d:'+1 armor',max:3,c:150},regen:{n:'Recovery',d:'+0.2 HP/s',max:3,c:120},
@@ -61,8 +61,8 @@ const ACH=[
  {id:'k1000',n:'Elf Shredder',d:'Kill 1,000 elves in total.',k:'kills',v:1000},
  {id:'k10000',n:'Naughty Massacre',d:'Kill 10,000 elves in total.',k:'kills',v:10000},
  {id:'t5',n:'Still Standing',d:'Survive 5:00 in one run.',k:'maxT',v:300},
- {id:'t10',n:'Night Owl',d:'Survive 10:00 in one run.',k:'maxT',v:600},
- {id:'win',n:'Krampusnacht',d:'Beat the 15:00 boss.',k:'wins',v:1},
+ {id:'t10',n:'Night Owl',d:'Survive 8:00 in one run.',k:'maxT',v:480},
+ {id:'win',n:'Krampusnacht',d:'Beat the 10:00 boss.',k:'wins',v:1},
  {id:'nohit',n:'Untouchable',d:'Beat the boss without getting hit in the fight.',k:'nohit',v:1},
  {id:'evo',n:'Evolved',d:'Evolve a weapon.',k:'evos',v:1},
  {id:'evo4',n:'Mad Scientist',d:'Discover 4 evolutions.',k:'evoFound',v:4},
@@ -70,7 +70,7 @@ const ACH=[
  {id:'lvl30',n:'Overpowered',d:'Reach level 30 in a run.',k:'maxLvl',v:30},
  {id:'jackpot',n:'Jackpot',d:'Get 5 rewards from one chest.',k:'jackpot',v:1},
  {id:'rich',n:'Big Spender',d:'Spend 2,000 gold in the shop.',k:'spent',v:2000},
- {id:'endless',n:'It Never Ends',d:'Survive 20:00 in endless mode.',k:'maxT',v:1200},
+ {id:'endless',n:'It Never Ends',d:'Survive 15:00 in endless mode.',k:'maxT',v:900},
  {id:'jingle',n:'Traitor',d:'Unlock Jingle the elf.',k:'kills',v:1500}];
 function sprKey(t){return ET[t].spr[G&&G.char==='santa'?1:0]}
 const ni=()=>G&&G.char==='santa'?1:0;

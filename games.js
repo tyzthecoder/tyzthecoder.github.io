@@ -13,7 +13,7 @@ window.SITE = {
    "a": "#d6243a",
    "b": "#0b0d1a",
    "badge": "Updated",
-   "desc": "Christmas horror survivor game. Shred evil elves as Krampus with 10 weapons and evolutions, survive the night and beat a 3-phase Santa at 15:00. Shop, 3 characters, achievements and endless mode.",
+   "desc": "Christmas horror survivor game. Shred evil elves as Krampus with 10 weapons and evolutions, survive the night and beat a 3-phase Santa at 10:00. Shop, 3 characters, achievements and endless mode.",
    "file": "games/krampus/index.html",
    "drive": ""
   },
@@ -302,7 +302,7 @@ window.SITE = {
   {
    "title": "KRAMPUS is out",
    "game": "krampus",
-   "text": "Brand new Christmas horror game! You play as Krampus in a snowy village at night, ripping evil elves in half with your chains.\n\n- 10 weapons with 8 levels each, 10 items and 10 evolutions\n- Reroll, skip and banish on level-ups\n- Fat elves, shield elves, gingerbread bombs, charging reindeer, splitting snowmen, elites and two mini-bosses\n- Swarms, reindeer stampedes and a blizzard\n- Survive to 15:00 and Santa lands in his sleigh for a 3-phase boss fight. Beat him to unlock him\n- Gold and a shop, 3 characters, 15 achievements, a collection, hard mode and endless mode\n- 3 save files, plus save codes to move your progress to another Chromebook or phone\n- It gets creepier the longer the night goes on\n\nWorks on phones and Chromebooks, with a gamepad too.\n\nWarning: very gory, with sudden scares. You can turn the scares down to MILD in Settings."
+   "text": "Brand new Christmas horror game! You play as Krampus in a snowy village at night, ripping evil elves in half with your chains.\n\n- 10 weapons with 8 levels each, 10 items and 10 evolutions\n- Reroll, skip and banish on level-ups\n- Fat elves, shield elves, gingerbread bombs, charging reindeer, splitting snowmen, elites and two mini-bosses\n- Swarms, reindeer stampedes and a blizzard\n- Survive to 10:00 and Santa lands in his sleigh for a 3-phase boss fight. Beat him to unlock him\n- Gold and a shop, 3 characters, 15 achievements, a collection, hard mode and endless mode\n- 3 save files, plus save codes to move your progress to another Chromebook or phone\n- It gets creepier the longer the night goes on\n\nWorks on phones and Chromebooks, with a gamepad too.\n\nWarning: very gory, with sudden scares. You can turn the scares down to MILD in Settings."
   },
   {
    "title": "PUFF RIFF: cleaner + harder",

@@ -19,7 +19,7 @@ function resize(){
   g.addColorStop(0,'rgba(5,5,20,0)');g.addColorStop(1,'rgba(5,5,20,.6)');v.fillStyle=g;v.fillRect(0,0,W,H);
   VIGD=cnv(W,H);{const vd=VIGD.getContext('2d'),g3=vd.createRadialGradient(W/2,H/2-8,Math.min(W,H)*.16,W/2,H/2-8,Math.max(W,H)*.62);g3.addColorStop(0,'rgba(2,2,8,0)');g3.addColorStop(1,'rgba(2,2,8,1)');vd.fillStyle=g3;vd.fillRect(0,0,W,H)}
   VIGR=cnv(W,H);const vr=VIGR.getContext('2d'),g2=vr.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.7);g2.addColorStop(0,'rgba(200,0,20,0)');g2.addColorStop(1,'rgba(200,0,20,.85)');vr.fillStyle=g2;vr.fillRect(0,0,W,H);
-  flakes=[];const n=Math.min(900,Math.floor(W*H/650));for(let i=0;i<n;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()<.25?2:1,sp:10+Math.random()*22,dr:Math.random()*6.28});
+  flakes=[];const n=Math.min(500,Math.floor(W*H/700));for(let i=0;i<n;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()<.25?2:1,sp:10+Math.random()*22,dr:Math.random()*6.28});
 }
 let flakes=[];
 addEventListener('resize',resize);

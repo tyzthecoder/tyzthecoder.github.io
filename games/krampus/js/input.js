@@ -7,12 +7,12 @@ addEventListener('keydown',e=>{keys[e.code]=true;if((e.code==='Space'||e.code===
     if(G.mode==='lvl'&&/^Digit[1-4]$/.test(e.code))pick(+e.code.slice(5)-1);
     if(G.mode==='lvl'&&e.code==='KeyR')$('lvBtns').querySelector('[data-l=reroll]').click();
     if(location.hash==='#dev'&&G.mode==='play'){
-      if(e.code==='KeyB'&&G.t<878){G.t=878;toast('SKIPPED TO 14:38')}
+      if(e.code==='KeyB'&&G.t<578){G.t=578;toast('SKIPPED TO 9:38')}
       if(e.code==='KeyK'){G.p.hurt=0;G.revived=true;hurtPlayer(9999)}
       if(e.code==='KeyJ'&&G.boss)dmgEnemy(G.boss,G.boss.maxHp*.34,1,0,0,null);
       if(e.code==='KeyH'){G.stare=2.8;sfx('drone');G.watcher={x:G.camX+W-26,y:G.camY+H*.5,t:0};G.words.push({x:G.p.x+30,y:G.p.y+40,txt:'HE SEES YOU',t:1})}
-      if(e.code==='KeyG')G.t=Math.max(G.t,600);if(e.code==='KeyC')openChest();
-      if(e.code==='KeyE'){G.t=Math.max(G.t,600);G.weapons[0].lvl=WMAX;G.passives[EVO[G.weapons[0].id].p]=1;recalc();openChest()}
+      if(e.code==='KeyG')G.t=Math.max(G.t,400);if(e.code==='KeyC')openChest();
+      if(e.code==='KeyE'){G.t=Math.max(G.t,400);G.weapons[0].lvl=WMAX;G.passives[EVO[G.weapons[0].id].p]=1;recalc();openChest()}
       if(e.code==='KeyL'){G.xp+=G.need}if(e.code==='KeyM')G.gold+=500;
       if(e.code==='KeyN'){for(let i=0;i<300;i++){const[x,y]=spawnPos();spawnEnemy('elf',x,y)}}}}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&G&&!G.demo)e.preventDefault()});

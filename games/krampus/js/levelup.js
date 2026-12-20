@@ -1,7 +1,7 @@
 'use strict';
 // ================= level up =================
 function nameOf(o){const ci=ni();if(o.kind==='w'){const w=G.weapons.find(x=>x.id===o.id);if(w&&w.evo)return EVO[o.id].n[ci];return WDEF[o.id].n[ci]}if(o.kind==='p')return PDEF[o.id].n[ci];return o.id==='pie'?(G.char==='santa'?'Mince Pie':'Schnapps'):'Bag of Gold'}
-function descOf(o){if(o.kind==='w'){let d=WDEF[o.id].d[o.lvl-1];if(o.lvl===WMAX){const pp=EVO[o.id].p;d+=' MAX! Own '+PDEF[pp].n[ni()]+' and open a chest after 10:00 to evolve.'}return d}if(o.kind==='p')return PDEF[o.id].d;return o.id==='pie'?'Heal 40 HP.':'+30 gold.'}
+function descOf(o){if(o.kind==='w'){let d=WDEF[o.id].d[o.lvl-1];if(o.lvl===WMAX){const pp=EVO[o.id].p;d+=' MAX! Own '+PDEF[pp].n[ni()]+' and open a chest after 6:00 to evolve.'}return d}if(o.kind==='p')return PDEF[o.id].d;return o.id==='pie'?'Heal 40 HP.':'+30 gold.'}
 function rollChoices(){const opts=[];
   for(const id in WDEF){if(G.banished[id])continue;const w=G.weapons.find(x=>x.id===id);if(w){if(w.lvl<WMAX)opts.push({id,kind:'w',lvl:w.lvl+1,wt:1.5})}else if(G.weapons.length<6&&(SAVE.unl[id]||id===CHARS[G.char].start))opts.push({id,kind:'w',lvl:1,wt:1})}
   const np=Object.keys(G.passives).length;for(const id in PDEF){if(G.banished[id])continue;const l=G.passives[id]||0;if(l<PDEF[id].max&&(l>0||np<6))opts.push({id,kind:'p',lvl:l+1,wt:.8})}
@@ -9,8 +9,10 @@ function rollChoices(){const opts=[];
   if(!out.length)out.push({id:'pie',kind:'x'},{id:'gold',kind:'x'});return out}
 let choices=[],banishMode=false;
 function lvButtons(){$('lvBtns').innerHTML=`<button class="btn alt" data-l="reroll"${G.rerolls>0?'':' disabled'}>REROLL (${G.rerolls})</button><button class="btn alt" data-l="skip"${G.skips>0?'':' disabled'}>SKIP (${G.skips})</button><button class="btn alt${banishMode?' on':''}" data-l="banish"${G.banishes>0?'':' disabled'}>${banishMode?'PICK ONE TO BANISH':'BANISH ('+G.banishes+')'}</button>`}
+function evoTag(o){const ci=ni();if(o.kind==='w'){const p=EVO[o.id].p,has=!!G.passives[p];return`<em class="evotag${has?' ok':''}"><img alt="" src="${ICON_URL[p]}">EVOLVES WITH ${PDEF[p].n[ci].toUpperCase()}${has?' ✔':''}</em>`}
+  if(o.kind==='p'){const ws=G.weapons.filter(w=>EVO[w.id].p===o.id);if(ws.length)return`<em class="evotag ok"><img alt="" src="${ICON_URL[ws[0].id]}">EVOLVES ${nameOf({kind:'w',id:ws[0].id}).toUpperCase()}</em>`}return''}
 function drawCards(){$('cards').innerHTML=choices.map((o,i)=>{const old=o.kind==='w'?(G.weapons.find(x=>x.id===o.id)||{}).lvl:o.kind==='p'?G.passives[o.id]:0;
-  return`<button class="card${o.kind==='w'&&!old?' new':''}" data-i="${i}" style="animation-delay:${i*.07}s"><img alt="" src="${ICON_URL[o.id]}"><div><b>${nameOf(o)}</b><i>${o.kind==='x'?'':o.lvl===1?'NEW!':'LV '+(old||0)+' → '+o.lvl}</i><small>${descOf(o)}</small></div><span class="key">${i+1}</span></button>`}).join('');lvButtons()}
+  return`<button class="card${o.kind==='w'&&!old?' new':''}" data-i="${i}" style="animation-delay:${i*.07}s"><img alt="" src="${ICON_URL[o.id]}"><div><b>${nameOf(o)}</b><i>${o.kind==='x'?'':o.lvl===1?'NEW!':'LV '+(old||0)+' → '+o.lvl}</i><small>${descOf(o)}</small>${evoTag(o)}</div><span class="key">${i+1}</span></button>`}).join('');lvButtons()}
 function openLevelUp(){G.mode='lvl';G.lvlFx=1;banishMode=false;G.flash=Math.max(G.flash,.35);for(let i=0;i<30;i++){const a=Math.random()*6.28,s=40+Math.random()*80;part('f',G.p.x,G.p.y,10,Math.cos(a)*s,Math.sin(a)*s*.7,60+Math.random()*120,Math.random()<.5?'#ffd23f':'#fff3a0',Math.random()<.3?2:1)}choices=rollChoices();sfx('lvl');
   $('lvTitle').textContent='LEVEL '+G.lvl+'!';drawCards();$('lvov').classList.add('show');padSel=0;setTimeout(()=>{const f=$('cards').querySelector('.card');if(f&&!isTouch)f.focus()},60)}
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)pick(+c.dataset.i)});
@@ -57,7 +59,7 @@ $('chGo').addEventListener('click',e=>{e.stopPropagation();closeChest()});
 $('chestOv').addEventListener('pointerdown',e=>{if(e.target.id==='chGo')return;if(chest&&chest.stage===0)chestOpenNow()});
 addEventListener('keydown',e=>{if(!chest)return;if(e.code==='Enter'||e.code==='Space'||e.code==='Digit1'){e.preventDefault();closeChest()}});
 const WORDS=['HE SEES YOU','YOUR NAME IS ON THE LIST','DON\'T TURN AROUND','THE BASKET IS NEVER FULL','COUNT THEM AGAIN','WHO LEFT THE DOOR OPEN','YOU HEARD THAT TOO','IT\'S COLDER BEHIND YOU','THE BELLS STOPPED','NOBODY IS COMING','STAY IN THE LIGHT','SOMETHING IS IN THE TREES','WERE YOU GOOD THIS YEAR','HE IS ALREADY INSIDE'];
-function dread(dt){const p=G.p,D=Math.min(1,G.t/900);G.D=D;
+function dread(dt){const p=G.p,D=Math.min(1,G.t/600);G.D=D;
   G.whT=(G.whT??10)-dt;if(G.whT<=0){G.whT=10+Math.random()*22*(1-D*.6);sfx('whisper')}
   if(G.t>90){G.gigT=(G.gigT??15)-dt;if(G.gigT<=0){G.gigT=16+Math.random()*26;sfx('giggle')}}
   if(G.t>110&&!G.boss){G.stN=(G.stN??(40+Math.random()*30))-dt;if(G.stN<=0&&!(G.stare>0)){G.stN=65+Math.random()*55*(1-D*.5);G.stare=2.8;sfx('drone');toast('...')}}

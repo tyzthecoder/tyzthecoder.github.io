@@ -1,10 +1,13 @@
 'use strict';
 // ================= pools (particles, decals) =================
-const PMAX=1200,PP=[];let PN=0;for(let i=0;i<PMAX;i++)PP.push({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,c:'',s:1,life:0});
-function part(k,x,y,z,vx,vy,vz,c,s){if(PN>=PMAX)return;if(SET.gore==='reduced'&&(k==='b'||k==='g'||k==='s')&&Math.random()<.65)return;const q=PP[PN++];q.k=k;q.x=x;q.y=y;q.z=z;q.vx=vx;q.vy=vy;q.vz=vz;q.c=c;q.s=s;q.life=3}
-const DMAX=2400,DcX=new Float32Array(DMAX),DcY=new Float32Array(DMAX),DcS=new Uint8Array(DMAX),DcT=new Float32Array(DMAX),DcC=new Array(DMAX).fill('#000');let DH=0,DNUM=0;
-function addDecal(x,y,c,s){DcX[DH]=x;DcY[DH]=y;DcC[DH]=c;DcS[DH]=s;DcT[DH]=G?G.t:0;DH=(DH+1)%DMAX;if(DNUM<DMAX)DNUM++}
-function resetPools(){PN=0;DH=0;DNUM=0}
+const PMAX=800,PP=[];let PN=0;for(let i=0;i<PMAX;i++)PP.push({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,c:'',s:1,life:0});
+function part(k,x,y,z,vx,vy,vz,c,s){if(PN>=PMAX)return;if(PN>PMAX*.5&&k!=='f'&&Math.random()<PN/PMAX)return;if(SET.gore==='reduced'&&(k==='b'||k==='g'||k==='s')&&Math.random()<.65)return;const q=PP[PN++];q.k=k;q.x=x;q.y=y;q.z=z;q.vx=vx;q.vy=vy;q.vz=vz;q.c=c;q.s=s;q.life=3}
+// blood stains are painted straight onto cached 256px ground tiles, so thousands of them cost nothing per frame
+const STAIN=new Map(),SCH=256;
+function stainCv(cx,cy){const k=cx*100003+cy;let c=STAIN.get(k);if(!c){c=cnv(SCH,SCH);c.cx=cx;c.cy=cy;c.g=c.getContext('2d');STAIN.set(k,c);if(STAIN.size>40)STAIN.delete(STAIN.keys().next().value)}return c}
+function addDecal(x,y,col,s){const cx=Math.floor(x/SCH),cy=Math.floor(y/SCH),c=stainCv(cx,cy);c.g.fillStyle=col;c.g.fillRect(Math.floor(x-cx*SCH),Math.floor(y-cy*SCH),s,s)}
+function fadeStains(){const a=SET.gore==='reduced'?.2:.09;for(const c of STAIN.values()){c.g.globalCompositeOperation='destination-out';c.g.fillStyle='rgba(0,0,0,'+a+')';c.g.fillRect(0,0,SCH,SCH);c.g.globalCompositeOperation='source-over'}}
+function resetPools(){PN=0;STAIN.clear()}
 function partsUpdate(dt,simple){const p=G.p;
   for(let i=0;i<PN;i++){const q=PP[i];q.x+=q.vx*dt;q.y+=q.vy*dt;
     if(q.k==='v'){q.x+=(p.x-q.x)*dt*3;q.y+=(p.y-6-q.y)*dt*3;q.life-=dt*2.5}
@@ -57,7 +60,7 @@ function wNaughty(w,dt){w.t-=dt;if(w.t>0)return;const L=w.lvl,p=G.p,S=G.st;w.t=4
   for(const e of vis){e.mark=G.t+1.8;e.vuln=vuln;G.fx.push({k:'strike',src:'naughty',e,t:1.1+Math.random()*.4,dmg,chain:L>=7,twice:L>=8,life:1})}if(vis.length)sfx('mark')}
 
 // ================= combat =================
-function addNum(e,amt,crit){if(!SET.nums)return;for(const n of G.nums)if(n.e===e&&n.life>.35){n.v+=amt;n.life=.6;n.crit=n.crit||crit;n.pop=.12;return}if(G.nums.length<40)G.nums.push({e,x:e.x+(Math.random()-.5)*6,y:e.y-e.h-2,v:amt,life:.6,crit,pop:.12})}
+function addNum(e,amt,crit){if(!SET.nums)return;for(const n of G.nums)if(n.e===e&&n.life>.35){n.v+=amt;n.life=.6;n.crit=n.crit||crit;n.pop=.12;return}if(G.nums.length<26)G.nums.push({e,x:e.x+(Math.random()-.5)*6,y:e.y-e.h-2,v:amt,life:.6,crit,pop:.12})}
 function dmgEnemy(e,amt,dx,dy,kb,src,aoe){if(e.dead||e.inv)return;if(e.prop){breakProp(e);return}
   const crit=Math.random()<.06+G.st.luck*.12;if(crit)amt*=2;if(e.mark>G.t)amt*=e.vuln||1.25;
   if(e.shield&&!aoe&&(dx*e.face<0)){amt*=.3;if(Math.random()<.4)part('k',e.x+e.face*5,e.y-8,8,(Math.random()-.5)*40,(Math.random()-.5)*20,30,'#dfe6ef',1)}
@@ -74,7 +77,7 @@ function breakProp(e){if(e.dead)return;e.dead=true;sfx('shatter');addShake(2);
 function kill(e,dx,dy){if(e.dead)return;e.dead=true;const n=Math.hypot(dx,dy)||1,ux=dx/n,uy=dy/n,fr=e.fr[Math.floor(e.ph*6)%e.fr.length].s,hh=Math.floor(fr.height/2);
   if(!e.boss){G.kills++;G.combo++;G.comboT=1.8;if(G.combo>G.maxCombo)G.maxCombo=G.combo;if(G.combo%50===0){G.xp+=Math.floor(G.combo/5);toast('COMBO x'+G.combo+'! BONUS XP');sfx('lvl')}}
   const g=e.gore==='elf'&&G.char==='santa'?'imp':e.gore==='deer'?'elf':e.gore,red=SET.gore==='reduced';
-  if(G.halves.length>(red?40:150))G.halves.splice(0,20);
+  if(G.halves.length>(red?30:90))G.halves.splice(0,16);
   G.halves.push({img:fr,sy:0,sh:hh,x:e.x,y:e.y,z:(fr.height-hh/2),vx:ux*70+(Math.random()-.5)*50,vy:uy*45+(Math.random()-.5)*30,vz:100+Math.random()*70,rot:0,vr:(Math.random()<.5?-1:1)*(7+Math.random()*7),sc:1,life:red?3:7,fly:true,g});
   G.halves.push({img:fr,sy:hh,sh:fr.height-hh,x:e.x,y:e.y,z:(fr.height-hh)/2,vx:ux*18,vy:uy*12,vz:25,rot:0,vr:(Math.random()-.5)*5,sc:1,life:red?3:7,fly:true,g});
   const big=e.big?3:e.mini?2:1,nb=(10+Math.random()*8)*big;
@@ -112,40 +115,40 @@ function hurtPlayer(d){const p=G.p;if(p.hurt>0||p.dash>0||G.winT>=0||G.mode!=='p
 // ================= spawning =================
 function spawnPos(){const m=26,s=Math.random()*4|0,L=G.camX,T=G.camY;
   if(s===0)return[L-m,T+Math.random()*H];if(s===1)return[L+W+m,T+Math.random()*H];if(s===2)return[L+Math.random()*W,T-m];return[L+Math.random()*W,T+H+m+12]}
-function spawnEnemy(type,x,y,elite){const d=ET[type],fr=SPR[sprKey(type)],hm=(1+(G.pow||1)*.06+G.t/60*.08)*(G.hard?1.5:1)*(G.endless?1+Math.max(0,G.t-900)/300:1)*(elite?7:1);
+function spawnEnemy(type,x,y,elite){const d=ET[type],fr=SPR[sprKey(type)],hm=(1+(G.pow||1)*.06+G.t/40*.08)*(G.hard?1.5:1)*(G.endless?1+Math.max(0,G.t-600)/300:1)*(elite?7:1);
   const e={type,x,y,hp:d.hp*hm,maxHp:d.hp*hm,spd:d.spd*U*(.88+Math.random()*.24),dmg:d.dmg*(elite?1.5:1),r:d.r*U*(elite?1.15:1),xp:d.xp,fr,h:fr[0].s.height,sp:.35,kx:0,ky:0,flash:0,ph:Math.random()*10,face:1,mini:!!d.mini,big:!!d.big,gore:d.gore,
     ranged:d.ranged,explode:d.explode,charge:d.charge,shield:d.shield,split:d.split,kbr:d.kb,elite:!!elite,st:1+Math.random()*2,mode:0};
   G.enemies.push(e);if(SAVE&&SAVE.seen&&!SAVE.seen[type]){SAVE.seen[type]=1}return e}
 function spawnProp(){const p=G.p,a=Math.random()*6.28,d=Math.max(W,H)*.45+Math.random()*80,pk=Math.random()<.5?'lamp':'pile',img=pk==='lamp'?LAMP:PILE;
   G.enemies.push({type:'brk',prop:true,pk,x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,hp:1,maxHp:1,spd:0,dmg:0,r:7*U,xp:0,fr:[{s:img,w:whiteOf(img)}],h:img.height,sp:0,kx:0,ky:0,flash:0,ph:0,face:1})}
 function powerLvl(){let P=0;for(const w of G.weapons)P+=w.lvl*.8+(w.evo?3:0);for(const k in G.passives)P+=G.passives[k]*(k==='extra'?2:.6);return P+(G.lvl-1)*.2}
-function pickType(){const m=Math.max(G.t/60,(G.pow||1)/4.5);
+function pickType(){const m=Math.max(G.t/40,(G.pow||1)/4.5);
   const T=[['elf',10],['elfR',m>1.5?5:0],['shield',m>2.5?3:0],['ginger',m>3?3:0],['fat',m>4?2.5:0],['archer',m>5?2.5:0],['deer',m>6?2:0],['snow',m>7?2.2:0]];
   let tot=0;for(const t of T)tot+=t[1];let r=Math.random()*tot;for(const t of T){r-=t[1];if(r<=0)return t[0]}return'elf'}
 function eliteType(){const o=['elf','elfR','fat','shield','archer','deer'].filter(t=>t==='elf'||pickType()===t||Math.random()<.3);return o[Math.random()*o.length|0]}
 function timeline(dt){
   const sa=G.char==='santa';
   const ev=(t,fn)=>{if(G.t>=t&&!G.events[t]){G.events[t]=1;if(G.t<t+2)fn()}};
-  for(const t of[120,240,420,540,720,840])ev(t,()=>{const[x,y]=spawnPos();spawnEnemy(Math.random()<.5?'elfBoss':eliteType(),x,y,true);toast('AN ELITE APPROACHES');sfx('boss')});
-  ev(300,()=>{const[x,y]=spawnPos();spawnEnemy('snowG',x,y);toast('THE GIANT SNOWMAN AWAKENS');sfx('roar');addShake(6);if(!sa)krampuslauf()});
-  ev(600,()=>{const[x,y]=spawnPos();spawnEnemy('elfGiant',x,y);toast(sa?'THE PERCHT FOREMAN HAS ARRIVED':'THE ELF FOREMAN HAS ARRIVED');sfx('roar');addShake(6);if(!sa)krampuslauf()});
-  for(const t of[180,810])ev(t,()=>swarm(40));
-  for(const t of[360,660])ev(t,()=>ring(Math.round(18+(G.pow||1)*.35)));
-  for(const t of[450,750])ev(t,()=>stampede());
-  ev(510,()=>{G.blizzT=60;toast('A BLIZZARD ROLLS IN');sfx('wind')});
-  ev(870,()=>{toast(sa?'CHAINS RATTLE IN THE DARK...':'SLEIGH BELLS IN THE DISTANCE...');sfx('toll')});
-  ev(882,()=>{G.warnT=18;$('warn2').classList.add('show');sfx('siren')});
-  if(G.t>=900&&!G.events.boss){G.events.boss=1;startBoss()}
+  for(const t of[90,180,300,390,480,555])ev(t,()=>{const[x,y]=spawnPos();spawnEnemy(Math.random()<.5?'elfBoss':eliteType(),x,y,true);toast('AN ELITE APPROACHES');sfx('boss')});
+  ev(240,()=>{const[x,y]=spawnPos();spawnEnemy('snowG',x,y);toast('THE GIANT SNOWMAN AWAKENS');sfx('roar');addShake(6);if(!sa)krampuslauf()});
+  ev(420,()=>{const[x,y]=spawnPos();spawnEnemy('elfGiant',x,y);toast(sa?'THE PERCHT FOREMAN HAS ARRIVED':'THE ELF FOREMAN HAS ARRIVED');sfx('roar');addShake(6);if(!sa)krampuslauf()});
+  for(const t of[135,525])ev(t,()=>swarm(40));
+  for(const t of[270,450])ev(t,()=>ring(Math.round(18+(G.pow||1)*.35)));
+  for(const t of[330,510])ev(t,()=>stampede());
+  ev(360,()=>{G.blizzT=45;toast('A BLIZZARD ROLLS IN');sfx('wind')});
+  ev(570,()=>{toast(sa?'CHAINS RATTLE IN THE DARK...':'SLEIGH BELLS IN THE DISTANCE...');sfx('toll')});
+  ev(582,()=>{G.warnT=18;$('warn2').classList.add('show');sfx('siren')});
+  if(G.t>=600&&!G.events.boss){G.events.boss=1;startBoss()}
   if(G.endless&&G.bossDead&&!G.boss&&G.t>=(G.nextBoss||1e9)){G.bossDead=false;G.warnT=4;$('warn2').classList.add('show');sfx('siren');setTimeout(()=>{if(G&&!G.demo)startBoss()},3500);G.nextBoss=1e9}
-  if(G.endless&&G.t>=900&&(!G.enT||G.t>=G.enT)){G.enT=G.t+50;[()=>swarm(50),()=>ring(30),()=>stampede(),()=>{const[x,y]=spawnPos();spawnEnemy(eliteType(),x,y,true)}][Math.random()*4|0]()}
+  if(G.endless&&G.t>=600&&(!G.enT||G.t>=G.enT)){G.enT=G.t+50;[()=>swarm(50),()=>ring(30),()=>stampede(),()=>{const[x,y]=spawnPos();spawnEnemy(eliteType(),x,y,true)}][Math.random()*4|0]()}
   G.propT-=dt;if(G.propT<=0){G.propT=18;if(G.enemies.filter(e=>e.prop).length<3)spawnProp()}
   G.pow=powerLvl();const hpF=G.p.hp/G.p.maxHp;if(hpF>=.85&&!G.boss)G.easyT=(G.easyT||0)+dt;else if(hpF<.6)G.easyT=0;
-  if(!G.boss||G.endless){const m=G.t/60,P=G.pow,press=(hpF<.35?.65:1)*(1+Math.min(.5,(G.easyT||0)/120))*(G.hard?1.2:1)*(G.blizzT>0?.8:1)*(G.endless&&G.t>900?1+(G.t-900)/400:1),rate=(.55+P*.33+m*.25)*press,cap=Math.min(340,(16+P*6+m*6)*Math.min(1.3,press));G.press=press;G.spawnT+=dt*rate;
+  if(!G.boss||G.endless){const m=G.t/40,P=G.pow,press=(hpF<.35?.65:1)*(1+Math.min(.5,(G.easyT||0)/120))*(G.hard?1.2:1)*(G.blizzT>0?.8:1)*(G.endless&&G.t>600?1+(G.t-600)/400:1),rate=(.55+P*.33+m*.25)*press,cap=Math.min(340,(16+P*6+m*6)*Math.min(1.3,press));G.press=press;G.spawnT+=dt*rate;
     while(G.spawnT>=1){G.spawnT-=1;if(G.enemies.length<cap){const[x,y]=spawnPos();spawnEnemy(pickType(),x,y)}}}}
 function swarm(n){const s=Math.random()*4|0;toast('SWARM!');sfx('chains');for(let i=0;i<n;i++){const[x,y]=spawnPos();const L=G.camX,T=G.camY,o=(Math.random()-.5)*40;
   const pos=s===0?[L-30+o,T+Math.random()*H]:s===1?[L+W+30+o,T+Math.random()*H]:s===2?[L+Math.random()*W,T-30+o]:[L+Math.random()*W,T+H+40+o];spawnEnemy(Math.random()<.7?'elf':'elfR',pos[0],pos[1])}}
-function ring(n){toast(G.char==='santa'?'THE PERCHTEN SURROUND YOU':'THEY SURROUND YOU');const R=Math.max(W,H)*.6;for(let i=0;i<n;i++){const a=i/n*6.28;spawnEnemy(G.t>500?'elfR':'elf',G.p.x+Math.cos(a)*R,G.p.y+Math.sin(a)*R)}}
-function stampede(){toast('STAMPEDE!');sfx('siren');const rows=3+(G.t>700?1:0);for(let r=0;r<rows;r++){const left=Math.random()<.5,y=G.p.y+(r-(rows-1)/2)*48*U+(Math.random()-.5)*20;G.arrows.push({y,left,t:1.6,n:4+(Math.random()*3|0)})}}
+function ring(n){toast(G.char==='santa'?'THE PERCHTEN SURROUND YOU':'THEY SURROUND YOU');const R=Math.max(W,H)*.6;for(let i=0;i<n;i++){const a=i/n*6.28;spawnEnemy(G.t>350?'elfR':'elf',G.p.x+Math.cos(a)*R,G.p.y+Math.sin(a)*R)}}
+function stampede(){toast('STAMPEDE!');sfx('siren');const rows=3+(G.t>480?1:0);for(let r=0;r<rows;r++){const left=Math.random()<.5,y=G.p.y+(r-(rows-1)/2)*48*U+(Math.random()-.5)*20;G.arrows.push({y,left,t:1.6,n:4+(Math.random()*3|0)})}}
 function updArrows(dt){for(const a of G.arrows){a.t-=dt;if(a.t<=0&&!a.done){a.done=true;sfx('roar');for(let i=0;i<a.n;i++){const e=spawnEnemy('deer',a.left?G.camX-30-i*34:G.camX+W+30+i*34,a.y+(Math.random()-.5)*10);e.mode=9;e.vx=(a.left?1:-1)*250*U;e.sp=0;e.face=a.left?1:-1;e.fr=SPR.deerRun}}}G.arrows=G.arrows.filter(a=>!a.done)}
 
 // ================= enemies =================

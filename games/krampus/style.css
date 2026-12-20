@@ -191,3 +191,10 @@ button{font:inherit;color:#fff;cursor:pointer}
 .card img{flex:none}.card>div{min-width:0;flex:1}
 .card b{overflow-wrap:anywhere;line-height:1.15;font-size:14px}.card i{display:block;margin:3px 0}
 @media (orientation:landscape){.card{flex-direction:column;justify-content:flex-start;text-align:center;padding:12px 8px}.card b{font-size:clamp(11px,1.5vw,15px)}.card small{font-size:clamp(10px,1.2vw,12px)}}
+.evotag{display:flex;align-items:center;justify-content:inherit;gap:4px;margin-top:5px;font-style:normal;font-size:9px;color:#9a8ac0;line-height:1.2}
+.evotag img{width:14px!important;height:14px!important;border:0!important;padding:0!important;background:none!important;image-rendering:pixelated}
+.evotag.ok{color:#ff7a8a}
+@media (orientation:landscape){.card .evotag{justify-content:center}}
+.build .evotag{font-size:8px;margin-top:2px}
+.recipe{display:flex;align-items:center;gap:2px;flex:none}.recipe img{width:24px!important}.recipe span{font-size:11px;color:var(--gold)}
+#inv div.ready{border-color:var(--gold);animation:ready .6s steps(2) infinite}@keyframes ready{50%{box-shadow:0 0 8px var(--gold)}}
