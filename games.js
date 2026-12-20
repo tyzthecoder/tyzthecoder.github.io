@@ -300,6 +300,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "KRAMPUS: something is wrong",
+   "game": "krampus",
+   "text": "KRAMPUS got a lot creepier. The longer the night goes on, the worse it gets.\n\n- The lights go out house by house and the dark closes in around you\n- You'll hear whispering and giggling, and the music slowly goes out of tune\n- Sometimes everything just stops and stares at you\n- Something tall with antlers watches you from the edge of the screen\n- There are footprints that aren't yours, and messages written in the snow\n- Faces in the windows\n- A heartbeat when you're low on HP\n\nWarning: disturbing imagery and sudden scares. Set SCARES to MILD in the pause menu to turn off the jump scares."
+  },
+  {
    "title": "KRAMPUS: Krampusnacht update",
    "game": "krampus",
    "text": "Big KRAMPUS update!\n\n- New intro when you press Play: Krampus rises out of the snow\n- Dying now plays out in slow-mo and you get an old-school Krampus card (Gruss vom Krampus) with your stats\n- Pick your starting weapon. 5 more to unlock by playing (kill 500 elves, survive 5:00, reach level 20 and more)\n- 3 save files, plus COPY/LOAD SAVE CODE so you can take your progress to any Chromebook or phone\n- More true to the real folklore: Krampus has one hoof and one human foot, a basket on his back for naughty elves, bells on his chains, birch rods and schnapps\n- The final boss is now Saint Nicholas (the real Krampus folklore pairing) with his mitre and golden staff. Beat him to play as him\n- KRAMPUSLAUF at 5:00 and 10:00: a pack of Krampuses runs across the screen and wipes out elves\n- Folklore facts on the menu, intro and death card"
