@@ -321,3 +321,9 @@ button{font:inherit;color:#fff;cursor:pointer}
 #playBtn{animation:fadeUp .5s .9s both}#playBtn:not(.lockedb){animation:fadeUp .5s .9s both,glowb 1.6s 1.4s ease-in-out infinite alternate}
 #playBtn.lockedb{animation:fadeUp .5s .9s both!important}
 .wc .prog{display:block;font-style:normal;font-size:9px;color:#ffd23f;margin-top:3px;letter-spacing:1px}
+#heroDesc .pas{color:#ffd23f}#heroDesc{min-height:4.2em!important}
+#heroDesc{height:5.6em!important;min-height:0!important;overflow:hidden;align-items:flex-start}
+@media (orientation:landscape) and (max-height:520px){#heroDesc{height:4.4em!important;line-height:1.25}}
+#heroDesc{display:block!important;text-align:center}
+#heroDesc .pas{font-size:inherit!important;display:inline;color:#ffd23f;letter-spacing:0;text-shadow:none}
+@media (orientation:landscape) and (max-height:520px){#heroDesc .cd{display:none}}

@@ -34,6 +34,8 @@ function wLights(w,dt){const s=lv(w),p=G.p;w.pts=w.pts||[];const last=w.pts[0];i
   const len=(16+s.n*6+s.amt*4)*(s.evo?2:1);if(w.pts.length>len)w.pts.length=len;
   if(!w.fx||w.fx.life<=0)w.fx=FX({w,dr:drawLights,u:f=>{f.life=9},life:9});
   const WR=18*U*s.ar;w.ring=[];for(let i=0;i<10;i++){const a=i/10*6.283+G.t*1.5;w.ring.push([p.x+Math.cos(a)*WR,p.y-8+Math.sin(a)*WR*.7])}
+  w.fl=(w.fl||1)-dt;if(w.fl<=0){w.fl=(s.evo?.6:1.1)*s.cd;const src=w.ring.concat(w.pts.filter((_,i)=>i%3===0)),k=3+s.n*2+s.amt+(s.evo?4:0),tg=nearest(k).filter(e=>Math.hypot(e.x-p.x,e.y-p.y)<120*U*s.ar);
+    for(const e of tg){let b=src[0],bd=1e9;for(const q of src){const d=Math.hypot(q[0]-e.x,q[1]-e.y);if(d<bd){bd=d;b=q}}dmgEnemy(e,16*s.dm,0,0,30,'lights',true);FX({dr:drawZap,ax:b[0],ay:b[1],bx:e.x,by:e.y-6,life:.14});spark(e.x,e.y-6,BULB,3,40)}if(tg.length)sfx('static')}
   w.t-=dt;if(w.t>0)return;w.t=.28*s.cd;const r=6*U*s.ar,all=w.ring.concat(w.pts.filter((_,i)=>i%2===0));
   for(let i=0;i<all.length;i++){const[x,y]=all[i];for(const e of enemiesNear(x,y,r))if(canHit(e,'li',.4)){dmgEnemy(e,9*s.dm,0,0,0,'lights',true);if(s.sp||s.evo)spark(e.x,e.y-6,BULB,3,40);if(s.evo&&Math.random()<.3){const o=enemiesNear(e.x,e.y,50*U).find(q=>q!==e&&!q.dead);if(o){dmgEnemy(o,9*s.dm,0,0,0,'lights',true);FX({k2:'zap',dr:drawZap,ax:e.x,ay:e.y-6,bx:o.x,by:o.y-6,life:.12})}}}}}
 function drawLights(f,T){const pts=f.w.pts;if(!pts||!G.weapons.includes(f.w)){f.life=0;return}ctx.fillStyle='#1d2a18';
@@ -66,7 +68,7 @@ function updGlobe(f,dt){f.t+=dt;f.tick-=dt;const hit=f.tick<=0;if(hit)f.tick=.3;
 function drawGlobe(f,T){const X=f.x-cx,Y=f.y-cy,k=Math.min(1,f.t/.25),R=f.R*k;ctx.globalAlpha=.18;ctx.fillStyle='#9fdcff';ctx.beginPath();ctx.ellipse(Math.round(X),Math.round(Y-R*.35),R,R*.9,0,0,6.29);ctx.fill();ctx.globalAlpha=.8;
   pcircle(X,Y-R*.35,R,f.t>f.dur-.4&&Math.sin(T*40)>0?'#fff':'#dff2ff',.9);px(X-R*.4,Y-R*.95,3,2,'#fff');ctx.globalAlpha=1;px(X-R*.7,Y+R*.5,R*1.4,3,'#6b4a2b');px(X-R*.7,Y+R*.5,R*1.4,1,'#ffd23f')}
 // 7. Eggnog Wave
-function wEggnog(w,dt){w.t-=dt;if(w.t>0)return;const s=lv(w),p=G.p;w.t=2.4*s.cd;const n=1+s.n+s.amt;
+function wEggnog(w,dt){w.t-=dt;if(w.t>0)return;const s=lv(w),p=G.p;w.t=2.4*s.cd*(s.evo?1.5:1);const n=1+s.n+s.amt;
   for(let i=0;i<n;i++)FX({u:updWave,dr:drawWave,x:p.x,y:p.y-8,a:s.evo?0:aimA()+(i?(i%2?1:-1)*Math.ceil(i/2)*.5:0),spread:s.evo?Math.PI:.75,t:-i*.12,dur:.55,R:110*U*s.ar,dmg:22*s.dm,hit:new Set(),pud:s.sp||s.evo,life:2});sfx('wind')}
 function updWave(f,dt){f.t+=dt;if(f.t<0)return;const r=f.R*Math.min(1,f.t/f.dur);
   gridQuery(f.x,f.y+8,r+16,e=>{if(f.hit.has(e)||e.dead)return;const dx=e.x-f.x,dy=e.y-e.h/2-f.y,d=Math.hypot(dx,dy);if(d<r+e.r&&d>r-22&&Math.abs(angDiff(Math.atan2(dy,dx),f.a))<f.spread){f.hit.add(e);dmgEnemy(e,f.dmg,dx,dy,180,'eggnog',true);e.slowT=Math.max(e.slowT||0,2)}});
@@ -83,12 +85,14 @@ function drawHo(f,T){const X=Math.round(f.x-cx),Y=Math.round(f.y-cy+Math.sin(f.t
 function wHammer(w,dt){w.t-=dt;if(w.t>0)return;const s=lv(w),p=G.p;w.t=2*s.cd;const n=1+s.n+s.amt,a0=aimA();
   for(let i=0;i<n;i++){const a=a0+i/n*6.283;FX({u:updHammer,dr:drawHammer,a,t:-i*.12,dur:.22,R:26*U*s.ar,dmg:36*s.dm,done:false,evo:s.evo,sp:s.sp,life:1.2})}}
 function updHammer(f,dt){f.t+=dt;if(f.t<0)return;const p=G.p;f.x=p.x+Math.cos(f.a)*30*U;f.y=p.y+Math.sin(f.a)*22*U;
-  if(!f.done&&f.t>=f.dur){f.done=true;sfx('slam');addShake(5);G.hs=Math.max(G.hs||0,.03);areaHit(f.x,f.y,f.R,f.dmg,'hammer',200,f.sp?.9:.5);spark(f.x,f.y,['#e8dcc0','#9c8a6a','#fff'],12,110);G.fx.push({k:'boom',x:f.x,y:f.y,r:f.R,life:.25,max:.25});
+  if(!f.done&&f.t>=f.dur){f.done=true;sfx('slam');addShake(5);G.hs=Math.max(G.hs||0,.03);areaHit(f.x,f.y,f.R,f.dmg,'hammer',200,f.sp?.9:.5);FX({u:updCrack,dr:drawCrack,x:f.x,y:f.y,a:f.a,len:0,max:110*U*(f.R/(26*U)),dmg:f.dmg*.6,t:0,life:1});spark(f.x,f.y,['#e8dcc0','#9c8a6a','#fff'],12,110);G.fx.push({k:'boom',x:f.x,y:f.y,r:f.R,life:.25,max:.25});
     if(f.evo)FX({op:1,k:'rnova',x:f.x,y:f.y-4,t:0,dur:.35,R:f.R*2.4,hit:new Set(),dmg:f.dmg*.6,life:1})}
   if(f.t>f.dur+.5)f.life=0}
 function drawHammer(f,T){if(f.t<0||f.x===undefined)return;const p=G.p,k=Math.min(1,f.t/f.dur),X=f.x-cx,Y=f.y-cy,lift=(1-k)*26;
   if(f.done){const a=Math.max(0,1-(f.t-f.dur)/.5);ctx.globalAlpha=a;ctx.fillStyle='#2a2030';for(let i=0;i<6;i++){const an=i/6*6.28+f.a;for(let d=4;d<f.R;d+=2)ctx.fillRect(Math.round(X+Math.cos(an)*d+Math.sin(d)*1.5),Math.round(Y+Math.sin(an)*d*.6),1,1)}ctx.globalAlpha=1}
   if(f.t<f.dur+.15){const hx=X,hy=Y-lift-6,sc=f.evo?1.5:1;px(hx-1,hy,2,10*sc,'#8a5a2a');px(hx-7*sc,hy-5*sc,14*sc,8*sc,'#1a0f14');px(hx-6*sc,hy-4*sc,12*sc,6*sc,f.evo?'#ffd23f':'#e0304a');px(hx-6*sc,hy-4*sc,12*sc,2,'#ff8a9a')}}
+function updCrack(f,dt){f.t+=dt;const L=f.max*Math.min(1,f.t/.3);if(L>f.len){const x0=f.x+Math.cos(f.a)*f.len,y0=f.y+Math.sin(f.a)*f.len*.7,x1=f.x+Math.cos(f.a)*L,y1=f.y+Math.sin(f.a)*L*.7;lineHit(x0,y0,x1,y1,12*U,f.dmg,'hammer','hc',.5,120);f.len=L;if(Math.random()<.6)spark(x1,y1,['#e8dcc0','#9c8a6a'],2,40)}if(f.t>.9)f.life=0}
+function drawCrack(f){const a=Math.max(0,1-f.t/.9);ctx.globalAlpha=a;ctx.fillStyle='#1a1420';for(let d=0;d<f.len;d+=2){const x=f.x+Math.cos(f.a)*d+Math.sin(d*.4)*2.5,y=f.y+Math.sin(f.a)*d*.7+Math.cos(d*.5)*1.5;ctx.fillRect(Math.round(x-cx),Math.round(y-cy),2,2)}ctx.fillStyle='#ffb040';const e=f.len;ctx.fillRect(Math.round(f.x+Math.cos(f.a)*e-cx-1),Math.round(f.y+Math.sin(f.a)*e*.7-cy-1),3,3);ctx.globalAlpha=1}
 // 2. Wind-up Bots
 function wRobots(w,dt){w.t-=dt;if(w.t>0)return;const s=lv(w),p=G.p;w.t=3.6*s.cd;const n=1+s.n+s.amt;
   for(let i=0;i<n;i++)FX({u:updBot,dr:drawBot,x:p.x+(Math.random()-.5)*20,y:p.y+(Math.random()-.5)*14,e:null,R:22*U*s.ar,dmg:32*s.dm,evo:s.evo,sp:s.sp,mini:false,t:0,life:6});sfx('tick')}
@@ -102,12 +106,12 @@ function drawBot(f,T){const X=Math.round(f.x-cx),Y=Math.round(f.y-cy),s=f.mini?1
   const k=Math.floor(f.t*12)%2;px(-6,-7,3,1,'#ffd23f');px(-6,-7+(k?-1:1),1,2,'#ffd23f');px(0,-11,1,2,'#c8c8d8');ctx.restore()}
 // 3. Toy Train
 const CARC=['#e0304a','#2aa84a','#3a7ae0','#ffd23f','#9a3ae0'];
-function wTrain(w,dt){const s=lv(w),p=G.p,cars=3+s.n+s.amt,R=50*U*s.ar,trains=s.evo?2:1;w.ang=(w.ang||0)+dt*2;w.cars=[];
-  for(let t=0;t<trains;t++)for(let i=0;i<cars;i++){const dir=t?-1:1,a=dir*w.ang+t*Math.PI-dir*i*.32,x=p.x+Math.cos(a)*R,y=p.y-8+Math.sin(a)*R*.7;w.cars.push([x,y,i,a+dir*Math.PI/2]);
-    gridQuery(x,y+8,16,e=>{if(!e.dead&&Math.hypot(e.x-x,e.y-e.h/2-y)<7+e.r&&canHit(e,'tr',.4)){dmgEnemy(e,(i===0?14:10)*s.dm,e.x-p.x,e.y-p.y,s.sp?150:90,'train');if(Math.random()<.2)sfx('clack')}})}
+function wTrain(w,dt){const s=lv(w),p=G.p,cars=4+s.n*2+s.amt,R0=72*U*s.ar,trains=s.evo?2:1;w.ang=(w.ang||0)+dt*(1.8+(s.sp?.6:0));w.cars=[];w.R=R0;
+  for(let t=0;t<trains;t++)for(let i=0;i<cars;i++){const dir=t?-1:1,R=t?R0*1.6:R0,a=dir*w.ang*(t?.7:1)+t*Math.PI-dir*i*(t?.2:.28),x=p.x+Math.cos(a)*R,y=p.y-8+Math.sin(a)*R*.7;w.cars.push([x,y,i,a+dir*Math.PI/2]);
+    gridQuery(x,y+8,16,e=>{if(!e.dead&&Math.hypot(e.x-x,e.y-e.h/2-y)<7+e.r&&canHit(e,'tr',.3)){dmgEnemy(e,(i===0?18:12)*s.dm,e.x-p.x,e.y-p.y,s.sp?150:90,'train');if(Math.random()<.2)sfx('clack')}})}
   if(s.evo||s.sp){const c=w.cars[0];if(c&&Math.random()<.5)part('k',c[0],c[1]-8,6,(Math.random()-.5)*10,-10,30,'#c8c8d8',2)}
   if(!w.fx||w.fx.life<=0)w.fx=FX({w,dr:drawTrain,u:f=>{f.life=9},life:9})}
-function drawTrain(f,T){const w=f.w;if(!G.weapons.includes(w)||!w.cars){f.life=0;return}const p=G.p;ctx.globalAlpha=.25;pcircle(p.x-cx,p.y-8-cy,50*U*lv(w).ar,'#6b4a2b',.7);ctx.globalAlpha=1;
+function drawTrain(f,T){const w=f.w;if(!G.weapons.includes(w)||!w.cars){f.life=0;return}const p=G.p;ctx.globalAlpha=.25;pcircle(p.x-cx,p.y-8-cy,w.R,'#6b4a2b',.7);if(w.evo)pcircle(p.x-cx,p.y-8-cy,w.R*1.6,'#6b4a2b',.7);ctx.globalAlpha=1;
   for(const[x,y,i]of w.cars){const X=Math.round(x-cx),Y=Math.round(y-cy);px(X-5,Y-5,10,7,'#1a0f14');if(i===0){px(X-4,Y-4,8,5,'#2a2a38');px(X-3,Y-8,3,4,'#2a2a38');px(X+1,Y-4,3,2,'#ffd23f');glowPush(X,Y,GLOW_GOLD,.3)}else{px(X-4,Y-4,8,5,CARC[i%5]);px(X-4,Y-4,8,1,'#fff')}px(X-4,Y+1,2,2,'#1a0f14');px(X+2,Y+1,2,2,'#1a0f14')}}
 // 4. Nutcracker Guard
 function wNut(w,dt){w.t-=dt;if(w.t>0)return;const s=lv(w),p=G.p;w.t=5*s.cd;const n=1+s.n+s.amt;
@@ -144,7 +148,7 @@ function drawJack(f,T){if(f.t<0)return;const X=Math.round(f.x-cx),Y=Math.round(f
   if(f.popT!==undefined){const k=f.t-f.popT,h=Math.min(1,k*8)*22*(k<.35?1:Math.max(0,1-(k-.35)*3));for(let i=0;i<h;i+=3)px(X-2+(i%6?1:-1),Y-12-i,4,2,'#c8c8d8');px(X-5,Y-12-h-9,10,10,'#f4ecd8');px(X-3,Y-12-h-6,2,2,'#1a0f14');px(X+1,Y-12-h-6,2,2,'#1a0f14');px(X-1,Y-12-h-4,2,2,'#e0304a');px(X-3,Y-12-h-2,6,1,'#e0304a');px(X-5,Y-12-h-12,10,3,'#e0304a')}
   else{const k=Math.floor(T*16)%2;px(X+7,Y-8-drop,2+k,2,'#c8c8d8')}}
 // 8. Tinsel Laser
-function wBeam(w,dt){const s=lv(w),p=G.p,n=1+s.n+s.amt,L=120*U*s.ar;w.t-=dt;w.on=(w.on||0)-dt;if(s.evo)w.on=1;if(w.t<=0){w.t=3.4*s.cd;w.on=1.6;sfx('static')}
+function wBeam(w,dt){const s=lv(w),p=G.p,n=1+s.n+s.amt,L=120*U*s.ar;w.t-=dt;w.on=(w.on||0)-dt;if(w.t<=0){w.t=(s.evo?2.2:3.4)*s.cd;w.on=s.evo?1.7:1.6;sfx('static')}
   w.beams=[];if(w.on>0){w.ang=(w.ang||0)+dt*(s.evo?2.4:3.4);for(let i=0;i<n;i++){const a=w.ang+i/n*6.283,ax=p.x,ay=p.y-14,bx=ax+Math.cos(a)*L,by=ay+Math.sin(a)*L*.8;w.beams.push([ax,ay,bx,by]);lineHit(ax,ay,bx,by,(s.sp?6:4)*U,9*s.dm,'beam','bm'+i,.15,30)}}
   if(!w.fx||w.fx.life<=0)w.fx=FX({w,dr:drawTinsel,u:f=>{f.life=9},life:9})}
 function drawTinsel(f,T){const w=f.w;if(!G.weapons.includes(w)){f.life=0;return}if(!w.beams)return;for(const[ax,ay,bx,by]of w.beams){const X1=ax-cx,Y1=ay-cy,X2=bx-cx,Y2=by-cy,n=Math.hypot(X2-X1,Y2-Y1)/2|0;

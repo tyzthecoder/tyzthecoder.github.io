@@ -20,7 +20,7 @@ function drawGift(f,T){if(f.t<0)return;const X=Math.round(f.x-cx),Y=Math.round(f
   if(f.evo)glowPush(X,Y-h,GLOW_GOLD,.35)}
 function wWrench(w,dt){w.t-=dt;if(w.t>0)return;const L=w.lvl,p=G.p,S=G.st,evo=!!w.evo;w.t=(L>=6?1.35:1.8)*S.cd;
   const n=1+(L>=4)+(L>=7)+S.amount,dmg=(16+(L>=3?6:0)+(L>=8?10:0))*S.might*(evo?1.7:1),b=3+(L>=2?2:0)+(L>=5?3:0),tg=nearest(n);
-  for(let i=0;i<n;i++)G.fx.push({op:1,u:updWrench,dr:drawWrench,x:p.x,y:p.y-12,e:tg[i]||null,a:Math.random()*6.28,b:evo?999:b,dmg,spark:L>=8||evo,evo,hit:new Set(),life:evo?3.2:4,rot:0,back:false});
+  for(let i=0;i<n;i++)G.fx.push({op:1,u:updWrench,dr:drawWrench,x:p.x,y:p.y-12,e:tg[i]||null,a:Math.random()*6.28,b:evo?24:b,dmg,spark:L>=8||evo,evo,hit:new Set(),life:evo?3.2:4,rot:0,back:false});
   sfx('throw')}
 function updWrench(f,dt){const p=G.p,spd=(f.evo?330:260)*U;f.life-=dt;f.rot+=dt*22;
   if(f.back||f.life<.3){const dx=p.x-f.x,dy=p.y-12-f.y,d=Math.hypot(dx,dy);if(d<10){f.life=0;return}f.x+=dx/d*spd*1.2*dt;f.y+=dy/d*spd*1.2*dt;return}

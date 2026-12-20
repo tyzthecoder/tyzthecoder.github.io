@@ -27,7 +27,7 @@ function pick(i){const o=choices[i];if(!o||G.mode!=='lvl')return;
   else if(o.id==='pie')G.p.hp=Math.min(G.p.maxHp,G.p.hp+40);else G.gold+=30;
   sfx('pick');finishPick()}
 function finishPick(){invDirty=true;G.pending--;if(G.pending>0)openLevelUp();else{$('lvov').classList.remove('show');G.mode='play'}}
-function buildRewards(){const n=Math.random()<.05+G.st.luck*.05?5:Math.random()<.28+G.st.luck*.1?3:1,out=[];if(n===5)G.jackpot=true;G.chests++;
+function buildRewards(){let n=Math.random()<.05+G.st.luck*.05?5:Math.random()<.28+G.st.luck*.1?3:1;if(G.char==='santa'&&n<3)n=3;const out=[];if(n===5)G.jackpot=true;G.chests++;
   for(let i=0;i<n;i++){const ev=(G.t>=EVO_T||G.endless)&&G.weapons.find(w=>w.lvl>=WMAX&&!w.evo&&G.passives[EVO[w.id].p]);if(ev){ev.evo=true;G.evos++;if(!SAVE.evo[ev.id]){SAVE.evo[ev.id]=1;saveNow()}out.push({k:'evo',id:ev.id});continue}
     const ws=G.weapons.filter(w=>w.lvl<WMAX),ps=Object.keys(G.passives).filter(k=>G.passives[k]<PDEF[k].max);
     if(ws.length&&(Math.random()<.7||!ps.length)){const w=ws[Math.random()*ws.length|0];w.lvl++;out.push({k:'w',id:w.id,l:w.lvl});continue}

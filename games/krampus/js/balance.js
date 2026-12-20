@@ -1,0 +1,5 @@
+'use strict';
+// ================= balance: per-weapon damage multipliers [level 1, level 8, evolved], measured by the bench bot =================
+const BAL={"lash":[1.13,1.04,0.84],"orbit":[1.16,2.06,1.3],"rods":[3.5,1.45,1.58],"bombs":[1.17,1.07,1.06],"sack":[0.65,0.87,0.88],"bell":[0.81,1.33,0.9],"shards":[3.5,3.5,2.12],"yulelog":[1.33,0.83,1.48],"candy":[1.42,1.14,1.55],"santasack":[0.85,0.93,0.93],"wrench":[3.5,1.04,0.9],"naughty":[3.5,3.5,0.97],"reindeer":[1.44,1.46,0.78],"cookies":[3.5,3.5,2.75],"lights":[0.67,1.46,2.1],"sleigh":[1.3,1.26,1.6],"star":[3.5,6,3.5],"globe":[0.3,0.65,1.08],"eggnog":[1.09,1.17,0.51],"hohoho":[2.07,2.0,1.13],"hammer":[0.99,0.98,1.18],"robots":[0.84,0.99,1.71],"train":[3.5,6,5],"nutcracker":[3.5,2.6,1.11],"yoyo":[0.65,0.99,1.72],"ribbon":[2.72,2.62,1.93],"jackbox":[0.42,0.91,1.25],"beam":[0.56,0.96,1.36]};
+function balF(w){const b=BAL[w.id];if(!b)return 1;if(w.evo)return b[2];const t=(w.lvl-1)/7;return b[0]+(b[1]-b[0])*t}
+function balRefresh(){G.balf=G.balf||{};for(const w of G.weapons)G.balf[w.id]=balF(w)}

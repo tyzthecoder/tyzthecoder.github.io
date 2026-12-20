@@ -25,7 +25,7 @@ function update(dt){
   if(G.winT<0&&G.mode==='play'){const wd=dt*(G.frenzy?1.2:1);for(const w of G.weapons)WDEF[w.id].upd(w,wd);opUpdate(dt)}
   if(G.winT<0&&G.mode==='play')timeline(dt);
   updArrows(dt);
-  for(const al of G.allies){al.x+=al.vx*dt;al.ph+=dt;if(Math.random()<.4)part('k',al.x-6,al.y,1,-40+(Math.random()-.5)*20,(Math.random()-.5)*10,30,'#ffffff',1);for(const e of enemiesNear(al.x,al.y-10,16*U))if(!e.prop)dmgEnemy(e,e.mini||e.boss?40:999,1,0,200,null,true)}
+  for(const al of G.allies){al.x+=al.vx*dt;al.ph+=dt;if(Math.random()<.4)part('k',al.x-6,al.y,1,-40+(Math.random()-.5)*20,(Math.random()-.5)*10,30,'#ffffff',1);for(const e of enemiesNear(al.x,al.y-10,16*U))if(!e.prop){if(al.ghost){if(canHit(e,'gh',.5))dmgEnemy(e,70*G.st.might,al.vx,0,200,'bell',true)}else dmgEnemy(e,e.mini||e.boss?40:999,1,0,200,null,true)}}
   if(G.allies.length)G.allies=G.allies.filter(al=>al.vx>0?al.x<G.camX+W+120:al.x>G.camX-120);
   updEnemies(dt);updBoss(dt);updZones(dt);
   // weapon effects
@@ -84,7 +84,7 @@ function update(dt){
   for(const f of G.feet)f.a-=dt*.25;
   G.enemies=G.enemies.filter(e=>!e.dead);
   G.shake=Math.max(0,G.shake-dt*22);
-  while(G.xp>=G.need){G.xp-=G.need;G.lvl++;G.need=xpNeed(G.lvl);G.pending++}
+  while(G.xp>=G.need){G.xp-=G.need;G.lvl++;G.need=xpNeed(G.lvl);G.pending++;if(G.char==='jingle'&&G.lvl%5===0){G.rerolls++;toast('OVERTIME: +1 REROLL')}}
   if(G.pending>0&&G.mode==='play'&&G.winT<0&&!(G.rageT>0))openLevelUp();
   if(G.winT>=0){G.winT-=dt;if(G.winT<0)endGame(true)}
 }

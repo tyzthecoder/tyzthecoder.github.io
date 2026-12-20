@@ -115,7 +115,7 @@ $('loadGo').onclick=()=>{$('loadout').classList.remove('show');startGame(selChar
 // ================= screens =================
 let viewChar='krampus';
 function refreshTitle(){const c=CHARS[viewChar],ok=charOk(viewChar);
-  $('heroName').textContent=ok?c.n:'??? LOCKED';$('heroName').classList.toggle('lk',!ok);$('heroDesc').innerHTML=ok?c.d:'<span class="unl">🔒 '+c.unl+' to unlock</span>';
+  $('heroName').textContent=ok?c.n:'??? LOCKED';$('heroName').classList.toggle('lk',!ok);$('heroDesc').innerHTML=ok?'<span class="cd">'+c.d+'<br></span>'+(c.pas?'<b class="pas">'+c.pas.split(':')[0]+'</b>'+c.pas.slice(c.pas.indexOf(':')):''):'<span class="unl">🔒 '+c.unl+' to unlock</span>';
   $('stage').classList.toggle('locked',!ok);$('playBtn').textContent=ok?'PLAY':'LOCKED';$('playBtn').classList.toggle('lockedb',!ok);showBest()}
 {const d=$('drips');for(let i=0;i<9;i++){const e=document.createElement('i');e.style.left=(4+i*11+Math.random()*5)+'%';e.style.setProperty('--h',(10+Math.random()*26)+'px');e.style.animationDelay=(Math.random()*3.5).toFixed(2)+'s';e.style.animationDuration=(2.8+Math.random()*2).toFixed(2)+'s';d.appendChild(e)}
  const m=$('embers');for(let i=0;i<22;i++){const e=document.createElement('i');e.style.left=(Math.random()*100)+'%';e.style.setProperty('--dx',((Math.random()-.5)*120)+'px');e.style.animationDuration=(5+Math.random()*7).toFixed(1)+'s';e.style.animationDelay=(-Math.random()*10).toFixed(1)+'s';if(Math.random()<.4)e.style.background='#ffd23f';m.appendChild(e)}

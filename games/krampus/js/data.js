@@ -59,9 +59,9 @@ const ET={
  elfGiant:{n:'Elf Foreman',hp:3600,spd:25,dmg:18,r:16,xp:200,mini:true,big:true,gore:'elf',spr:['elfGiant','impGiant'],d:'7:00 mini-boss. Calls in elves and charges.'},
  brk:{n:'Breakable',hp:1,spd:0,dmg:0,r:7,xp:0,prop:true,spr:[null,null]}};
 const CHARS={
- krampus:{n:'KRAMPUS',d:'Chains, birch rods and a basket for naughty elves.',hp:120,spd:1,start:'lash',boss:'santa',unl:null},
- santa:{n:'SANTA',d:'150 HP, a bit slower, very lucky. Krampus is the boss.',hp:150,spd:.92,start:'santasack',luck:.25,boss:'krampus',unl:'Beat Santa at 10:00'},
- jingle:{n:'JINGLE',d:'A turncoat elf. Fast, fragile, 10% faster weapons.',hp:90,spd:1.18,start:'wrench',cd:.9,boss:'santa',unl:'Kill 1,500 elves in total'}};
+ krampus:{n:'KRAMPUS',d:'Chains, birch rods and a basket for naughty elves.',hp:120,spd:1,start:'lash',boss:'santa',unl:null,mod:{might:1.1,armor:1},pas:'FEEDS ON FEAR: kills heal you. +25% damage below 40% HP.'},
+ santa:{n:'SANTA',d:'150 HP, a bit slower, very lucky. Krampus is the boss.',hp:150,spd:.92,start:'santasack',luck:.25,mod:{magnet:1.3,greed:1.5},pas:'NAUGHTY OR NICE: every chest gives at least 3 rewards. +50% gold.',boss:'krampus',unl:'Beat Santa at 10:00'},
+ jingle:{n:'JINGLE',d:'A turncoat elf. Fast, fragile, 10% faster weapons.',hp:90,spd:1.18,start:'wrench',cd:.9,mod:{growth:1.2},pas:'OVERTIME: +20% XP and a free reroll every 5 levels.',boss:'santa',unl:'Kill 1,500 elves in total'}};
 const SHOP={
  might:{n:'Might',d:'+5% damage',max:5,c:90},hp:{n:'Max HP',d:'+10 max HP',max:5,c:70},armor:{n:'Armor',d:'+1 armor',max:3,c:150},regen:{n:'Recovery',d:'+0.2 HP/s',max:3,c:120},
  speed:{n:'Speed',d:'+5% move speed',max:3,c:110},magnet:{n:'Magnet',d:'+20% pickup range',max:3,c:70},area:{n:'Area',d:'+5% area',max:3,c:140},cd:{n:'Cooldown',d:'-4% cooldown',max:3,c:170},
@@ -101,4 +101,5 @@ function addWeapon(id){G.weapons.push({id,lvl:1,t:.2,ang:0,balls:[]})}
 function recalc(){const c=CHARS[G.char]||CHARS.krampus,S=(SAVE&&SAVE.shop)||{},s={might:1+.05*(S.might||0),area:1+.05*(S.area||0),cd:(c.cd||1)*Math.pow(.96,S.cd||0),spd:c.spd*(1+.05*(S.speed||0)),magnet:1+.2*(S.magnet||0),armor:S.armor||0,regen:.2*(S.regen||0),amount:0,luck:(c.luck||0)+.1*(S.luck||0),growth:1+.08*(S.growth||0),greed:1+.15*(S.greed||0)},P=G.passives;let hpB=10*(S.hp||0);
   for(const k in P){const l=P[k];if(k==='hooves')s.spd*=1+.08*l;if(k==='horns')s.might+=.1*l;if(k==='tongue')s.magnet+=.35*l;if(k==='yule')s.cd*=Math.pow(.93,l);if(k==='fur'){hpB+=20*l;s.armor+=l}if(k==='bigsack')s.area+=.1*l;if(k==='wine')s.regen+=.4*l;if(k==='extra')s.amount+=l;if(k==='luck')s.luck+=.12*l;if(k==='ledger')s.growth+=.1*l}
   if(G.hard)s.greed*=1.5;
+  if(c.mod)for(const k in c.mod){if(k==='armor')s.armor+=c.mod[k];else s[k]*=c.mod[k]}
   G.st=s;const old=G.p.maxHp;G.p.maxHp=c.hp+hpB;if(G.p.maxHp>old)G.p.hp+=G.p.maxHp-old;if(G.p.hp>G.p.maxHp)G.p.hp=G.p.maxHp}
