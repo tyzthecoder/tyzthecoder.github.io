@@ -33,7 +33,7 @@ function cleanSave(o){const b=blankSave();if(!o||typeof o!=='object')return b;fo
 function readSlot(n){let o=null;try{o=JSON.parse(lsGet('kr_save_'+n)||'null')}catch(_){}
   if(!o&&n===1&&(lsGet('kr_santa')||lsGet('kr_best'))){o=blankSave();o.santa=lsGet('kr_santa')==='1';try{o.best=JSON.parse(lsGet('kr_best')||'null')}catch(_){}if(o.best)o.maxT=o.best.t}
   return o}
-function loadSlot(n){slot=n;lsSet('kr_slot',String(n));SAVE=cleanSave(readSlot(n));santaUnlocked=!!SAVE.santa;if(!charOk(selChar))selChar='krampus';if(!startOk(selChar,startW))startW=CHARS[selChar].start}
+function loadSlot(n){slot=n;lsSet('kr_slot',String(n));SAVE=cleanSave(readSlot(n));santaUnlocked=!!SAVE.santa;if(!charOk(selChar))selChar='krampus';viewChar=selChar;if(!startOk(selChar,startW))startW=CHARS[selChar].start}
 function charOk(c){return c==='krampus'||(c==='santa'&&SAVE.santa)||(c==='jingle'&&SAVE.jingle)}
 function saveNow(){lsSet('kr_save_'+slot,JSON.stringify(SAVE))}
 function statVal(k){const live=G&&!G.demo&&!G.committed,bk=G&&G.baseK||0;if(k==='kills')return SAVE.kills+(live?G.kills-bk:0);if(k==='heads')return SAVE.heads+(live?G.heads||0:0);if(k==='maxT')return Math.max(SAVE.maxT,live?G.t:0);if(k==='chests')return SAVE.chests+(live?G.chests:0);if(k==='wins')return SAVE.wins;return Math.max(SAVE.maxLvl,live?G.lvl:0)}
@@ -97,7 +97,7 @@ $('metap').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
   else if(t.dataset.tab)collScreen(t.dataset.tab);
   else if(t.dataset.tog){const k=t.dataset.tog;if(k==='gore')SET.gore=SET.gore==='on'?'reduced':'on';else if(k==='nums')SET.nums=!SET.nums;else SET.scare=SET.scare==='full'?'mild':'full';saveSet();const b=metaBack;setScreen(b)}});
 function goFull(){try{document.documentElement.requestFullscreen().then(()=>{if(isTouch&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>toast('FULLSCREEN NOT ALLOWED HERE'))}catch(_){toast('FULLSCREEN NOT ALLOWED HERE')}}
-$('charsBtn').onclick=()=>charsScreen();$('shopBtn').onclick=()=>shopScreen();$('collBtn').onclick=()=>collScreen('w');$('setBtn').onclick=()=>setScreen();
+$('shopBtn').onclick=()=>shopScreen();$('collBtn').onclick=()=>collScreen('w');$('setBtn').onclick=()=>setScreen();
 function openLoadout(){const ci=selChar==='santa'?1:selChar==='jingle'?2:0;$('loadSub').textContent=CHARS[selChar].n+' · pick a starting weapon. Unlock more by playing.';
   $('wgrid').innerHTML=CHAR_W[selChar].map((id,i)=>{const u=UNL[id],ok=startOk(selChar,id);const pr=u?Math.min(1,statVal(u.k)/u.n):1;
     return`<button class="wc${ok?'':' lk'}${ok&&id===startW?' sel':''}" data-w="${id}" style="animation-delay:${i*.04}s"><img alt="" src="${ICON_URL[id]}"><b>${ok?WDEF[id].n[ci]:'LOCKED'}</b><small>${ok?WDEF[id].d[0]:lockTxt(id)}</small>${ok?'':`<span class="bar"><i style="width:${(pr*100).toFixed(0)}%"></i></span>`}</button>`}).join('');
@@ -110,12 +110,14 @@ $('loadBack').onclick=()=>$('loadout').classList.remove('show');
 $('loadGo').onclick=()=>{$('loadout').classList.remove('show');startGame(selChar,startW)};
 
 // ================= screens =================
-function refreshTitle(){const c=CHARS[selChar];$('heroName').textContent=c.n;$('heroDesc').textContent=c.d;showBest()}
+let viewChar='krampus';
+function refreshTitle(){const c=CHARS[viewChar],ok=charOk(viewChar);
+  $('heroName').textContent=ok?c.n:'??? LOCKED';$('heroName').classList.toggle('lk',!ok);$('heroDesc').innerHTML=ok?c.d:'<span class="unl">🔒 '+c.unl+' to unlock</span>';
+  $('stage').classList.toggle('locked',!ok);$('playBtn').textContent=ok?'PLAY':'LOCKED';$('playBtn').classList.toggle('lockedb',!ok);showBest()}
 {const d=$('drips');for(let i=0;i<9;i++){const e=document.createElement('i');e.style.left=(4+i*11+Math.random()*5)+'%';e.style.setProperty('--h',(10+Math.random()*26)+'px');e.style.animationDelay=(Math.random()*3.5).toFixed(2)+'s';e.style.animationDuration=(2.8+Math.random()*2).toFixed(2)+'s';d.appendChild(e)}
  const m=$('embers');for(let i=0;i<22;i++){const e=document.createElement('i');e.style.left=(Math.random()*100)+'%';e.style.setProperty('--dx',((Math.random()-.5)*120)+'px');e.style.animationDuration=(5+Math.random()*7).toFixed(1)+'s';e.style.animationDelay=(-Math.random()*10).toFixed(1)+'s';if(Math.random()<.4)e.style.background='#ffd23f';m.appendChild(e)}
- $('icChars').src=ICON_URL.horns;$('icShop').src=ICON_URL.gold;$('icColl').src=ICON_URL.naughty}
-function cycleChar(dir){const ks=Object.keys(CHARS);let i=ks.indexOf(selChar);for(let n=0;n<ks.length;n++){i=(i+dir+ks.length)%ks.length;if(charOk(ks[i]))break}
-  if(ks[i]===selChar){toast(CHARS[ks[(ks.indexOf(selChar)+dir+ks.length)%ks.length]].unl.toUpperCase()+' TO UNLOCK');sfx('hit');return}selChar=ks[i];startW=CHARS[selChar].start;sfx('pick');refreshTitle();const st=$('stage');st.classList.remove('swap');void st.offsetWidth;st.classList.add('swap')}
+$('icShop').src=ICON_URL.gold;$('icColl').src=ICON_URL.naughty}
+function cycleChar(dir){const ks=Object.keys(CHARS);viewChar=ks[(ks.indexOf(viewChar)+dir+ks.length)%ks.length];if(charOk(viewChar)){selChar=viewChar;startW=CHARS[selChar].start;sfx('pick')}else sfx('hit');refreshTitle();const st=$('stage');st.classList.remove('swap');void st.offsetWidth;st.classList.add('swap')}
 $('chPrev').onclick=()=>cycleChar(-1);$('chNext').onclick=()=>cycleChar(1);
 const HINT=isTouch?'Left side: drag to move. Right side or DASH: dodge. Weapons fire on their own. Survive to 10:00 for the boss.':'WASD or arrows to move, Space to dash, Esc to pause. Gamepad works too. Weapons fire on their own. Survive to 10:00 for the boss.';
 let starting=false;
@@ -141,7 +143,7 @@ function startDeath(){const p=G.p;G.mode='dying';G.dead=true;G.dieT=0;G.hs=0;joy
   for(let i=0;i<50;i++){const a=Math.random()*6.28,s=30+Math.random()*120;part('b',p.x,p.y,14,Math.cos(a)*s,Math.sin(a)*s*.7,60+Math.random()*150,Math.random()<.7?'#c8102e':'#7a0a1a',Math.random()<.4?2:1)}
   for(let i=0;i<8;i++)part('g',p.x,p.y,12,(Math.random()-.5)*90,(Math.random()-.5)*60,80+Math.random()*80,G.char==='santa'?'#f4f4fa':'#45302a',2)}
 function deathUpdate(dt){G.dieT+=dt;update(dt*(G.dieT<1.6?.18:.05));if(G.dieT>=2.4&&G.mode==='dying')endGame(false)}
-$('playBtn').onclick=()=>{audioInit();openLoadout()};
+$('playBtn').onclick=()=>{audioInit();if(!charOk(viewChar)){toast(CHARS[viewChar].unl.toUpperCase()+' TO UNLOCK');sfx('hit');const b=$('playBtn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}selChar=viewChar;openLoadout()};
 $('dashBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tryDash()});
 $('rageBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();activateRage()});$('ragebar').addEventListener('click',()=>activateRage());
 $('pauseBtn').onclick=()=>togglePause();
@@ -182,7 +184,7 @@ function endGame(win){if(G.mode==='over')return;G.mode='over';G.won=win;$('lvov'
     setTimeout(()=>requestAnimationFrame(drawArt),33)};drawArt();
   setTimeout(()=>{const els=[...$('card').querySelectorAll('[data-n]')],t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/900),e2=1-Math.pow(1-k,3);
     for(const el of els){const n=Math.round(+el.dataset.n*e2);el.textContent=el.dataset.time?fmtT(n):n}if(k<1)requestAnimationFrame(step);else sfx('pick')};step()},1150)}
-function toMenu(){if(G&&!G.demo&&!G.committed&&G.mode!=='intro'){checkUnlocks();commitRun(false)}for(const id of['loadout','saves','meta','card','intro','msg','lvov'])$(id).classList.remove('show');$('chestOv').className='';chest=null;
+function toMenu(){viewChar=selChar;if(G&&!G.demo&&!G.committed&&G.mode!=='intro'){checkUnlocks();commitRun(false)}for(const id of['loadout','saves','meta','card','intro','msg','lvov'])$(id).classList.remove('show');$('chestOv').className='';chest=null;
   $('lore').textContent=loreLine();$('dashBtn').style.display='none';$('rageBtn').style.display='none';$('combo').style.display='none';$('warn2').classList.remove('show');$('hud').style.display='none';$('title').style.display='flex';resetPools();G=makeState('krampus');G.demo=true;G.mode='title';refreshTitle();checkAch()}
 
 
@@ -193,7 +195,7 @@ function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;fCo
   try{pollPad();
     if(G){if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)G.timeScale=1}const sdt=dt*(G.timeScale||1);
       if(!G.demo&&G.mode==='play'){if(G.hs>0)G.hs-=dt;else update(sdt)}else if(!G.demo&&G.mode==='intro')introUpdate(dt);else if(!G.demo&&G.mode==='dying')deathUpdate(dt);render();if(!G.demo&&G.mode!=='over')hud()}
-    if(G&&G.demo){pvT+=dt;const f=Math.floor(pvT*10)%8,S=SPR[selChar];pvK.clearRect(0,0,30,44);pvK.drawImage(S.walk[f].s,0,0);
+    if(G&&G.demo){pvT+=dt;const lk=!charOk(viewChar),f=Math.floor(pvT*(lk?4:10))%(lk?4:8),S=SPR[viewChar];pvK.clearRect(0,0,30,44);pvK.drawImage(lk?S.idle[f].s:S.walk[f].s,0,0);if(lk){pvK.globalCompositeOperation='source-in';pvK.fillStyle='#07050d';pvK.fillRect(0,0,30,44);pvK.globalCompositeOperation='source-over';if(Math.sin(pvT*2)>-.9){pvK.fillStyle='#ff2a3a';pvK.fillRect(17,9,2,1)}}
       const fr=SPR.krampusBoss.idle[Math.floor(pvT*4)%4].s;sil.clearRect(0,0,64,72);sil.drawImage(fr,8,2);sil.globalCompositeOperation='source-in';sil.fillStyle='#07050d';sil.fillRect(0,0,64,72);sil.globalCompositeOperation='source-over';
       const ey=Math.sin(pvT*2)>-.95;if(ey){sil.fillStyle='#ff2a3a';sil.fillRect(37,19,3,2);sil.fillRect(35,19,1,1)}}
   }catch(err){console.error(err)}
