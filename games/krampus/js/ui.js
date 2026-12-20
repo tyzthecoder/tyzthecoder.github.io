@@ -86,7 +86,7 @@ function setScreen(back){const tog=(k,a,b)=>`<button class="btn alt" data-tog="$
   <label>MUSIC <input type="range" id="sMusic" min="0" max="100" value="${Math.round(SET.music*100)}"></label>
   <label>SOUND FX <input type="range" id="sSfx" min="0" max="100" value="${Math.round(SET.sfx*100)}"></label>
   <label>SCREEN SHAKE <input type="range" id="sShake" min="0" max="100" value="${Math.round(SET.shake*100)}"></label></div>
-  <div class="row">${tog('gore','on',['GORE: ON','GORE: REDUCED'])}${tog('nums',true,['DAMAGE NUMBERS: ON','DAMAGE NUMBERS: OFF'])}${tog('scare','full',['SCARES: FULL','SCARES: MILD'])}<button class="btn alt" data-m="fs">FULLSCREEN</button>${back?'':'<button class="btn alt" data-m="saves">SAVE FILES (SLOT '+slot+')</button>'}</div>
+  <div class="row">${tog('gore','on',['GORE: ON','GORE: REDUCED'])}${tog('nums',true,['DAMAGE NUMBERS: ON','DAMAGE NUMBERS: OFF'])}${tog('scare','full',['SCARES: FULL','SCARES: MILD'])}<button class="btn alt" data-tog="q">GRAPHICS: ${SET.q==='auto'?'AUTO ('+['LOW','MEDIUM','HIGH'][QL]+')':SET.q==='med'?'MEDIUM':SET.q.toUpperCase()}</button>${tog('fps',true,['FPS COUNTER: ON','FPS COUNTER: OFF'])}<button class="btn alt" data-m="fs">FULLSCREEN</button>${back?'':'<button class="btn alt" data-m="saves">SAVE FILES (SLOT '+slot+')</button>'}</div>
   <p class="small">${HINT} ${isTouch?'Tap RAGE when it glows.':'Q for Rage when the bar is full.'}</p><p class="small" style="color:#ff7a8a">Warning: gore, disturbing imagery and sudden scares.</p>
   <div class="row"><button class="btn" data-m="close">DONE</button></div>`,back);
   for(const[id,k]of[['sMusic','music'],['sSfx','sfx'],['sShake','shake']])$(id).addEventListener('input',e=>{SET[k]=+e.target.value/100;saveSet();if(k==='sfx')sfx('click')})}
@@ -98,7 +98,7 @@ $('metap').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
   else if(t.dataset.c){const k=t.dataset.c;if(!charOk(k)){toast(CHARS[k].unl.toUpperCase()+' TO UNLOCK');return}selChar=k;startW=CHARS[k].start;charsScreen()}
   else if(t.dataset.sh){const k=t.dataset.sh,l=SAVE.shop[k]||0;if(l>=SHOP[k].max)return;const c=shopCost(k,l);if(SAVE.gold<c){toast('NOT ENOUGH GOLD');return}SAVE.gold-=c;SAVE.spent+=c;SAVE.shop[k]=l+1;saveNow();sfx('coin');sfx('lvl');shopScreen();checkAch()}
   else if(t.dataset.tab)collScreen(t.dataset.tab);
-  else if(t.dataset.tog){const k=t.dataset.tog;if(k==='gore')SET.gore=SET.gore==='on'?'reduced':'on';else if(k==='nums')SET.nums=!SET.nums;else SET.scare=SET.scare==='full'?'mild':'full';saveSet();const b=metaBack;setScreen(b)}});
+  else if(t.dataset.tog){const k=t.dataset.tog;if(k==='gore')SET.gore=SET.gore==='on'?'reduced':'on';else if(k==='nums')SET.nums=!SET.nums;else if(k==='q'){const o=['auto','low','med','high'];SET.q=o[(o.indexOf(SET.q)+1)%4];applyQ()}else if(k==='fps'){SET.fps=!SET.fps;$('fpsC').style.display=SET.fps?'block':'none'}else if(k==='scare')SET.scare=SET.scare==='full'?'mild':'full';saveSet();const b=metaBack;setScreen(b)}});
 function goFull(){try{document.documentElement.requestFullscreen().then(()=>{if(isTouch&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>toast('FULLSCREEN NOT ALLOWED HERE'))}catch(_){toast('FULLSCREEN NOT ALLOWED HERE')}}
 $('shopBtn').onclick=()=>shopScreen();$('collBtn').onclick=()=>collScreen('w');$('setBtn').onclick=()=>setScreen();
 function openLoadout(){if(SAVE){checkUnlocks();checkAch()}const ci=selChar==='santa'?1:selChar==='jingle'?2:0;$('loadSub').textContent=CHARS[selChar].n+' · pick a starting weapon. Unlock more by playing.';
@@ -194,7 +194,7 @@ function toMenu(){viewChar=selChar;if(G&&!G.demo&&!G.committed&&G.mode!=='intro'
 // ================= loop =================
 const pvK=$('pvK').getContext('2d'),sil=$('sil').getContext('2d');
 let last=performance.now(),pvT=0,fCount=0,fpsT=0,fps=60;
-function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;fCount++;fpsT+=dt;if(fpsT>=1){fps=fCount/fpsT;fCount=0;fpsT=0}
+function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;fCount++;fpsT+=dt;if(fpsT>=1){fps=fCount/fpsT;fCount=0;fpsT=0;autoQ()}
   try{pollPad();
     if(G){if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)G.timeScale=1}const sdt=dt*(G.timeScale||1);
       if(!G.demo&&G.mode==='play'){if(G.hs>0)G.hs-=dt;else update(sdt)}else if(!G.demo&&G.mode==='intro')introUpdate(dt);else if(!G.demo&&G.mode==='dying')deathUpdate(dt);render();if(!G.demo&&G.mode!=='over')hud()}
@@ -205,3 +205,12 @@ function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;fCo
   requestAnimationFrame(loop)}
 if(isDev()){window.__G=()=>G;window.__fps=()=>fps}
 resize();loadSlot(+(lsGet('kr_slot')||1)||1);toMenu();requestAnimationFrame(loop);
+
+// ---- graphics quality: Auto watches the frame rate during play and steps down (or back up) a level
+let aqLow=0,aqHigh=0;
+function autoQ(){if(SET.fps){const el=$('fpsC');el.textContent=Math.round(fps)+' FPS'+(SET.q==='auto'?' · '+['LOW','MED','HIGH'][QL]:'');el.style.color=fps>=55?'#7affa0':fps>=40?'#ffd23f':'#ff5a5a'}
+  if(SET.q!=='auto'||!G||G.demo||G.mode!=='play')return;if(document.hidden)return;
+  if(fps<48){aqHigh=0;if(++aqLow>=2&&QL>0){QL--;Q=QT[QL];aqLow=0;toast('GRAPHICS: '+['LOW','MEDIUM','HIGH'][QL])}}
+  else if(fps>58.5){aqLow=0;if(++aqHigh>=20&&QL<2){QL++;Q=QT[QL];aqHigh=0}}else{aqLow=0;aqHigh=0}}
+if(SET.q==='auto'){QL=(navigator.hardwareConcurrency||4)<=4||isTouch?1:2;if((navigator.deviceMemory||8)<=2)QL=0}applyQ();
+$('fpsC').style.display=SET.fps?'block':'none';

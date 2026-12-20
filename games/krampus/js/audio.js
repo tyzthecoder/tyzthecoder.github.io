@@ -1,6 +1,9 @@
 'use strict';
 // ================= settings =================
-const SET={music:.6,sfx:.8,shake:1,gore:'on',nums:true,scare:'full'};
+const SET={music:.6,sfx:.8,shake:1,gore:'on',nums:true,scare:'full',q:'auto',fps:false};
+// graphics quality: QL 0=low 1=medium 2=high. Q holds the limits for the current level
+let QL=2;const QT=[{trail:0,pc:40,parts:260,glow:45,halves:20,nums:10,flakes:.4,stars:0,rift:7,fire:1,shadow:false},{trail:1,pc:90,parts:520,glow:100,halves:50,nums:18,flakes:.7,stars:60,rift:4,fire:2,shadow:true},{trail:4,pc:140,parts:800,glow:160,halves:90,nums:26,flakes:1,stars:120,rift:3,fire:3,shadow:true}];let Q=QT[2];
+function applyQ(){QL=SET.q==='low'?0:SET.q==='med'?1:SET.q==='high'?2:QL;Q=QT[QL]}
 try{const o=JSON.parse(localStorage.getItem('kr_set')||'null');if(o&&typeof o==='object')for(const k in SET)if(typeof o[k]===typeof SET[k])SET[k]=o[k];else if(localStorage.getItem('kr_scare'))SET.scare=localStorage.getItem('kr_scare')}catch(_){}
 if(matchMedia('(prefers-reduced-motion:reduce)').matches&&!localStorage.getItem('kr_set'))SET.scare='mild';
 function saveSet(){try{localStorage.setItem('kr_set',JSON.stringify(SET))}catch(_){}applyVol()}

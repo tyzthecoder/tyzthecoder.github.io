@@ -4,8 +4,8 @@ let cx=0,cy=0,rLast=performance.now();
 function drawSpr(fr,x,y,face,flash,sx,sy,vis){sx=sx||1;sy=sy||1;const img=flash?fr.w:fr.s,w=img.width,h=img.height,dw=Math.round(w*sx),dh=Math.round(h*sy),X=Math.round(x-cx-dw/2),Y=Math.round(y-cy-dh);
   let srcH=h,dy=Y,dH=dh;if(vis!==undefined&&vis<1){srcH=Math.max(1,Math.round(h*vis));dH=Math.round(srcH*sy);dy=Y+dh-dH}
   if(face<0){ctx.save();ctx.translate(X+dw,dy);ctx.scale(-1,1);ctx.drawImage(img,0,0,w,srcH,0,0,dw,dH);ctx.restore()}else ctx.drawImage(img,0,0,w,srcH,X,dy,dw,dH)}
-function shadow(x,y,w){const X=Math.round(x-cx),Y=Math.round(y-cy),hw=Math.round(w/2);ctx.fillStyle='rgba(40,50,110,.28)';ctx.fillRect(X-hw,Y-1,hw*2,2);ctx.fillRect(X-hw+2,Y-2,hw*2-4,1);ctx.fillRect(X-hw+2,Y+1,hw*2-4,1)}
-function pcircle(x,y,r,col,ry){ry=ry||1;const n=Math.min(140,Math.max(12,r*2|0));ctx.fillStyle=col;for(let i=0;i<n;i++){const a=i/n*6.283;ctx.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*ry),1,1)}}
+function shadow(x,y,w){if(!Q.shadow)return;const X=Math.round(x-cx),Y=Math.round(y-cy),hw=Math.round(w/2);ctx.fillStyle='rgba(40,50,110,.28)';ctx.fillRect(X-hw,Y-1,hw*2,2);ctx.fillRect(X-hw+2,Y-2,hw*2-4,1);ctx.fillRect(X-hw+2,Y+1,hw*2-4,1)}
+function pcircle(x,y,r,col,ry){ry=ry||1;const n=Math.min(Q.pc,Math.max(12,r*2|0));ctx.fillStyle=col;for(let i=0;i<n;i++){const a=i/n*6.283;ctx.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*ry),1,1)}}
 const chunks=new Map(),CH=240;
 function getChunk(a,b){const k=a*100003+b;let d=chunks.get(k);if(d)return d;const r=rngFrom(hash(a,b));d=[];const X=a*CH,Y=b*CH;
   if(!(a===0&&b===0)&&r()<.45)d.push({t:'house',v:r()*HOUSES.length|0,x:X+50+r()*(CH-100),y:Y+60+r()*(CH-70)});
@@ -18,7 +18,7 @@ function getChunk(a,b){const k=a*100003+b;let d=chunks.get(k);if(d)return d;cons
   for(let i=0;i<(r()*3|0);i++)d.push({t:'pile',x:X+r()*CH,y:Y+r()*CH});
   if(chunks.size>500)chunks.clear();chunks.set(k,d);return d}
 const GX=new Float32Array(160),GY=new Float32Array(160),GA=new Float32Array(160),GI=new Array(160);let GN2=0;const LX=new Float32Array(260),LY=new Float32Array(260),LI=new Int32Array(260);let LN=0,sparks=[];
-function glowPush(x,y,img,a){if(GN2<160){GX[GN2]=x;GY[GN2]=y;GI[GN2]=img;GA[GN2]=a;GN2++}}
+function glowPush(x,y,img,a){if(GN2<Q.glow){GX[GN2]=x;GY[GN2]=y;GI[GN2]=img;GA[GN2]=a;GN2++}}
 function lightPush(x,y,i){if(LN<260){LX[LN]=x;LY[LN]=y;LI[LN]=i;LN++}}
 const drawList=[],decList=[],PLR={pl:true,y:0},SLG={sl:true,y:0};
 function drawDecor(o,T){const X=Math.round(o.x-cx),Y=Math.round(o.y-cy);
@@ -57,7 +57,7 @@ function render(){
   if(!G.demo){ctx.font='8px Silkscreen,monospace';ctx.textAlign='center';for(const w of G.words){const a=Math.min(1,w.t,6-w.t)*.55;ctx.globalAlpha=Math.max(0,a);ctx.fillStyle='#5a0a14';ctx.fillText(w.txt,Math.round(w.x-cx),Math.round(w.y-cy));}ctx.globalAlpha=1}
   const c0=Math.floor((cx-50)/CH),c1=Math.floor((cx+W+50)/CH),r0=Math.floor((cy-20)/CH),r1=Math.floor((cy+H+70)/CH);const dec=decList;dec.length=0;
   for(let a=c0;a<=c1;a++)for(let b=r0;b<=r1;b++)for(const o of getChunk(a,b))dec.push(o);
-  let fi2=0;for(const f of G.fx)if(f.k==='fire'){fi2++;for(let i=0;i<3;i++){const a=Math.random()*6.28,r=Math.random()*f.r;ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd23f';ctx.fillRect(Math.round(f.x+Math.cos(a)*r-cx),Math.round(f.y+Math.sin(a)*r*.7-cy),1,Math.random()<.5?3:1)}if(fi2%3===0)glowPush(f.x-cx,f.y-cy,GLOW_FIRE,.6)}
+  let fi2=0;for(const f of G.fx)if(f.k==='fire'){fi2++;for(let i=0;i<Q.fire;i++){const a=Math.random()*6.28,r=Math.random()*f.r;ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd23f';ctx.fillRect(Math.round(f.x+Math.cos(a)*r-cx),Math.round(f.y+Math.sin(a)*r*.7-cy),1,Math.random()<.5?3:1)}if(fi2%3===0)glowPush(f.x-cx,f.y-cy,GLOW_FIRE,.6)}
   for(const g of G.gems){const img=GEMS[g.v>=10?2:g.v>=3?1:0],X=Math.round(g.x-cx-3),Y=Math.round(g.y-cy-5-(g.z||0)+(Math.sin(g.ph*4)>0?-1:0));ctx.drawImage(img,X,Y);if(Math.floor(g.ph*3+g.x)%5===0){ctx.fillStyle='#fff';ctx.fillRect(X+3,Y-2,1,1);ctx.fillRect(X+2,Y-1,3,1)}}
   for(const z of G.zones)drawZone(z,T);
   for(const it of G.items){const img=it.k==='pie'?(G.char==='santa'?PIE:SCHNAPPS):it.k==='magnet'?MAGNET:it.k==='gold'?COIN:it.k==='bomb'?BOMBP:it.k==='freeze'?GLOBE:CHEST,bob=Math.sin(T*4+it.x)>0?-1:0;shadow(it.x,it.y,8);ctx.drawImage(img,Math.round(it.x-cx-img.width/2),Math.round(it.y-cy-img.height+bob-2));glowPush(it.x-cx,it.y-cy-4,it.k==='chest'||it.k==='gold'?GLOW_GOLD:GLOW_SM,it.k==='gold'?.4:.8)}
@@ -131,7 +131,7 @@ function render(){
   if(!G.demo&&G.stare>0){ctx.fillStyle='#ff1a2a';for(const e of G.enemies){if(e.dead||e.boss)continue;const X=Math.round(e.x-cx),Y=Math.round(e.y-e.h*.68-cy);if(X<0||Y<0||X>W||Y>H)continue;ctx.fillRect(X+(e.face>0?1:-2),Y,1,1);ctx.fillRect(X+(e.face>0?3:0),Y,1,1)}}
   if(!G.demo&&G.face>0&&scare==='full'){const fr=SPR.krampusBoss.idle[0].s,sc2=H*1.3/fr.height;ctx.globalAlpha=.42;ctx.drawImage(fr,Math.round(W/2-fr.width*sc2/2),Math.round(H*.05),Math.round(fr.width*sc2),Math.round(fr.height*sc2));ctx.globalAlpha=1}if(!G.demo&&G.p.hp/G.p.maxHp<.3){ctx.globalAlpha=.35+Math.sin(T*6)*.2;ctx.drawImage(VIGR,0,0);ctx.globalAlpha=1}
   // snow (3 depths)
-  const fN=Math.floor(flakes.length*(G.demo?.5:G.blizzT>0?1:.35+.45*(G.D||0))),wind=G.blizzT>0?-2.2:-.1,fsp=G.blizzT>0?1.8:1;
+  const fN=Math.floor(flakes.length*Q.flakes*(G.demo?.5:G.blizzT>0?1:.35+.45*(G.D||0))),wind=G.blizzT>0?-2.2:-.1,fsp=G.blizzT>0?1.8:1;
   for(let fi=0;fi<fN;fi++){const f=flakes[fi];f.y+=f.sp*rdt*(f.s>1?1.4:1)*fsp;f.dr+=rdt;f.x+=(Math.sin(f.dr+f.y*.01)*.25+wind)*f.s;if(f.y>H)f.y-=H+2;if(f.x<0)f.x+=W;if(f.x>W)f.x-=W;ctx.globalAlpha=f.s>1?.95:.55;ctx.fillStyle='#fff';ctx.fillRect(Math.round(f.x),Math.round(f.y),f.s,f.s)}ctx.globalAlpha=1;
   if(!G.demo&&G.dead){const k=Math.min(1,G.dieT/1.2);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=k*.7;ctx.fillStyle='#a01020';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=k*.5;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
     const bh=Math.round(Math.min(1,G.dieT/.5)*H*.11);ctx.fillStyle='#000';ctx.fillRect(0,0,W,bh);ctx.fillRect(0,H-bh,W,bh);drawPlayer(T,true)}

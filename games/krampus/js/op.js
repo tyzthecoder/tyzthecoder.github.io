@@ -53,7 +53,7 @@ function onKill(e){if(G.char==='krampus'&&!G.dead){const p=G.p;G.healAcc=(G.heal
 // ---- rendering
 function drawOpFx(f,T){if(f.dr){f.dr(f,T);return}const p=G.p,santa=G.char==='santa';
   if(f.k==='sweep'){if(f.delay>0||f.ang===undefined)return;const ox=p.x-cx,oy=p.y-14-cy;
-    for(let g=3;g>=0;g--){const a=f.ang-f.dirS*g*.16;ctx.globalAlpha=g?.22*(4-g)/3:1;for(let d=6;d<f.len;d+=4){const x=Math.round(ox+Math.cos(a)*d),y=Math.round(oy+Math.sin(a)*d*.8),odd=(d/4|0)%2;
+    for(let g=Math.min(3,Q.trail);g>=0;g--){const a=f.ang-f.dirS*g*.16;ctx.globalAlpha=g?.22*(4-g)/3:1;for(let d=6;d<f.len;d+=4){const x=Math.round(ox+Math.cos(a)*d),y=Math.round(oy+Math.sin(a)*d*.8),odd=(d/4|0)%2;
       if(g){ctx.fillStyle=santa?'#ff8a9a':'#ff7a1a';ctx.fillRect(x-1,y-1,3,3)}else{ctx.fillStyle='#3a0a04';ctx.fillRect(x-2,y-2,5,5);ctx.fillStyle=odd?'#ffd23f':santa?'#fff':'#ff5a1a';ctx.fillRect(x-1,y-1,3,3)}}}
     ctx.globalAlpha=1;const tx=ox+Math.cos(f.ang)*f.len,ty=oy+Math.sin(f.ang)*f.len*.8;ctx.drawImage(BALL,Math.round(tx)-4,Math.round(ty)-4);ctx.drawImage(BALL,Math.round(tx)-4,Math.round(ty)-4);
     for(let d=20;d<f.len;d+=30)glowPush(ox+Math.cos(f.ang)*d,oy+Math.sin(f.ang)*d*.8,GLOW_FIRE,.45)}
@@ -77,7 +77,7 @@ function drawOutline(T){if(G.demo||G.dead)return;const p=G.p,tier=powTier();
 }
 function drawRage(T){if(G.demo||G.dead)return;const p=G.p,X=p.x-cx,Y=p.y-cy;
   if(G.rageT>0){const R=165*U*G.st.area,oy=Y-14,santa=G.char==='santa';
-    for(let c=0;c<3;c++){const ang=G.rageAng+c*Math.PI*2/3;for(let g=2;g>=0;g--){const a=ang-g*.18;ctx.globalAlpha=g?.25:1;for(let d=8;d<R;d+=4){const x=Math.round(X+Math.cos(a)*d),y=Math.round(oy+Math.sin(a)*d*.8),odd=(d/4|0)%2;
+    for(let c=0;c<3;c++){const ang=G.rageAng+c*Math.PI*2/3;for(let g=Math.min(2,Q.trail);g>=0;g--){const a=ang-g*.18;ctx.globalAlpha=g?.25:1;for(let d=8;d<R;d+=4){const x=Math.round(X+Math.cos(a)*d),y=Math.round(oy+Math.sin(a)*d*.8),odd=(d/4|0)%2;
       const dc=(DOM[G.char]||DOM.krampus);if(g){ctx.fillStyle=dc.glow;ctx.fillRect(x-1,y-1,3,3)}else{ctx.fillStyle='#1a0204';ctx.fillRect(x-2,y-2,5,5);ctx.fillStyle=odd?dc.core:dc.glow;ctx.fillRect(x-1,y-1,3,3)}}}
       ctx.globalAlpha=1;const ex=X+Math.cos(ang)*R,ey=oy+Math.sin(ang)*R*.8;ctx.drawImage(BALL,Math.round(ex)-4,Math.round(ey)-4);glowPush(ex,ey,GLOW_FIRE,.9)}}}
 function drawPowerOver(T){if(G.demo||G.dead)return;const p=G.p,tier=powTier();
@@ -89,7 +89,7 @@ function domainStart(){const d=DOM[G.char]||DOM.krampus;G.dom={t:0,atk:1.1,n:0,r
   for(let i=0;i<4;i++){const pts=[],y0=G.camY+H*(.15+Math.random()*.7),x0=G.camX-20,steps=14,ang=(Math.random()-.5)*.6;for(let k=0;k<=steps;k++)pts.push([x0+(W+40)*k/steps,y0+Math.tan(ang)*(W*k/steps)+(Math.random()-.5)*36]);G.dom.rifts.push({pts,open:0,delay:.3+i*.25})}
   const el=$('streak');el.textContent=d.title;el.style.color=d.glow;el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
 function domainUpdate(dt){const D=G.dom;if(!D)return;D.t+=dt;const p=G.p,mt=G.st.might;
-  for(const r of D.rifts){if(r.delay>0){r.delay-=dt;if(r.delay<=0){sfx('big');addShake(6)}continue}r.open=Math.min(1,r.open+dt*3);if(Math.random()<.15)for(let k=1;k<r.pts.length;k++){const a=r.pts[k-1],b=r.pts[k];lineHit(a[0],a[1],b[0],b[1],10*U,40*mt,null,'rift'+k,.3,80)}}
+  for(const r of D.rifts){if(r.delay>0){r.delay-=dt;if(r.delay<=0){sfx('big');addShake(6)}continue}r.open=Math.min(1,r.open+dt*3);r.tk=(r.tk||0)-dt;if(r.tk<=0){r.tk=.2;for(let k=1;k<r.pts.length;k++){const a=r.pts[k-1],b=r.pts[k];lineHit(a[0],a[1],b[0],b[1],10*U,40*mt,null,'rift'+k,.3,80)}}}
   D.atk-=dt;if(D.atk<=0&&G.rageT>.4){D.atk=1.35;D.n++;D.lunge=.35;domainAttack(D.n)}
   if(D.lunge>0)D.lunge-=dt}
 function onScreen(){return G.enemies.filter(e=>!e.dead&&!e.prop&&e.x>G.camX&&e.x<G.camX+W&&e.y>G.camY&&e.y<G.camY+H)}
@@ -103,7 +103,7 @@ function domainAttack(n){const p=G.p,mt=G.st.might,c=G.char;addShake(10);G.flash
 // Krampus: a chain that spans the whole screen
 function updGSweep(f,dt){f.t+=dt;const p=G.p,R=Math.hypot(W,H),k=Math.min(1,f.t/f.dur);f.ang=f.a0+f.dir*k*Math.PI*1.4;lineHit(p.x,p.y-14,p.x+Math.cos(f.ang)*R,p.y-14+Math.sin(f.ang)*R,14*U,f.dmg,null,'gsw',.5,320);if(f.t>f.dur+.25)f.life=0}
 function drawGSweep(f,T){if(f.ang===undefined)return;const p=G.p,R=Math.hypot(W,H),X=p.x-cx,Y=p.y-14-cy,fade=f.t>f.dur?1-(f.t-f.dur)/.25:1;
-  for(let g=4;g>=0;g--){const a=f.ang-f.dir*g*.07;ctx.globalAlpha=fade*(g?.18*(5-g)/4:1);for(let d=10;d<R;d+=8){const x=X+Math.cos(a)*d,y=Y+Math.sin(a)*d,odd=(d/8|0)%2;
+  for(let g=Q.trail;g>=0;g--){const a=f.ang-f.dir*g*.07;ctx.globalAlpha=fade*(g?.18*(5-g)/4:1);for(let d=10;d<R;d+=8){const x=X+Math.cos(a)*d,y=Y+Math.sin(a)*d,odd=(d/8|0)%2;
     if(g){ctx.fillStyle='#ff4a1a';ctx.fillRect(x-3,y-3,7,7)}else{ctx.fillStyle='#1a0204';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=odd?'#ffd23f':'#ff3a1a';ctx.fillRect(x-3,y-3,6,6);ctx.fillStyle='#fff3a0';ctx.fillRect(x-1,y-1,2,2)}}}
   ctx.globalAlpha=1;for(let d=40;d<R;d+=70)glowPush(X+Math.cos(f.ang)*d,Y+Math.sin(f.ang)*d,GLOW_FIRE,.8*fade)}
 // Santa: pillars of holy light + a giant sleigh
@@ -126,9 +126,9 @@ function drawGrid(f,T){if(f.t<0)return;const warm=f.t<.35,a=warm?.5:Math.max(0,1
 // ---- domain drawing: cosmic sky + rifts + giant avatar (behind everything)
 function drawDomainBG(T){const D=G.dom;if(!D||!(G.rageT>0)&&!(D.out>0))return;const d=D.d,k=G.rageT>0?Math.min(1,D.t/.6):Math.max(0,D.out/.6),p=G.p;
   ctx.globalAlpha=.55*k;ctx.fillStyle=d.bg;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-  for(const s of DSTARS){const x=((s[0]*W-G.camX*s[2]*.15)%W+W)%W,y=((s[1]*H-G.camY*s[2]*.15+T*8*s[2])%H+H)%H,tw=Math.sin(T*3+s[3])>.3;ctx.globalAlpha=k*s[2];ctx.fillStyle=d.star[(s[3]*10|0)%3];ctx.fillRect(Math.round(x),Math.round(y),tw&&s[2]>.7?2:1,tw&&s[2]>.7?2:1)}ctx.globalAlpha=1;
+  for(let si=0;si<Q.stars;si++){const s=DSTARS[si];const x=((s[0]*W-G.camX*s[2]*.15)%W+W)%W,y=((s[1]*H-G.camY*s[2]*.15+T*8*s[2])%H+H)%H,tw=Math.sin(T*3+s[3])>.3;ctx.globalAlpha=k*s[2];ctx.fillStyle=d.star[(s[3]*10|0)%3];ctx.fillRect(Math.round(x),Math.round(y),tw&&s[2]>.7?2:1,tw&&s[2]>.7?2:1)}ctx.globalAlpha=1;
   // rifts
-  for(const r of D.rifts){if(r.delay>0)continue;const o=r.open*k;for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.hypot(b[0]-a[0],b[1]-a[1])/3|0;for(let j=0;j<n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t-cx,y=a[1]+(b[1]-a[1])*t-cy,wd=Math.max(1,(5+Math.sin(i*2.1+j*.4+T*6)*3)*o);
+  for(const r of D.rifts){if(r.delay>0)continue;const o=r.open*k;for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],n=Math.hypot(b[0]-a[0],b[1]-a[1])/Q.rift|0;for(let j=0;j<n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t-cx,y=a[1]+(b[1]-a[1])*t-cy,wd=Math.max(1,(5+Math.sin(i*2.1+j*.4+T*6)*3)*o);
       ctx.globalAlpha=.5*o;ctx.fillStyle=d.glow;ctx.fillRect(Math.round(x-1),Math.round(y-wd),3,wd*2);ctx.globalAlpha=o;ctx.fillStyle=d.core;ctx.fillRect(Math.round(x),Math.round(y-wd*.35),1,Math.max(1,wd*.7))}if(i%3===0)glowPush(a[0]-cx,a[1]-cy,d===DOM.santa?GLOW_GOLD:GLOW_RED,.5*o)}}
   ctx.globalAlpha=1;
   // giant avatar

@@ -327,3 +327,8 @@ button{font:inherit;color:#fff;cursor:pointer}
 #heroDesc{display:block!important;text-align:center}
 #heroDesc .pas{font-size:inherit!important;display:inline;color:#ffd23f;letter-spacing:0;text-shadow:none}
 @media (orientation:landscape) and (max-height:520px){#heroDesc .cd{display:none}}
+#fpsC{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(6px + env(safe-area-inset-bottom));z-index:30;font-size:10px;color:#7affa0;text-shadow:1px 1px 0 #000;pointer-events:none;display:none;background:rgba(0,0,0,.45);padding:2px 5px}
+/* every panel scrolls if it is taller than the screen */
+.ov .panel{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+.sets label{display:grid!important;grid-template-columns:minmax(150px,auto) 1fr;align-items:center}
+.sets label input{width:100%}

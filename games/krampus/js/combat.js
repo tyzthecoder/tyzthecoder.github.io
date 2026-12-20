@@ -1,7 +1,7 @@
 'use strict';
 // ================= pools (particles, decals) =================
 const PMAX=800,PP=[];let PN=0;for(let i=0;i<PMAX;i++)PP.push({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,c:'',s:1,life:0});
-function part(k,x,y,z,vx,vy,vz,c,s){if(PN>=PMAX)return;if(PN>PMAX*.5&&k!=='f'&&Math.random()<PN/PMAX)return;if(SET.gore==='reduced'&&(k==='b'||k==='g'||k==='s')&&Math.random()<.65)return;const q=PP[PN++];q.k=k;q.x=x;q.y=y;q.z=z;q.vx=vx;q.vy=vy;q.vz=vz;q.c=c;q.s=s;q.life=3}
+function part(k,x,y,z,vx,vy,vz,c,s){if(PN>=Q.parts)return;if(PN>Q.parts*.5&&k!=='f'&&Math.random()<PN/PMAX)return;if(SET.gore==='reduced'&&(k==='b'||k==='g'||k==='s')&&Math.random()<.65)return;const q=PP[PN++];q.k=k;q.x=x;q.y=y;q.z=z;q.vx=vx;q.vy=vy;q.vz=vz;q.c=c;q.s=s;q.life=3}
 // blood stains are painted straight onto cached 256px ground tiles, so thousands of them cost nothing per frame
 const STAIN=new Map(),SCH=256;
 function stainCv(cx,cy){const k=cx*100003+cy;let c=STAIN.get(k);if(!c){c=cnv(SCH,SCH);c.cx=cx;c.cy=cy;c.g=c.getContext('2d');STAIN.set(k,c);if(STAIN.size>40)STAIN.delete(STAIN.keys().next().value)}return c}
@@ -16,7 +16,7 @@ function partsUpdate(dt,simple){const p=G.p;
 
 // ================= spatial grid =================
 const CS=24,grid=new Map(),gPool=[];let gUsed=0;
-function gridBuild(){grid.clear();gUsed=0;for(const e of G.enemies){if(e.dead)continue;const key=((e.x/CS)|0)*65536+((e.y/CS)|0);let a=grid.get(key);if(!a){a=gPool[gUsed]||(gPool[gUsed]=[]);gUsed++;a.length=0;grid.set(key,a)}a.push(e)}}
+function gridBuild(){grid.clear();gUsed=0;for(const e of G.enemies){if(e.dead)continue;const key=Math.floor(e.x/CS)*65536+Math.floor(e.y/CS);let a=grid.get(key);if(!a){a=gPool[gUsed]||(gPool[gUsed]=[]);gUsed++;a.length=0;grid.set(key,a)}a.push(e)}}
 function gridQuery(x,y,r,fn){const x0=Math.floor((x-r)/CS),x1=Math.floor((x+r)/CS),y0=Math.floor((y-r)/CS),y1=Math.floor((y+r)/CS);
   for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const a=grid.get(gx*65536+gy);if(!a)continue;for(let i=0;i<a.length;i++){const e=a[i];if(!e.dead)fn(e)}}}
 function enemiesNear(x,y,r){const o=[];gridQuery(x,y+8,r+16,e=>{const dx=e.x-x,dy=e.y-y;if(dx*dx+dy*dy<r*r)o.push(e)});return o}
@@ -60,7 +60,7 @@ function wNaughty(w,dt){w.t-=dt;if(w.t>0)return;const L=w.lvl,p=G.p,S=G.st;w.t=4
   for(const e of vis){e.mark=G.t+1.8;e.vuln=vuln;G.fx.push({k:'strike',src:'naughty',e,t:1.1+Math.random()*.4,dmg,chain:L>=7,twice:L>=8,evo:w.evo,life:1})}if(vis.length)sfx('mark')}
 
 // ================= combat =================
-function addNum(e,amt,crit){if(!SET.nums)return;for(const n of G.nums)if(n.e===e&&n.life>.35){n.v+=amt;n.life=.6;n.crit=n.crit||crit;n.pop=.12;return}if(G.nums.length<26)G.nums.push({e,x:e.x+(Math.random()-.5)*6,y:e.y-e.h-2,v:amt,life:.6,crit,pop:.12})}
+function addNum(e,amt,crit){if(!SET.nums)return;for(const n of G.nums)if(n.e===e&&n.life>.35){n.v+=amt;n.life=.6;n.crit=n.crit||crit;n.pop=.12;return}if(G.nums.length<Q.nums)G.nums.push({e,x:e.x+(Math.random()-.5)*6,y:e.y-e.h-2,v:amt,life:.6,crit,pop:.12})}
 function dmgEnemy(e,amt,dx,dy,kb,src,aoe){if(e.dead||e.inv)return;if(e.prop){breakProp(e);return}
   const crit=Math.random()<.06+G.st.luck*.12;if(crit)amt*=2;if(e.mark>G.t)amt*=e.vuln||1.25;
   if(e.shield&&!aoe&&(dx*e.face<0)){amt*=.3;if(Math.random()<.4)part('k',e.x+e.face*5,e.y-8,8,(Math.random()-.5)*40,(Math.random()-.5)*20,30,'#dfe6ef',1)}
@@ -78,7 +78,7 @@ function breakProp(e){if(e.dead)return;e.dead=true;sfx('shatter');addShake(2);
 function kill(e,dx,dy){if(e.dead)return;e.dead=true;const n=Math.hypot(dx,dy)||1,ux=dx/n,uy=dy/n,fr=e.fr[Math.floor(e.ph*6)%e.fr.length].s,hh=Math.floor(fr.height/2);
   if(!e.boss){G.kills++;G.combo++;G.comboT=1.8;if(G.combo>G.maxCombo)G.maxCombo=G.combo;if(G.combo%50===0)G.xp+=Math.min(25,Math.floor(G.combo/5));onKill(e)}
   const g=e.gore==='elf'&&G.char==='santa'?'imp':e.gore==='deer'?'elf':e.gore,red=SET.gore==='reduced';
-  if(G.halves.length>(red?30:90))G.halves.splice(0,16);
+  if(G.halves.length>(red?Math.min(30,Q.halves):Q.halves))G.halves.splice(0,16);
   G.halves.push({img:fr,sy:0,sh:hh,x:e.x,y:e.y,z:(fr.height-hh/2),vx:ux*70+(Math.random()-.5)*50,vy:uy*45+(Math.random()-.5)*30,vz:100+Math.random()*70,rot:0,vr:(Math.random()<.5?-1:1)*(7+Math.random()*7),sc:1,life:red?3:7,fly:true,g});
   G.halves.push({img:fr,sy:hh,sh:fr.height-hh,x:e.x,y:e.y,z:(fr.height-hh)/2,vx:ux*18,vy:uy*12,vz:25,rot:0,vr:(Math.random()-.5)*5,sc:1,life:red?3:7,fly:true,g});
   const big=e.big?3:e.mini?2:1,nb=(10+Math.random()*8)*big;
