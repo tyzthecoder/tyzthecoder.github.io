@@ -215,7 +215,7 @@ function updBoss(dt){const b=G.boss;if(!b||b.dead)return;const p=G.p,dx=p.x-b.x,
   b.ph+=dt*(b.moving?1:.3);b.flash-=dt;b.x+=b.kx*dt;b.y+=b.ky*dt;b.kx*=.9;b.ky*=.9;
   if(b.st!=='enter'&&d<b.r+10)hurtPlayer(b.st==='dashing'?26:b.dmg)}
 function updZones(dt){const p=G.p;p.slow=0;
-  for(const z of G.zones){z.t+=dt;
+  for(const z of G.zones){if(z.k==='press'||z.k==='icicle'){stgZone(z,dt);continue}z.t+=dt;
     if(z.k==='circle'&&!z.fired&&z.t>=z.warn){z.fired=true;z.life=0;explode(z.x,z.y,z.r,z.dmg,30,null)}
     else if(z.k==='line'&&z.spear&&!z.fired&&z.t>=z.warn){z.fired=true;z.life=0;const a=Math.atan2(z.y2-z.y1,z.x2-z.x1);G.eproj.push({k:'spear',x:z.x1,y:z.y1,vx:Math.cos(a)*520*U,vy:Math.sin(a)*520*U,a,life:2.2,dmg:14});sfx('spear')}
     else if(z.k==='line'&&!z.spear&&z.t>=z.warn)z.life=0;

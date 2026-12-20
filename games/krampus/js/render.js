@@ -22,7 +22,8 @@ function glowPush(x,y,img,a){if(GN2<Q.glow){GX[GN2]=x;GY[GN2]=y;GI[GN2]=img;GA[G
 function lightPush(x,y,i){if(LN<260){LX[LN]=x;LY[LN]=y;LI[LN]=i;LN++}}
 const drawList=[],decList=[],PLR={pl:true,y:0},SLG={sl:true,y:0};
 function drawDecor(o,T){const X=Math.round(o.x-cx),Y=Math.round(o.y-cy);
-  if(o.t==='img'){const im=o.img;ctx.drawImage(im,X-(im.width>>1),Y-im.height+2);if(o.candle&&Math.sin(T*9+o.x)>-.6){ctx.fillStyle='#ffe14a';ctx.fillRect(X+2,Y-im.height+10,1,2);glowPush(X+2,Y-im.height+10,GLOW_FIRE,.35)}else if(o.glow&&(G.D||0)>.3)glowPush(X,Y-4,GLOW_RED,.15);return}
+  if(o.t==='lava')return;
+  if(o.t==='img'){const im=o.img;if(o.fire){for(let i=0;i<3;i++){ctx.fillStyle=i?'#ffd23f':'#ff5a1a';ctx.fillRect(X-3+Math.round(Math.random()*5),Y-im.height-1-Math.round(Math.random()*5),2,3)}glowPush(X,Y-im.height,GLOW_FIRE,.7)}ctx.drawImage(im,X-(im.width>>1),Y-im.height+2);if(o.candle&&Math.sin(T*9+o.x)>-.6){ctx.fillStyle='#ffe14a';ctx.fillRect(X+2,Y-im.height+10,1,2);glowPush(X+2,Y-im.height+10,GLOW_FIRE,.35)}else if(o.glow&&(G.D||0)>.3)glowPush(X,Y-4,GLOW_RED,.15);return}
   if(o.t==='house'){const h=HOUSES[o.v],ox=X-(h.w>>1),oy=Y-h.h,dk=(hash(o.x|0,o.y|0)%100)/100<(G.D||0)*.9;ctx.drawImage(h.img,ox,oy);
     if(dk){for(const[a,b]of h.glows){ctx.fillStyle='#14121e';ctx.fillRect(ox+a-5,oy+b-5,11,11)}const p=G.p,far=Math.hypot(o.x-p.x,o.y-h.h/2-p.y)>95*U;if(far&&((Math.floor(T/7)+o.v)%3===0)){const[a,b]=h.glows[(Math.floor(T/7)+o.v)%2];ctx.fillStyle='#cfd0dc';ctx.fillRect(ox+a-2,oy+b-3,4,6);ctx.fillRect(ox+a-1,oy+b-4,2,1);ctx.fillStyle='#000';ctx.fillRect(ox+a-1,oy+b-1,1,1);ctx.fillRect(ox+a+1,oy+b-1,1,1);ctx.fillRect(ox+a,oy+b+1,1,1)}}
     else{for(const[a,b]of h.glows)glowPush(ox+a,oy+b,GLOW_MED,.75+Math.sin(T*3+a)*.08);for(let i=0;i<h.lights.length;i++)lightPush(ox+h.lights[i][0],oy+h.lights[i][1],i)}
@@ -54,7 +55,7 @@ function render(){
   const GRD=STG.ground||GROUND;for(let y=-oy;y<H;y+=GN)for(let x=-ox;x<W;x+=GN)ctx.drawImage(GRD,x,y);
   ctx.fillStyle='#b9c4de';for(const f of G.feet){if(f.a<=0)continue;ctx.globalAlpha=Math.min(1,f.a);ctx.fillStyle=f.red?'#8a5a6a':'#b9c4de';ctx.fillRect(Math.round(f.x-cx),Math.round(f.y-cy),2,1);ctx.fillRect(Math.round(f.x-cx),Math.round(f.y-cy)+1,1,1)}ctx.globalAlpha=1;
   {const x0=Math.floor(cx/SCH),x1=Math.floor((cx+W)/SCH),y0=Math.floor(cy/SCH),y1=Math.floor((cy+H)/SCH);for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const s=STAIN.get(a*100003+b);if(s)ctx.drawImage(s,a*SCH-cx,b*SCH-cy)}}
-  GN2=0;LN=0;sparks.length=0;
+  GN2=0;LN=0;sparks.length=0;drawStgUnder(T);
   if(!G.demo){ctx.font='8px Silkscreen,monospace';ctx.textAlign='center';for(const w of G.words){const a=Math.min(1,w.t,6-w.t)*.55;ctx.globalAlpha=Math.max(0,a);ctx.fillStyle='#5a0a14';ctx.fillText(w.txt,Math.round(w.x-cx),Math.round(w.y-cy));}ctx.globalAlpha=1}
   const c0=Math.floor((cx-50)/CH),c1=Math.floor((cx+W+50)/CH),r0=Math.floor((cy-20)/CH),r1=Math.floor((cy+H+70)/CH);const dec=decList;dec.length=0;
   for(let a=c0;a<=c1;a++)for(let b=r0;b<=r1;b++)for(const o of getChunk(a,b))dec.push(o);
@@ -114,6 +115,8 @@ function render(){
   for(const q of G.eproj){const X=Math.round(q.x-cx),Y=Math.round(q.y-cy);ctx.fillStyle='rgba(255,30,50,'+(.45+Math.sin(T*20)*.2)+')';ctx.fillRect(X-5,Y-5,10,1);ctx.fillRect(X-5,Y+5,10,1);ctx.fillRect(X-5,Y-5,1,10);ctx.fillRect(X+5,Y-5,1,11);
     if(q.k==='spear'){const c=Math.cos(q.a),sn=Math.sin(q.a);for(let i=-9;i<=9;i++){ctx.fillStyle=(i+20)%4<2?'#e0304a':'#fff';ctx.fillRect(Math.round(q.x-cx+c*i),Math.round(q.y-cy+sn*i),2,2)}continue}
     if(q.k==='snowball'){ctx.fillStyle='#1c2236';ctx.fillRect(X-3,Y-3,6,6);ctx.fillStyle='#f4f6fb';ctx.fillRect(X-2,Y-2,4,4);continue}
+    if(q.k==='cork'){ctx.fillStyle='#1a0e06';ctx.fillRect(X-2,Y-2,5,4);ctx.fillStyle='#c89a64';ctx.fillRect(X-1,Y-1,3,2);continue}
+    if(q.k==='chainb'){ctx.fillStyle='#1a0606';ctx.fillRect(X-3,Y-2,7,5);ctx.fillStyle=Math.sin(q.life*30)>0?'#ff7a1a':'#8a8a9a';ctx.fillRect(X-2,Y-1,5,3);glowPush(X,Y,GLOW_FIRE,.3);continue}
     if(q.k==='hex'){ctx.fillStyle='#1a3a10';ctx.fillRect(X-3,Y-3,7,7);ctx.fillStyle='#7aff4a';ctx.fillRect(X-2,Y-2,5,5);ctx.fillStyle='#fff';ctx.fillRect(X-1,Y-1,1,1);ctx.fillRect(X+1,Y-1,1,1);glowPush(X,Y,GLOW_GOLD,.25);continue}
     if(q.k==='present'){const img=PRESENTS[q.pi||0];ctx.drawImage(img,X-(img.width>>1),Y-(img.height>>1));continue}
     if(q.k==='dart'){const c=Math.cos(q.a),sn=Math.sin(q.a),X=q.x-cx,Y=q.y-cy;for(let i=-4;i<=4;i++){ctx.fillStyle=santa?(i>2?'#fff':'#4affea'):((i+4)%3?'#e0304a':'#fff');ctx.fillRect(Math.round(X+c*i),Math.round(Y+sn*i),1,1)}ctx.fillStyle='#1a0f14';ctx.fillRect(Math.round(X+c*5),Math.round(Y+sn*5),1,1);continue}const img=q.k==='coal'||santa?COAL:COIN;ctx.save();ctx.translate(Math.round(q.x-cx),Math.round(q.y-cy));ctx.rotate(Math.round(q.life*8)*Math.PI/2);ctx.drawImage(img,-(img.width>>1),-(img.height>>1));ctx.restore();glowPush(q.x-cx,q.y-cy,santa?GLOW_FIRE:GLOW_GOLD,.45)}
@@ -134,7 +137,7 @@ function render(){
   if(!G.demo&&G.face>0&&scare==='full'){const fr=SPR.krampusBoss.idle[0].s,sc2=H*1.3/fr.height;ctx.globalAlpha=.42;ctx.drawImage(fr,Math.round(W/2-fr.width*sc2/2),Math.round(H*.05),Math.round(fr.width*sc2),Math.round(fr.height*sc2));ctx.globalAlpha=1}if(!G.demo&&G.p.hp/G.p.maxHp<.3){ctx.globalAlpha=.35+Math.sin(T*6)*.2;ctx.drawImage(VIGR,0,0);ctx.globalAlpha=1}
   // snow (3 depths)
   const fN=Math.floor(flakes.length*Q.flakes*(G.demo?.5:G.blizzT>0?1:.35+.45*(G.D||0))),wind=G.blizzT>0?-2.2:-.1,fsp=G.blizzT>0?1.8:1;
-  for(let fi=0;fi<fN;fi++){const f=flakes[fi];f.y+=f.sp*rdt*(f.s>1?1.4:1)*fsp;f.dr+=rdt;f.x+=(Math.sin(f.dr+f.y*.01)*.25+wind)*f.s;if(f.y>H)f.y-=H+2;if(f.x<0)f.x+=W;if(f.x>W)f.x-=W;ctx.globalAlpha=f.s>1?.95:.55;ctx.fillStyle='#fff';ctx.fillRect(Math.round(f.x),Math.round(f.y),f.s,f.s)}ctx.globalAlpha=1;
+  for(let fi=0;fi<fN;fi++){const f=flakes[fi];f.y+=f.sp*rdt*(f.s>1?1.4:1)*fsp;f.dr+=rdt;f.x+=(Math.sin(f.dr+f.y*.01)*.25+wind)*f.s;if(f.y>H)f.y-=H+2;if(f.x<0)f.x+=W;if(f.x>W)f.x-=W;ctx.globalAlpha=f.s>1?.95:.55;ctx.fillStyle=STG.snow||'#fff';ctx.fillRect(Math.round(f.x),Math.round(f.y),f.s,f.s)}ctx.globalAlpha=1;
   if(!G.demo&&G.dead){const k=Math.min(1,G.dieT/1.2);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=k*.7;ctx.fillStyle='#a01020';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=k*.5;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
     const bh=Math.round(Math.min(1,G.dieT/.5)*H*.11);ctx.fillStyle='#000';ctx.fillRect(0,0,W,bh);ctx.fillRect(0,H-bh,W,bh);drawPlayer(T,true)}
   if(!G.demo&&G.mode==='intro'){const t=G.introT,r=t<.3?0:Math.pow(Math.min(1,(t-.3)/1.6),2)*Math.hypot(W,H),X=Math.round(p.x-cx),Y=Math.round(p.y-16-cy);
@@ -155,7 +158,7 @@ function render(){
   if(joy.on){const s=DPR/SC,X=joy.sx*s,Y=joy.sy*s,KX=joy.x*s,KY=joy.y*s,R=55*s;ctx.globalAlpha=.5;pcircle(X,Y,R,'#fff');pcircle(X,Y,R-1,'#1a0f14');ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(Math.round(KX-6),Math.round(KY-6),12,12);ctx.fillStyle='#fff';ctx.fillRect(Math.round(KX-4),Math.round(KY-4),8,8);ctx.globalAlpha=1}
 }
 function tintOf(fr,col){const k='t'+col;if(fr[k])return fr[k];const c=cnv(fr.s.width,fr.s.height),x=c.getContext('2d');x.drawImage(fr.s,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);fr[k]=c;return c}
-function drawZone(z,T){const k=Math.min(1,z.t/Math.max(.01,z.warn)),pulse=.35+Math.sin(T*24)*.2;
+function drawZone(z,T){if(z.k==='press'||z.k==='icicle'){drawStgZone(z,T);return}const k=Math.min(1,z.t/Math.max(.01,z.warn)),pulse=.35+Math.sin(T*24)*.2;
   if(z.k==='circle'){const X=z.x-cx,Y=z.y-cy;ctx.globalAlpha=.18+k*.25;ctx.fillStyle='#ff2030';ctx.beginPath();ctx.ellipse(Math.round(X),Math.round(Y),z.r,z.r*.7,0,0,6.29);ctx.fill();ctx.globalAlpha=1;pcircle(X,Y,z.r,'#ff4050',.7);pcircle(X,Y,z.r*k,'#ffd23f',.7);
     const img=G.boss&&G.boss.isK?COAL:PRESENTS[z.pi||0];ctx.drawImage(img,Math.round(X-img.width/2),Math.round(Y-img.height-(1-k)*160))}
   else if(z.k==='line'){const dx=z.x2-z.x1,dy=z.y2-z.y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;ctx.fillStyle='rgba(255,30,50,'+(z.spear?pulse:.3+k*.4)+')';for(let i=0;i<L;i+=4){const px=Math.round(z.x1-cx+ux*i),py=Math.round(z.y1-cy+uy*i);if(px<-4||py<-4||px>W+4||py>H+4)continue;ctx.fillRect(px-1,py-1,z.spear?2:3,z.spear?2:3)}}
