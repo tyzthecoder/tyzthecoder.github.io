@@ -39,7 +39,7 @@ const TOOTH = 26, SPIKE_H = 24;
 const PIT_DEPTH = 42;
 const V0 = 330, VMAX = 720, VK = 0.0032;
 const SEED = 0x60B11;
-const LEVEL_VERSION = 7;
+const LEVEL_VERSION = 8;
 const BIOME_LEN = 9000, BIOME_FADE = 700;
 const THEMES = [
   { name: 'GOBLIN MEADOW',  sky: ['#6fd3ff', '#bfeaff', '#ffe2a8'], sun: '#fff4b0', glow: '255,240,170', far: '#b3a6f2', hill: '#8fd99a', trunk: '#7a5a3a', tree: '#5fbf6e', cloud: 'rgba(255,255,255,0.85)',
@@ -167,7 +167,8 @@ class Level {
 }
 function orbY(o, camX) { return o.yc + o.amp * Math.sin(o.ph + camX * 6.2831853 / o.per); }
 // laser gates: one half of the gap is lit, and it swaps between top and bottom (0 = switching, harmless)
-function laserState(l, camX) { const v = Math.sin(l.ph + camX * 6.2831853 / l.per); return v > 0.22 ? -1 : v < -0.22 ? 1 : 0; }
+function laserPh(l, camX) { const f = (camX + l.off) / l.per; return f - Math.floor(f); }
+function laserState(l, camX) { const f = laserPh(l, camX); return f < 0.4 ? -1 : f < 0.5 ? 0 : f < 0.9 ? 1 : 0; }
 
 // ============================================================
 //  PLAYER PHYSICS (shared by the game and the passability solver)
@@ -195,9 +196,10 @@ function stepPlayer(p, lv, camX, spd, dt, invuln) {
   const hw = BASE_HW * p.s, hh = BASE_HH * p.s;
   const wasGrounded = p.grounded;
   p.x = camX + p.ox;
-  const z = lv.zoneAt(p.x);
+  let z = lv.zoneAt(p.x);
+  if (!z && p.inZone && p.zone && p.x < p.zone.x1) z = p.zone;   // no popping out of the back of a zone
   if (z) {
-    if (!p.inZone) { p.inZone = true; p.sdir = 1; p.vx = 0; ev.enter = true; }
+    if (!p.inZone) { p.inZone = true; p.zone = z; p.sdir = 1; p.vx = 0; ev.enter = true; }
     p.vx = clamp(p.vx + p.sdir * SIDE_ACC * dt, -SIDE_MAXV, SIDE_MAXV);
     p.ox += p.vx * dt;
     p.grounded = false;
@@ -206,7 +208,7 @@ function stepPlayer(p, lv, camX, spd, dt, invuln) {
     p.vy += ((MID - p.y) * 30 - p.vy * 11) * dt;   // critically damped: glides to the middle, no wobble
     p.y += p.vy * dt;
   } else {
-    if (p.inZone) { p.inZone = false; ev.exit = true; p.vy = p.gdir * 120; p.grounded = false; }
+    if (p.inZone) { p.inZone = false; p.zone = null; ev.exit = true; p.vy = p.gdir * 120; p.grounded = false; }
     const d = PX - p.ox;
     if (d > 0.5 || d < -0.5) { p.vx = clamp(d * 5, -700, 700); p.ox += p.vx * dt; } else { p.ox = PX; p.vx = 0; }
     p.vy += p.gdir * G * dt;
@@ -517,15 +519,16 @@ function patLasers(b, first) {
   const D = b.D, lead = 340;
   const n = b.ri(2, 3 + Math.round(D * 2));
   let x = b.x0 + lead;
+  const per = b.rr(1150, 1450) - D * 200, off0 = b.rr(0, per), alt = b.chance(0.5);   // same beat for the whole set
   b.bothFlat(lead);
   for (let i = 0; i < n; i++) {
     const gapL = b.rr(420, 620) - D * 120;
-    b.lasers.push({ x, per: b.rr(1050, 1500) - D * 250, ph: b.rr(0, 6.283) });
+    b.lasers.push({ x, per, off: off0 + (alt && i % 2 ? per / 2 : 0) });
     if (b.chance(0.6)) b.coinLine(x + 90, b.chance(0.5) ? FLOOR - 18 : CEIL + 18, 4);
     b.bothFlat(gapL); x += gapL;
   }
   b.bothFlat(260);
-  if (first) b.signs.push({ x: b.x0 + 170, y: MID, text: 'LASERS: STAY ON THE SIDE THAT IS OFF' });
+  if (first) b.signs.push({ x: b.x0 + 170, y: MID, text: 'LASERS: GREEN = SAFE, YELLOW = TURNING ON' });
 }
 function patWave(b) {
   const D = b.D;
@@ -726,10 +729,11 @@ function checkMissions() {
     if (missionProg(m) >= m[1]) {
       g.bank += m[2]; g.misDone.push(missionText(m)); g.mis[i] = g.misNext++; saveMeta();
       sfx.unlock();
-      addText(`MISSION DONE! +${m[2]} coins`, view.w / 2, CEIL + 150, '#7dff6b', 26, 2.2);
-      g.texts[g.texts.length - 1].screen = true;
-      addText(missionText(m), view.w / 2, CEIL + 180, '#ffffff', 18, 2.2);
-      g.texts[g.texts.length - 1].screen = true;
+      const k = g.texts.filter(t => t.mis).length / 2, my = CEIL + 270 + k * 62;
+      addText(`MISSION DONE! +${m[2]} coins`, view.w / 2, my, '#7dff6b', 26, 2.2);
+      Object.assign(g.texts[g.texts.length - 1], { screen: true, mis: true });
+      addText(missionText(m), view.w / 2, my + 30, '#ffffff', 18, 2.2);
+      Object.assign(g.texts[g.texts.length - 1], { screen: true, mis: true });
     }
   }
 }
@@ -963,7 +967,7 @@ function simStep() {
   const ev = stepPlayer(p, g.lv, g.camX, g.speed, STEP, inv);
   if (g.invuln > 0) g.invuln -= STEP;
   if (ev.enter || ev.exit) g.invuln = Math.max(g.invuln, 0.35);
-  if (ev.enter) { sfx.zone(); addText('SIDEWAYS!', p.ox + 40, MID - 90, '#e0b3ff', 30, 1.2); burstParts(p.x, p.y, 18, ['#c58bff', '#fff'], 300, 0.6, 4, 0, 1); }
+  if (ev.enter && g.lastZone !== p.zone) { g.lastZone = p.zone; sfx.zone(); addText('SIDEWAYS!', p.ox + 40, MID - 90, '#e0b3ff', 30, 1.2); burstParts(p.x, p.y, 18, ['#c58bff', '#fff'], 300, 0.6, 4, 0, 1); }
   if (ev.land > 160) {
     p.sq = clamp(ev.land / 3200, 0.1, 0.42);
     sfx.land(ev.land);
@@ -1583,29 +1587,41 @@ function drawZone(z) {
   c.fillRect(z.x0 - 4, CEIL, 8, FLOOR - CEIL); c.fillRect(z.x1 - 4, CEIL, 8, FLOOR - CEIL);
 }
 function drawLaser(l, camX) {
-  const c = ctx, st = laserState(l, camX), x = l.x;
+  const c = ctx, f = laserPh(l, camX), st = laserState(l, camX), x = l.x;
+  // which half is on next, and how long until it swaps
+  const next = f < 0.5 ? 1 : -1, toSwap = f < 0.4 ? 0.4 - f : f < 0.5 ? 0.5 - f : f < 0.9 ? 0.9 - f : 1 - f;
+  const halves = [[-1, CEIL + 16, MID - 8], [1, MID + 8, FLOOR - 16]];
+  for (const [side, ya, yb] of halves) {
+    if (st === side) {
+      const fl = 0.85 + Math.sin(g.t * 60 + x) * 0.15;
+      c.fillStyle = `rgba(255,40,80,${0.25 * fl})`; c.fillRect(x - 13, ya, 26, yb - ya);
+      c.fillStyle = `rgba(255,70,100,${0.85 * fl})`; c.fillRect(x - 5, ya, 10, yb - ya);
+      c.fillStyle = '#fff'; c.fillRect(x - 1.5, ya, 3, yb - ya);
+    } else if (st === 0 && side === next) {
+      // warning: this half turns on very soon
+      c.globalAlpha = Math.sin(g.t * 40) > 0 ? 0.95 : 0.35;
+      c.fillStyle = 'rgba(255,210,63,0.35)'; c.fillRect(x - 10, ya, 20, yb - ya);
+      c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.setLineDash([8, 6]);
+      c.beginPath(); c.moveTo(x, ya); c.lineTo(x, yb); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    } else {
+      // safe half
+      c.strokeStyle = 'rgba(125,255,107,0.55)'; c.lineWidth = 2.5; c.setLineDash([3, 9]);
+      c.beginPath(); c.moveTo(x, ya); c.lineTo(x, yb); c.stroke(); c.setLineDash([]);
+    }
+  }
   // emitters
-  for (const [y, d] of [[FLOOR, -1], [CEIL, 1], [MID, 0]]) {
-    c.fillStyle = '#3a3150'; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    if (d) { rrect(x - 11, d > 0 ? y : y - 16, 22, 16, 4); c.fill(); c.stroke(); }
-    else { ell(x, y, 8, 8); c.fill(); c.stroke(); c.fillStyle = st ? '#ff3b5c' : '#ffd23f'; ell(x, y, 3.5, 3.5); c.fill(); }
-  }
-  if (st === 0) {
-    // about to switch: flickery warning line on both halves
-    c.globalAlpha = 0.35 + 0.35 * Math.sin(g.t * 50);
-    c.strokeStyle = '#ffd23f'; c.lineWidth = 2; c.setLineDash([6, 6]);
-    c.beginPath(); c.moveTo(x, CEIL + 16); c.lineTo(x, FLOOR - 16); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-    return;
-  }
-  const ya = st < 0 ? CEIL + 16 : MID + 8, yb = st < 0 ? MID - 8 : FLOOR - 16;
-  const fl = 0.85 + Math.sin(g.t * 60 + x) * 0.15;
-  c.fillStyle = `rgba(255,40,80,${0.25 * fl})`; c.fillRect(x - 13, ya, 26, yb - ya);
-  c.fillStyle = `rgba(255,70,100,${0.8 * fl})`; c.fillRect(x - 5, ya, 10, yb - ya);
-  c.fillStyle = '#fff'; c.fillRect(x - 1.5, ya, 3, yb - ya);
-  // faint unlit half
-  const za = st < 0 ? MID + 8 : CEIL + 16, zb = st < 0 ? FLOOR - 16 : MID - 8;
-  c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; c.setLineDash([3, 9]);
-  c.beginPath(); c.moveTo(x, za); c.lineTo(x, zb); c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#3a3150'; c.strokeStyle = OUT; c.lineWidth = 2.5;
+  rrect(x - 11, CEIL, 22, 16, 4); c.fill(); c.stroke();
+  rrect(x - 11, FLOOR - 16, 22, 16, 4); c.fill(); c.stroke();
+  for (const [side, y] of [[-1, CEIL + 8], [1, FLOOR - 8]]) { c.fillStyle = st === side ? '#ff3b5c' : (st === 0 && side === next) ? '#ffd23f' : '#3fd84a'; ell(x, y, 4, 4); c.fill(); }
+  // middle node: countdown ring to the next swap
+  c.fillStyle = '#3a3150'; ell(x, MID, 12, 12); c.fill(); c.stroke();
+  const frac = st === 0 ? toSwap / 0.1 : toSwap / 0.4;
+  c.strokeStyle = st === 0 ? '#ffd23f' : '#ffffff'; c.lineWidth = 3;
+  c.beginPath(); c.arc(x, MID, 8, -Math.PI / 2, -Math.PI / 2 + 6.283 * frac); c.stroke();
+  // arrow pointing at the half that will be on next
+  c.fillStyle = '#ffd23f';
+  c.beginPath(); c.moveTo(x - 4, MID + next * 16); c.lineTo(x + 4, MID + next * 16); c.lineTo(x, MID + next * 23); c.closePath(); c.fill();
 }
 function drawPower(q) {
   const c = ctx, d = PW[q.k], bob = Math.sin(g.t * 4 + q.x) * 4, y = q.y + bob;
