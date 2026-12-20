@@ -300,29 +300,9 @@ window.SITE = {
  ],
  "updates": [
   {
-   "title": "KRAMPUS 2.0: the big one",
-   "game": "krampus",
-   "text": "The biggest KRAMPUS update yet.\n\nGAME FEEL\n- Chains swing in real arcs with trails and clack when they hit\n- Freeze-frames on crits and big kills, enemies squash when hit, damage numbers merge so the screen stays clean\n- The XP ding rises in pitch the more gems you grab in a row\n\nCONTENT\n- 10 weapons with 8 levels each (new: Ice Shards, Burning Yule Log, Stolen Candy Cane, Naughty List)\n- 10 items (new: Black Cat for luck, Naughty Ledger for XP) and 10 evolutions (after 10:00)\n- Reroll, skip and banish on level-ups, and sometimes a 4th card with luck\n- New enemies: fat elves, shield elves, gingerbread bombs, charging reindeer, snowmen that split\n- Elites with gold auras, a Giant Snowman at 5:00 and an Elf Foreman at 10:00\n- Events: swarms, rings, reindeer stampedes and a blizzard\n- Santa is back as the boss: a warning siren, then he lands in his sleigh. 3 phases, with red warning zones for present bombs, candy cane spears, chimney smoke and a desperate final phase\n- Pickups: bomb present, time freeze, gold, plus lamps and present piles you can smash\n\nPROGRESSION\n- Gold and a permanent upgrade shop\n- 3 characters: Krampus, Santa (beat Santa) and Jingle the turncoat elf (kill 1,500 elves)\n- 15 achievements, a collection screen, hard mode and endless mode after you win\n- End-of-run stats with damage per weapon\n\nMENUS AND CONTROLS\n- New title screen, settings for music, sound, screen shake, gore, damage numbers and scares\n- Pause screen shows your build and stats\n- Gamepad support, and on phones in landscape the left side moves and the right side dashes\n- Auto-pauses when you switch tabs or lock your phone\n- Fonts are built in, so nothing loads from outside sites"
-  },
-  {
-   "title": "KRAMPUS: power scaling + chests",
-   "game": "krampus",
-   "text": "KRAMPUS isn't too easy anymore.\n\n- New POWER level (under your kills). The game looks at your weapons, items and level, and sends more elves, tougher elves and nastier enemy types the stronger you get\n- If you're cruising on full HP it slowly turns the pressure up (shown with an up arrow). If you're nearly dead it eases off (down arrow)\n- The Saint Nicholas boss scales with your power too\n\nChests got a proper opening: the chest drops in, shakes, bursts open with light rays and coins, then your rewards spin like a slot machine. Sometimes you get 3 or even 5 rewards (JACKPOT!)\n\nEvolutions have their own animation: your weapon and its partner item smash together and the evolved weapon appears in a red flash."
-  },
-  {
-   "title": "KRAMPUS: something is wrong",
-   "game": "krampus",
-   "text": "KRAMPUS got a lot creepier. The longer the night goes on, the worse it gets.\n\n- The lights go out house by house and the dark closes in around you\n- You'll hear whispering and giggling, and the music slowly goes out of tune\n- Sometimes everything just stops and stares at you\n- Something tall with antlers watches you from the edge of the screen\n- There are footprints that aren't yours, and messages written in the snow\n- Faces in the windows\n- A heartbeat when you're low on HP\n\nWarning: disturbing imagery and sudden scares. Set SCARES to MILD in the pause menu to turn off the jump scares."
-  },
-  {
-   "title": "KRAMPUS: Krampusnacht update",
-   "game": "krampus",
-   "text": "Big KRAMPUS update!\n\n- New intro when you press Play: Krampus rises out of the snow\n- Dying now plays out in slow-mo and you get an old-school Krampus card (Gruss vom Krampus) with your stats\n- Pick your starting weapon. 5 more to unlock by playing (kill 500 elves, survive 5:00, reach level 20 and more)\n- 3 save files, plus COPY/LOAD SAVE CODE so you can take your progress to any Chromebook or phone\n- More true to the real folklore: Krampus has one hoof and one human foot, a basket on his back for naughty elves, bells on his chains, birch rods and schnapps\n- The final boss is now Saint Nicholas (the real Krampus folklore pairing) with his mitre and golden staff. Beat him to play as him\n- KRAMPUSLAUF at 5:00 and 10:00: a pack of Krampuses runs across the screen and wipes out elves\n- Folklore facts on the menu, intro and death card"
-  },
-  {
    "title": "KRAMPUS is out",
    "game": "krampus",
-   "text": "Brand new Christmas game! You play as Krampus in a snowy village at night, ripping naughty elves in half with your chains.\n\n- 6 weapons, 8 items and weapon evolutions (max a weapon, then open a chest with its partner item)\n- Dash on Space or the DASH button on phones\n- Combo counter with bonus XP every 50 kills in a row\n- Gingerbread men, snowmen, elf archers and Head Elf mini-bosses\n- Survive to 15:00 and Santa shows up to save his elves. Beat him to unlock Santa, then Krampus is the boss\n\nWorks on phones in portrait or landscape (drag anywhere to move) and on Chromebooks.\n\nWarning: very gory."
+   "text": "Brand new Christmas horror game! You play as Krampus in a snowy village at night, ripping evil elves in half with your chains.\n\n- 10 weapons with 8 levels each, 10 items and 10 evolutions\n- Reroll, skip and banish on level-ups\n- Fat elves, shield elves, gingerbread bombs, charging reindeer, splitting snowmen, elites and two mini-bosses\n- Swarms, reindeer stampedes and a blizzard\n- Survive to 15:00 and Santa lands in his sleigh for a 3-phase boss fight. Beat him to unlock him\n- Gold and a shop, 3 characters, 15 achievements, a collection, hard mode and endless mode\n- 3 save files, plus save codes to move your progress to another Chromebook or phone\n- It gets creepier the longer the night goes on\n\nWorks on phones and Chromebooks, with a gamepad too.\n\nWarning: very gory, with sudden scares. You can turn the scares down to MILD in Settings."
   },
   {
    "title": "PUFF RIFF: cleaner + harder",
