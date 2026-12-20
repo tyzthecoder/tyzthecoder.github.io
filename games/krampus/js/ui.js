@@ -4,7 +4,7 @@ let invDirty=true;const hc={};
 function setT(id,v){if(hc[id]!==v){hc[id]=v;$(id).textContent=v}}
 let lastCombo=0;
 function hud(){if(G.hudGlitch>0){const gl=['13:13','00:00','--:--','66:6'];$('time').textContent=gl[Math.random()*gl.length|0];$('kills').textContent=Math.random()<.5?'THEY REMEMBER':'NOT ENOUGH';hc.time=hc.kills=null}
-  {const r=G.rage||0,rb=$('ragebar'),w=(G.rageT>0?G.rageT/7*100:r).toFixed(0);if(hc.rg!==w){hc.rg=w;$('ragefill').style.width=w+'%';rb.classList.toggle('ready',r>=100&&!(G.rageT>0));rb.classList.toggle('on',G.rageT>0);$('rageLbl').textContent=G.rageT>0?(RAGE_NAME[G.char]||'RAGE')+'!':r>=100?(isTouch?'RAGE READY':'RAGE READY [Q]'):'RAGE';if(isTouch){$('rageBtn').style.setProperty('--rg',(r/100).toFixed(2));$('rageBtn').classList.toggle('ready',r>=100)}}}
+  {const r=G.rage||0,rb=$('ragebar'),w=(G.rageT>0?G.rageT/9*100:r).toFixed(0);if(hc.rg!==w){hc.rg=w;$('ragefill').style.width=w+'%';rb.classList.toggle('ready',r>=100&&!(G.rageT>0));rb.classList.toggle('on',G.rageT>0);$('rageLbl').textContent=G.rageT>0?(RAGE_NAME[G.char]||'RAGE')+'!':r>=100?(isTouch?'RAGE READY':'RAGE READY [Q]'):'RAGE';if(isTouch){$('rageBtn').style.setProperty('--rg',(r/100).toFixed(2));$('rageBtn').classList.toggle('ready',r>=100)}}}
   $('combo').classList.toggle('fr',!!G.frenzy);
   const ce=$('combo');if(G.combo>=5){if(G.combo!==lastCombo){ce.innerHTML='<b>'+G.combo+'</b>COMBO';ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop');ce.style.display='block'}}else if(lastCombo>=5)ce.style.display='none';lastCombo=G.combo;
   if(isTouch){const cd=Math.max(0,1-(G.p.dcd||0)/1.3).toFixed(2);if(hc.cd!==cd){hc.cd=cd;$('dashBtn').style.setProperty('--cd',cd)}}

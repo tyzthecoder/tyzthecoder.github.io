@@ -85,6 +85,6 @@ function update(dt){
   G.enemies=G.enemies.filter(e=>!e.dead);
   G.shake=Math.max(0,G.shake-dt*22);
   while(G.xp>=G.need){G.xp-=G.need;G.lvl++;G.need=xpNeed(G.lvl);G.pending++}
-  if(G.pending>0&&G.mode==='play'&&G.winT<0)openLevelUp();
+  if(G.pending>0&&G.mode==='play'&&G.winT<0&&!(G.rageT>0))openLevelUp();
   if(G.winT>=0){G.winT-=dt;if(G.winT<0)endGame(true)}
 }
