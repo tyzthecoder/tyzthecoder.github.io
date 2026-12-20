@@ -359,7 +359,15 @@ function specialTex(t, li, v) {
     for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) { const r = hash(x + v * 7, y, 91); g.fillStyle = r < 0.2 ? '#3a3a42' : r < 0.5 ? '#1a1a20' : '#26262e'; g.fillRect(x, y, 1, 1); }
   } else if (t === GAS) {
     g.drawImage(rockTex(li, v, false), 0, 0);
-    for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#8fdc5a' : '#5fae3a'; g.fillRect(Math.floor(hash(k, v, 51) * 9), Math.floor(hash(v, k, 52) * 9), 1, 1); }
+    // ugly toxic pocket: murky brown-purple sludge, black cracks, mustard bubbles + skull eyes (NOT gem-looking)
+    for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+      const dx = x - 4.5, dy = y - 4.5, d = dx * dx + dy * dy + (hash(x, y, 53 + v) - 0.5) * 6;
+      if (d < 18) { const r = hash(x + v, y, 54); g.fillStyle = r < 0.3 ? '#4a3a2a' : r < 0.65 ? '#5b4636' : '#6b4a5e'; g.fillRect(x, y, 1, 1); }
+    }
+    g.fillStyle = '#1a1210';
+    for (let k = 0; k < 4; k++) { const cx = 1 + Math.floor(hash(k, v, 55) * 8); g.fillRect(cx, k * 2 + 1, 1, 2); }
+    g.fillStyle = '#c8a832'; g.fillRect(2 + (v % 3), 1, 1, 1); g.fillRect(6, 7 - (v % 2), 1, 1); g.fillStyle = '#e0c84a'; g.fillRect(7, 2 + (v % 3), 1, 1);
+    g.fillStyle = '#0d0806'; g.fillRect(3, 4, 1, 1); g.fillRect(6, 4, 1, 1); g.fillRect(4, 6, 2, 1);
   } else if (t === BOULDER) {
     g.drawImage(rockTex(li, v, true), 0, 0);
     for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
@@ -443,7 +451,7 @@ function breakTile(tx, ty, byPlayer) {
   setT(tx, ty, AIR);
   burst(tx * TS + 5, ty * TS + 5, 9, cols, 50, 0.5);
   if (ORES[t]) ents.push({ k: 'item', t, x: tx * TS + 2, y: ty * TS + 2, w: 6, h: 6, vx: 0, vy: -40, a: 0 });
-  if (t === GAS) { ents.push({ k: 'gas', x: tx * TS + 5, y: ty * TS + 5, fuse: 1.2 }); Snd.gas(); if (byPlayer) showMsg('GAS POCKET! RUN!', '#8fdc5a', 1.2); }
+  if (t === GAS) { ents.push({ k: 'gas', x: tx * TS + 5, y: ty * TS + 5, fuse: 1.2 }); Snd.gas(); if (byPlayer) showMsg('GAS POCKET! RUN!', '#e0c84a', 1.2); }
   if (t === HEART && state === 'play') { winGame(); }
   if (byPlayer) { G.stats.dug++; Snd.brk(); }
   onTileCleared(tx, ty);
@@ -718,7 +726,7 @@ function updateEntities(dt) {
       if (e.fuse <= 0) { e.dead = true; explode(e.x + 3, e.y + 3, 2.3); }
     } else if (e.k === 'gas') {
       e.fuse -= dt;
-      for (let i = 0; i < 2; i++) part(e.x + (Math.random() - 0.5) * 10, e.y + (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20, -10, 0.6, Math.random() < 0.5 ? '#8fdc5a' : '#5fae3a', -20, 2);
+      for (let i = 0; i < 2; i++) part(e.x + (Math.random() - 0.5) * 10, e.y + (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20, -10, 0.6, Math.random() < 0.5 ? '#b8a03a' : '#7a5a6a', -20, 2);
       if (e.fuse <= 0) { e.dead = true; explode(e.x, e.y, 1.7); }
     } else if (e.k === 'rock') {
       e.vy = Math.min(260, e.vy + 520 * dt); e.y += e.vy * dt;

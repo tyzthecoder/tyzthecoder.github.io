@@ -613,7 +613,7 @@ function startRun() {
   clearWorld();
   S = baseStats();
   P = newPlayer();
-  Object.assign(G, { demo: false, wave: 0, score: 0, bananas: 0, kills: 0, combo: 0, maxCombo: 0, tier: 0, runTime: 0, shake: 0, hitstop: 0, slowT: 0, queue: [], waveActive: false, clearT: -1, banner: null, ups: {}, boss: null, rerollCost: 8, dead: false, deadT: 0, hurtFlash: 0, vacuum: false, throwN: 0, scoreShown: 0 });
+  Object.assign(G, { demo: false, wave: 0, score: 0, bananas: 0, kills: 0, combo: 0, maxCombo: 0, tier: 0, runTime: 0, shake: 0, hitstop: 0, slowT: 0, queue: [], waveActive: false, clearT: -1, banner: null, ups: {}, boss: null, purgeT: 0, rerollCost: 8, dead: false, deadT: 0, hurtFlash: 0, vacuum: false, throwN: 0, scoreShown: 0 });
   G.mode = 'play';
   setScreen(null);
   cv.focus();
@@ -672,6 +672,12 @@ function updateWave(dt) {
     G.demoT -= dt;
     if (G.demoT <= 0 && enemies.length + spawns.length < 6) { const p = edgePoint(); spawnAt(pick(['grub', 'grub', 'hornet', 'grub', 'shroom']), p.x, p.y); G.demoT = rand(0.5, 1.2); }
     return;
+  }
+  // after a boss dies: pop every leftover minion so nothing kills you mid-celebration
+  if (G.purgeT > 0) {
+    G.purgeT -= dt; spawns = []; eproj = []; G.queue = [];
+    const live = enemies.filter(e => !e.dead && !e.boss);
+    for (let i = 0; i < Math.min(3, live.length); i++) killEnemy(live[i], rand(0, TAU));
   }
   if (G.waveActive && !G.dead) {
     G.qTimer -= dt;
@@ -1086,7 +1092,7 @@ function killEnemy(e, dir) {
   const nb = e.boss ? e.ban : (Math.random() < 0.55 ? e.ban : 0);
   for (let i = 0; i < nb; i++) dropPickup(e.x, e.y, 'ban');
   if (!G.demo && (e.boss || (P && P.hp < S.maxHp && Math.random() < 0.035))) dropPickup(e.x, e.y, 'heart');
-  if (e.boss) { dropPickup(e.x, e.y, 'heart'); G.boss = null; G.slowT = 1.2; sfx('boom'); for (let i = 0; i < 5; i++) booms.push({ x: e.x + rand(-60, 60), y: e.y + rand(-50, 50), R: 90, hurtP: false, dmg: 0, t: 0.12 + i * 0.13 }); }
+  if (e.boss) { dropPickup(e.x, e.y, 'heart'); G.boss = null; G.slowT = 1.2; if (!G.demo) { G.purgeT = 1.2; G.queue = []; spawns = []; eproj = []; if (P) P.inv = Math.max(P.inv, 2.5); addText(e.x, e.y - e.r - 50, 'THE BROOD IS CRUSHED!', '#9cff6b', 22, 1.4, { vy: -30 }); } sfx('boom'); for (let i = 0; i < 5; i++) booms.push({ x: e.x + rand(-60, 60), y: e.y + rand(-50, 50), R: 90, hurtP: false, dmg: 0, t: 0.12 + i * 0.13 }); }
   // type behaviours
   if (e.type === 'shroom') queueBoom(e.x, e.y, 115, false, 30, 0.08);
   if (e.type === 'slug') {
@@ -1349,7 +1355,7 @@ function updateShards(dt) {
 }
 function hurtPlayer(src) {
   const p = P;
-  if (G.demo || GOD || G.dead || p.inv > 0 || p.dashT > 0 || G.clearT > 0) return;
+  if (G.demo || GOD || G.dead || p.inv > 0 || p.dashT > 0 || G.clearT > 0 || G.purgeT > 0) return;
   p.hp--;
   p.inv = 1.25; p.hurtT = 0.5;
   G.hurtFlash = 1;
