@@ -10,7 +10,7 @@ function wSantaSack(w,dt){w.t-=dt;if(w.t>0)return;const L=w.lvl,p=G.p,S=G.st,evo
   p.atk=.25;sfx('throw');if(evo)sfx('coin')}
 function updGift(f,dt){f.t+=dt;if(f.t<0)return;const u=Math.min(1,f.t/f.dur);f.x=f.x0+(f.tx-f.x0)*u;f.y=f.y0+(f.ty-f.y0)*u;f.h=Math.sin(Math.PI*u)*(46+f.r*.4);
   if(u>=1){f.life=0;sfx('boom');addShake(f.evo?3:2);G.fx.push({k:'boom',x:f.tx,y:f.ty,r:f.r,life:.3,max:.3});
-    for(const e of enemiesNear(f.tx,f.ty,f.r))dmgEnemy(e,f.dmg,e.x-f.tx,e.y-f.ty,140,'santasack',true);
+    for(const e of enemiesNear(f.tx,f.ty,f.r))dmgEnemy(e,f.dmg,e.x-f.tx,e.y-f.ty,140,f.src||'santasack',true);
     for(let i=0;i<(f.evo?16:10);i++){const a=Math.random()*6.28,s=40+Math.random()*110;part('f',f.tx,f.ty,4,Math.cos(a)*s,Math.sin(a)*s*.7,50+Math.random()*90,Math.random()<.5?f.c[0]:f.c[1],2)}
     if(f.evo){for(let i=0;i<8;i++){const a=Math.random()*6.28,s=30+Math.random()*80;part('f',f.tx,f.ty,6,Math.cos(a)*s,Math.sin(a)*s*.7,80+Math.random()*80,'#ffd23f',1)}}
     if(f.split){for(let i=0;i<3;i++){const a=Math.random()*6.28,d=(30+Math.random()*30)*U;G.fx.push({op:1,u:updGift,dr:drawGift,x0:f.tx,y0:f.ty,tx:f.tx+Math.cos(a)*d,ty:f.ty+Math.sin(a)*d*.8,x:f.tx,y:f.ty,t:0,dur:.4,dmg:f.dmg*.5,r:f.r*.6,c:f.c,evo:true,split:false,life:9})}}}}

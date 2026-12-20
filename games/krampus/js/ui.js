@@ -18,13 +18,15 @@ function bigText(t){const el=$('bigText');el.textContent=t;el.classList.remove('
 const fmtT=t=>String(Math.min(99,Math.floor(t/60))).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 
 // ================= saves =================
-const WORDER=['lash','orbit','rods','bombs','sack','bell','shards','yulelog','candy','naughty','santasack','wrench'];
-function wOk(id,o){o=o||SAVE;return SIG[id]?(SIG[id]==='santa'?!!o.santa:!!o.jingle):!!o.unl[id]}
-function lockTxt(id){return UNL[id]?UNL[id].t:'Unlock '+CHARS[SIG[id]].n+' to get this'}
+const WORDER=['lash','orbit','rods','bombs','sack','bell','shards','yulelog','candy','naughty',...OWN_S,...OWN_J];
+function wOk(id,o){o=o||SAVE;return SIG[id]?(SIG[id]==='santa'?!!o.santa:!!o.jingle)&&(!UNL[id]||!!o.unl[id]):!!o.unl[id]}
+function lockTxt(id){return SIG[id]&&!charOk(SIG[id])?'Unlock '+CHARS[SIG[id]].n+' to get this':UNL[id]?UNL[id].t:''}
 function progTxt(id){const u=UNL[id];if(!u)return'';const v=Math.min(statVal(u.k),u.n),f=u.k==='maxT'?fmtT:(x=>Math.floor(x).toLocaleString());return f(v)+' / '+f(u.n)}
 function startOk(c,id){return CHAR_W[c].includes(id)&&(wOk(id)||id===CHARS[c].start)}
 const UNL={orbit:{k:'kills',n:500,t:'Kill 500 elves in total'},rods:{k:'maxT',n:240,t:'Survive 4:00 in one run'},bombs:{k:'maxLvl',n:20,t:'Reach level 20'},sack:{k:'heads',n:3,t:'Kill 3 elites or mini-bosses'},
-  bell:{k:'maxT',n:480,t:'Survive 8:00 in one run'},shards:{k:'maxLvl',n:15,t:'Reach level 15'},yulelog:{k:'chests',n:5,t:'Open 5 chests in total'},candy:{k:'wins',n:1,t:'Beat the 10:00 boss'},naughty:{k:'kills',n:5000,t:'Kill 5,000 elves in total'}};
+  bell:{k:'maxT',n:480,t:'Survive 8:00 in one run'},shards:{k:'maxLvl',n:15,t:'Reach level 15'},yulelog:{k:'chests',n:5,t:'Open 5 chests in total'},candy:{k:'wins',n:1,t:'Beat the 10:00 boss'},naughty:{k:'kills',n:5000,t:'Kill 5,000 elves in total'},
+ reindeer:{k:'kills',n:2500,t:'Kill 2,500 elves in total'},lights:{k:'maxLvl',n:25,t:'Reach level 25'},sleigh:{k:'chests',n:10,t:'Open 10 chests in total'},star:{k:'heads',n:5,t:'Kill 5 elites or mini-bosses'},globe:{k:'maxT',n:420,t:'Survive 7:00 in one run'},eggnog:{k:'kills',n:4000,t:'Kill 4,000 elves in total'},
+ robots:{k:'kills',n:2500,t:'Kill 2,500 elves in total'},nutcracker:{k:'heads',n:5,t:'Kill 5 elites or mini-bosses'},yoyo:{k:'maxLvl',n:25,t:'Reach level 25'},ribbon:{k:'chests',n:10,t:'Open 10 chests in total'},jackbox:{k:'maxT',n:420,t:'Survive 7:00 in one run'},beam:{k:'kills',n:4000,t:'Kill 4,000 elves in total'}};
 let slot=1,SAVE=null,santaUnlocked=false,startW='lash';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 function blankSave(){return{v:2,santa:false,jingle:false,unl:{lash:1},kills:0,heads:0,runs:0,wins:0,maxT:0,maxLvl:0,best:null,gold:0,spent:0,shop:{},ach:{},seen:{},evo:{},chests:0,nohit:0,combo:0,jackpot:0,hard:false}}
@@ -38,7 +40,7 @@ function loadSlot(n){slot=n;lsSet('kr_slot',String(n));SAVE=cleanSave(readSlot(n
 function charOk(c){return c==='krampus'||(c==='santa'&&SAVE.santa)||(c==='jingle'&&SAVE.jingle)}
 function saveNow(){lsSet('kr_save_'+slot,JSON.stringify(SAVE))}
 function statVal(k){const live=G&&!G.demo&&!G.committed,bk=G&&G.baseK||0;if(k==='kills')return SAVE.kills+(live?G.kills-bk:0);if(k==='heads')return SAVE.heads+(live?G.heads||0:0);if(k==='maxT')return Math.max(SAVE.maxT,live?G.t:0);if(k==='chests')return SAVE.chests+(live?G.chests:0);if(k==='wins')return SAVE.wins;return Math.max(SAVE.maxLvl,live?G.lvl:0)}
-function checkUnlocks(){const got=[];for(const id of WORDER){const u=UNL[id];if(!u||SAVE.unl[id])continue;if(statVal(u.k)>=u.n){SAVE.unl[id]=1;got.push(id)}}
+function checkUnlocks(){const got=[];for(const id of WORDER){const u=UNL[id];if(!u||SAVE.unl[id]||(SIG[id]&&!charOk(SIG[id])))continue;if(statVal(u.k)>=u.n){SAVE.unl[id]=1;got.push(id)}}
   if(!SAVE.jingle&&statVal('kills')>=1500){SAVE.jingle=true;if(G&&!G.demo){G.newChar='JINGLE';toast('NEW CHARACTER: JINGLE THE TURNCOAT ELF')}saveNow()}
   if(got.length){saveNow();if(G&&!G.demo){G.newUnl=(G.newUnl||[]).concat(got);for(const id of got)toast('NEW WEAPON UNLOCKED: '+WDEF[id].n[ni()].toUpperCase());sfx('lvl')}}}
 function achVal(k){const ev=Object.keys(SAVE.evo).length;if(k==='kills'||k==='maxT'||k==='maxLvl')return statVal(k);if(k==='wins')return SAVE.wins;if(k==='nohit')return SAVE.nohit;if(k==='evos'||k==='evoFound')return ev;if(k==='combo')return Math.max(SAVE.combo,G&&!G.demo?G.maxCombo:0);if(k==='jackpot')return SAVE.jackpot||(G&&G.jackpot?1:0);if(k==='spent')return SAVE.spent;return 0}

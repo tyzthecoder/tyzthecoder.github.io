@@ -16,7 +16,7 @@ function evoMaw(w,dt){w.t-=dt;if(w.t>0)return;const S=G.st;w.t=4.6*S.cd;G.fx.pus
 function evoNova(w,dt){w.nt=(w.nt||1)-dt;if(w.nt>0)return;w.nt=2.2*G.st.cd;const p=G.p;G.fx.push({op:1,k:'nova',src:'shards',x:p.x,y:p.y-12,t:0,dur:.38,R:125*U*G.st.area,hit:new Set(),dmg:34*G.st.might,life:1});sfx('freeze')}
 function phantomRun(n){const p=G.p;for(let i=0;i<n;i++){const left=Math.random()<.5;G.allies.push({isAl:true,ghost:true,x:left?G.camX-40-i*26:G.camX+W+40+i*26,y:p.y+(Math.random()-.5)*H*.7,vx:(left?1:-1)*(230+Math.random()*50)*U,ph:Math.random()})}sfx('chains')}
 // ---- fx update for OP effects
-function opFx(f,dt){if(f.u){f.u(f,dt);return}const p=G.p;
+function opFx(f,dt){if(f.u){f.u(f,dt);return}if(!f.k){f.life-=dt;return}const p=G.p;
   if(f.k==='sweep'){if(f.delay>0){f.delay-=dt;return}f.life-=dt;const prog=1-f.life/f.max,ang=f.a0+f.dirS*prog*Math.PI*2,oy=p.y-14;f.ang=ang;
     gridQuery(p.x,oy+8,f.len+24,e=>{if(f.hit.has(e))return;const dx=e.x-p.x,dy=(e.y-e.h/2)-oy,d=Math.hypot(dx,dy);if(d>f.len+e.r)return;if(Math.abs(angDiff(Math.atan2(dy*1.25,dx),ang))<.42){f.hit.add(e);dmgEnemy(e,f.dmg,dx,dy,170,'lash');if(!e.boss&&!e.big)e.stun=.3}});
     for(let i=0;i<3;i++){const t=Math.random();part('f',p.x+Math.cos(ang)*f.len*t,p.y+Math.sin(ang)*f.len*t*.8,14,(Math.random()-.5)*40,(Math.random()-.5)*30,30+Math.random()*60,Math.random()<.5?'#ff7a1a':'#ffd23f',Math.random()<.3?2:1)}}

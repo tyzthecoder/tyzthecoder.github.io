@@ -3,7 +3,7 @@
 function nameOf(o){const ci=ni();if(o.kind==='w'){const w=G.weapons.find(x=>x.id===o.id);if(w&&w.evo)return EVO[o.id].n[ci];return WDEF[o.id].n[ci]}if(o.kind==='p')return PDEF[o.id].n[ci];return o.id==='pie'?(G.char==='santa'?'Mince Pie':'Schnapps'):'Bag of Gold'}
 function descOf(o){if(o.kind==='w'){let d=WDEF[o.id].d[o.lvl-1];if(o.lvl===WMAX){const pp=EVO[o.id].p;d+=' MAX! Own '+PDEF[pp].n[ni()]+' and open a chest after 6:00 to evolve.'}return d}if(o.kind==='p')return PDEF[o.id].d;return o.id==='pie'?'Heal 40 HP.':'+30 gold.'}
 function rollChoices(){const opts=[];
-  for(const id in WDEF){if(G.banished[id])continue;const w=G.weapons.find(x=>x.id===id);if(w){if(w.lvl<WMAX)opts.push({id,kind:'w',lvl:w.lvl+1,wt:1.5})}else if(G.weapons.length<6&&(wOk(id)||id===G.startW))opts.push({id,kind:'w',lvl:1,wt:1})}
+  for(const id in WDEF){if(G.banished[id])continue;const w=G.weapons.find(x=>x.id===id);if(w){if(w.lvl<WMAX)opts.push({id,kind:'w',lvl:w.lvl+1,wt:1.5})}else if(G.weapons.length<6&&(wOk(id)||id===G.startW))opts.push({id,kind:'w',lvl:1,wt:CHAR_W[G.char].includes(id)?1:.3})}
   const np=Object.keys(G.passives).length;for(const id in PDEF){if(G.banished[id])continue;const l=G.passives[id]||0;if(l<PDEF[id].max&&(l>0||np<6))opts.push({id,kind:'p',lvl:l+1,wt:.8})}
   const n=Math.random()<Math.min(.6,G.st.luck*.6)?4:3,out=[];while(out.length<n&&opts.length){let tot=opts.reduce((s,o)=>s+o.wt,0),r=Math.random()*tot,i=0;for(;i<opts.length-1;i++){r-=opts[i].wt;if(r<=0)break}out.push(opts.splice(i,1)[0])}
   if(!out.length)out.push({id:'pie',kind:'x'},{id:'gold',kind:'x'});return out}

@@ -36,9 +36,10 @@ const EVO={lash:{p:'horns',n:['Hellfire Chain','Peppermint Lash']},orbit:{p:'fur
   hooves:'Pointy Shoes',horns:'Sharper Tools',tongue:'Magnet Toy',yule:'Elf Overtime',fur:'Woolly Jumper',bigsack:'Bigger Stocking',wine:'Hot Cocoa',extra:'Extra Hands',luck:'Lucky Bell',ledger:'Work Ledger'};
  for(const T of[WDEF,PDEF])for(const k in T)if(T[k].n.length<3)T[k].n.push(JN[k]||T[k].n[1]);for(const k in EVO)if(EVO[k].n.length<3)EVO[k].n.push(EVO[k].n[1])}
 // Signature weapons: only obtainable once that character is unlocked
-const SIG={santasack:'santa',wrench:'jingle'};
+for(const k in NEWW){const o=NEWW[k];WDEF[k]={n:[o.n,o.n,o.n],d:o.d,upd:o.upd};EVO[k]={p:o.p,n:[o.evo,o.evo,o.evo]};ICON_URL[k]=mkSprite(o.ic,IC_PAL).toDataURL()}
+const SIG={};for(const k of OWN_S)SIG[k]='santa';for(const k of OWN_J)SIG[k]='jingle';
 // Starting weapons each character can pick (Jingle can't start with the whip)
-const CHAR_W={krampus:['lash','orbit','rods','bombs','sack','bell','shards','yulelog','naughty'],santa:['santasack','candy','orbit','rods','bombs','bell','shards','yulelog','naughty'],jingle:['wrench','shards','candy','orbit','rods','bombs','bell','yulelog','naughty']};
+const CHAR_W={krampus:['lash','orbit','rods','bombs','sack','bell','shards','yulelog','naughty'],santa:OWN_S,jingle:OWN_J};
 const EVO_T=360;
 const LORE=['Krampusnacht is 5 December, the night before Saint Nicholas Day.','Saint Nicholas brought gifts to good children. Krampus brought coal and birch rods.','Krampus has one cloven goat hoof and one human foot.','His chains are said to stand for the Church binding the Devil.','Naughty children went in his basket, to be drowned, eaten or dragged to Hell.','In Styria, families kept a gold-painted birch bundle up all year as a warning.','It is a tradition to offer Krampus a glass of schnapps.','He has many names: Bartl, Klaubauf, Schmutzli, Parkelj, Krampusz.','Before Krampus there were the Perchten, masked devilish spirits of the Alps.','Krampus cards have been sent since the 1800s: Gruß vom Krampus, Greetings from Krampus.','In the Krampuslauf, people dressed as Krampus run through town ringing bells.','In the 1950s Austria handed out leaflets called Krampus Is an Evil Man.'];
 const loreLine=()=>LORE[Math.random()*LORE.length|0];
