@@ -314,3 +314,9 @@ button{font:inherit;color:#fff;cursor:pointer}
 #heroDesc .unl{color:#ffd23f}
 #playBtn.lockedb{background:linear-gradient(#5a5468,#3a3446)!important;box-shadow:0 4px 0 #1a1622!important;animation:none!important}#playBtn.lockedb::after{display:none}
 #playBtn.shake{animation:pshake .35s!important}@keyframes pshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+/* keep the title from jumping when the hero text changes length */
+#heroDesc{min-height:2.8em;display:flex;align-items:flex-start;justify-content:center}
+#heroName{height:22px;line-height:22px}
+@media (orientation:landscape) and (max-height:520px){#heroDesc{display:flex!important;font-size:9px;max-width:260px}}
+#playBtn{animation:fadeUp .5s .9s both}#playBtn:not(.lockedb){animation:fadeUp .5s .9s both,glowb 1.6s 1.4s ease-in-out infinite alternate}
+#playBtn.lockedb{animation:fadeUp .5s .9s both!important}
