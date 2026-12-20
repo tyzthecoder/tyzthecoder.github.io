@@ -300,6 +300,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Weird Game: shop, missions + glitch fix",
+   "game": "weird-game",
+   "text": "Now there's stuff to aim for:\n\n- Your coins get saved after every run. Spend them in the new SHOP on upgrades: Extra Heart, Start Shield, Big Magnet, Heart Hunter, Tight Grip and Combo Keeper\n- MISSIONS: you always have 3 to do (run far, get combos, reach worlds, pass lasers...). Finishing one gives you coins\n- Hats actually do stuff now: Party Hat banks +25% coins, Crown gives x1.2 score, Traffic Cone gives +1 heart, Tiny Goblin is a mini magnet\n\nGlitch fix: you can't spam flip to float in the middle anymore. You get 1 flip in the air, then you have to land. Combos only count if you flip properly mid-air, so spamming doesn't give you combos anymore"
+  },
+  {
    "title": "Weird Game: the big glow-up",
    "game": "weird-game",
    "text": "Weird Game got a massive update:\n\n- 5 WORLDS: Goblin Meadow, Sunset Canyon, Crystal Caves, Candy Chaos and The Weird Void, each with its own look. Bonus points every time you reach a new one\n- 3 hearts: every hit takes one, and you die when they're gone. Every 60 coins gives you an extra heart (max 5)\n- Power-ups: Shield (blocks one hit), Magnet (pulls coins in), x2 Coins and Hearts\n- New hazard: LASER GATES. They swap between top and bottom, so be on the side that's off\n- Music that speeds up the faster you go\n- Sideways sections are way smoother\n- Distance counter, best distance, and a better death screen showing how far you got\n- Red screen flash when you get hit, and the screen pulses red on your last heart"
