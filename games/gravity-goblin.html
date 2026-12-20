@@ -39,7 +39,7 @@ const TOOTH = 26, SPIKE_H = 24;
 const PIT_DEPTH = 42;
 const V0 = 330, VMAX = 720, VK = 0.0032;
 const SEED = 0x60B11;
-const LEVEL_VERSION = 8;
+const LEVEL_VERSION = 9;
 const BIOME_LEN = 9000, BIOME_FADE = 700;
 const THEMES = [
   { name: 'GOBLIN MEADOW',  sky: ['#6fd3ff', '#bfeaff', '#ffe2a8'], sun: '#fff4b0', glow: '255,240,170', far: '#b3a6f2', hill: '#8fd99a', trunk: '#7a5a3a', tree: '#5fbf6e', cloud: 'rgba(255,255,255,0.85)',
@@ -168,7 +168,8 @@ class Level {
 function orbY(o, camX) { return o.yc + o.amp * Math.sin(o.ph + camX * 6.2831853 / o.per); }
 // laser gates: one half of the gap is lit, and it swaps between top and bottom (0 = switching, harmless)
 function laserPh(l, camX) { const f = (camX + l.off) / l.per; return f - Math.floor(f); }
-function laserState(l, camX) { const f = laserPh(l, camX); return f < 0.4 ? -1 : f < 0.5 ? 0 : f < 0.9 ? 1 : 0; }
+const L_ON = 0.36;   // each half is on for 36% of the cycle, then 14% warning
+function laserState(l, camX) { const f = laserPh(l, camX); return f < L_ON ? -1 : f < 0.5 ? 0 : f < 0.5 + L_ON ? 1 : 0; }
 
 // ============================================================
 //  PLAYER PHYSICS (shared by the game and the passability solver)
@@ -197,6 +198,7 @@ function stepPlayer(p, lv, camX, spd, dt, invuln) {
   const wasGrounded = p.grounded;
   p.x = camX + p.ox;
   let z = lv.zoneAt(p.x);
+  if (z && z === p.doneZone) z = null;   // already finished this zone
   if (!z && p.inZone && p.zone && p.x < p.zone.x1) z = p.zone;   // no popping out of the back of a zone
   if (z) {
     if (!p.inZone) { p.inZone = true; p.zone = z; p.sdir = 1; p.vx = 0; ev.enter = true; }
@@ -208,9 +210,9 @@ function stepPlayer(p, lv, camX, spd, dt, invuln) {
     p.vy += ((MID - p.y) * 30 - p.vy * 11) * dt;   // critically damped: glides to the middle, no wobble
     p.y += p.vy * dt;
   } else {
-    if (p.inZone) { p.inZone = false; p.zone = null; ev.exit = true; p.vy = p.gdir * 120; p.grounded = false; }
+    if (p.inZone) { p.inZone = false; p.doneZone = p.zone; p.zone = null; ev.exit = true; p.vy = p.gdir * 120; p.grounded = false; }
     const d = PX - p.ox;
-    if (d > 0.5 || d < -0.5) { p.vx = clamp(d * 5, -700, 700); p.ox += p.vx * dt; } else { p.ox = PX; p.vx = 0; }
+    if (d > 0.5 || d < -0.5) { p.vx = clamp(d * 4, -spd * 0.6, 700); p.ox += p.vx * dt; }   // slide home without moving backwards else { p.ox = PX; p.vx = 0; }
     p.vy += p.gdir * G * dt;
     if (p.vy > MAXV) p.vy = MAXV; else if (p.vy < -MAXV) p.vy = -MAXV;
     p.y += p.vy * dt;
@@ -519,7 +521,7 @@ function patLasers(b, first) {
   const D = b.D, lead = 340;
   const n = b.ri(2, 3 + Math.round(D * 2));
   let x = b.x0 + lead;
-  const per = b.rr(1150, 1450) - D * 200, off0 = b.rr(0, per), alt = b.chance(0.5);   // same beat for the whole set
+  const per = speedAt(b.x0) * b.rr(4.2, 5) - D * 150, off0 = b.rr(0, per), alt = b.chance(0.5);   // same beat for the whole set
   b.bothFlat(lead);
   for (let i = 0; i < n; i++) {
     const gapL = b.rr(420, 620) - D * 120;
@@ -1589,7 +1591,7 @@ function drawZone(z) {
 function drawLaser(l, camX) {
   const c = ctx, f = laserPh(l, camX), st = laserState(l, camX), x = l.x;
   // which half is on next, and how long until it swaps
-  const next = f < 0.5 ? 1 : -1, toSwap = f < 0.4 ? 0.4 - f : f < 0.5 ? 0.5 - f : f < 0.9 ? 0.9 - f : 1 - f;
+  const next = f < 0.5 ? 1 : -1, toSwap = f < L_ON ? L_ON - f : f < 0.5 ? 0.5 - f : f < 0.5 + L_ON ? 0.5 + L_ON - f : 1 - f;
   const halves = [[-1, CEIL + 16, MID - 8], [1, MID + 8, FLOOR - 16]];
   for (const [side, ya, yb] of halves) {
     if (st === side) {
@@ -1616,7 +1618,7 @@ function drawLaser(l, camX) {
   for (const [side, y] of [[-1, CEIL + 8], [1, FLOOR - 8]]) { c.fillStyle = st === side ? '#ff3b5c' : (st === 0 && side === next) ? '#ffd23f' : '#3fd84a'; ell(x, y, 4, 4); c.fill(); }
   // middle node: countdown ring to the next swap
   c.fillStyle = '#3a3150'; ell(x, MID, 12, 12); c.fill(); c.stroke();
-  const frac = st === 0 ? toSwap / 0.1 : toSwap / 0.4;
+  const frac = st === 0 ? toSwap / (0.5 - L_ON) : toSwap / L_ON;
   c.strokeStyle = st === 0 ? '#ffd23f' : '#ffffff'; c.lineWidth = 3;
   c.beginPath(); c.arc(x, MID, 8, -Math.PI / 2, -Math.PI / 2 + 6.283 * frac); c.stroke();
   // arrow pointing at the half that will be on next
