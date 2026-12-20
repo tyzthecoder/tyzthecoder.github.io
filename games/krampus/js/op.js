@@ -35,7 +35,7 @@ function opFx(f,dt){if(f.u){f.u(f,dt);return}if(!f.k){f.life-=dt;return}const p=
 function activateRage(){if(!G||G.demo||G.mode!=='play'||(G.rage||0)<100||G.winT>=0)return;const p=G.p;G.rage=0;G.rageT=9;domainStart();G.rageAng=0;G.rageTick=0;G.rageWave=0;
   sfx('roar');sfx('big');sfx('chains');bigText(RAGE_NAME[G.char]||'HELLRAGE');G.flash=.6;addShake(16);G.hs=.12;
   G.fx.push({op:1,k:'rnova',x:p.x,y:p.y-12,t:0,dur:.45,R:170*U,hit:new Set(),dmg:300*G.st.might,life:1});$('rageBtn').classList.remove('ready')}
-function opUpdate(dt){const p=G.p;balRefresh();stgUpdate(dt);
+function opUpdate(dt){const p=G.p;balRefresh();stgUpdate(dt);eventUpdate(dt);pageUpdate(dt);secretUpdate(dt);
   if((G.rage||0)>=100&&!G.rageAnn){G.rageAnn=true;toast(isTouch?'RAGE READY! TAP RAGE':'RAGE READY! PRESS Q');sfx('lvl');$('rageBtn').classList.add('ready')}
   if(G.dom&&!(G.rageT>0)&&G.dom.out>0){G.dom.out-=dt;if(G.dom.out<=0)G.dom=null}
   if(G.rageT>0){G.rageT-=dt;domainUpdate(dt);if(G.rageT<=0&&G.dom)G.dom.out=.6;p.hurt=Math.max(p.hurt,.12);G.rageAng+=dt*7.5;G.rageTick-=dt;G.rageWave-=dt;const R=165*U*G.st.area,oy=p.y-14;
@@ -48,7 +48,7 @@ function opUpdate(dt){const p=G.p;balRefresh();stgUpdate(dt);
   if(tier>=2&&p.moving&&p.foot>.13)G.fx.push({k:'fire',src:'aura',x:p.x,y:p.y,r:8*U,life:1.2,tick:.2,dmg:6*G.st.might});
   // frenzy
   const fr=G.combo>=100;if(fr&&!G.frenzy){G.frenzy=true;toast('FRENZY! WEAPONS +20% SPEED');sfx('roar')}else if(!fr&&G.frenzy)G.frenzy=false}
-function onKill(e){if(G.char==='krampus'&&!G.dead){const p=G.p;G.healAcc=(G.healAcc||0)+(e.elite||e.mini?3:.2);if(G.healAcc>=1){const h=Math.floor(G.healAcc);G.healAcc-=h;if(p.hp<p.maxHp){p.hp=Math.min(p.maxHp,p.hp+h);if(Math.random()<.15)part('f',p.x,p.y-20,4,0,-30,40,'#ff3a4a',2)}}}G.rage=Math.min(100,(G.rage||0)+(e.elite||e.mini?10:.45));
+function onKill(e){pageKill(e);maybePage(e);if(G.char==='krampus'&&!G.dead){const p=G.p;G.healAcc=(G.healAcc||0)+(e.elite||e.mini?3:.2);if(G.healAcc>=1){const h=Math.floor(G.healAcc);G.healAcc-=h;if(p.hp<p.maxHp){p.hp=Math.min(p.maxHp,p.hp+h);if(Math.random()<.15)part('f',p.x,p.y-20,4,0,-30,40,'#ff3a4a',2)}}}G.rage=Math.min(100,(G.rage||0)+(e.elite||e.mini?10:.45)*(pg('fury')?2:1));
   if(!(G.rageT>0))for(const[n,txt,col]of STREAKS)if(G.combo===n){const el=$('streak');el.textContent=txt;el.style.color=col;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');sfx(n>=100?'roar':'lvl');addShake(n>=100?8:4);if(n>=50)G.flash=Math.max(G.flash,.15)}}
 // ---- rendering
 function drawOpFx(f,T){if(f.dr){f.dr(f,T);return}const p=G.p,santa=G.char==='santa';

@@ -64,7 +64,7 @@ function addNum(e,amt,crit){if(!SET.nums)return;for(const n of G.nums)if(n.e===e
 function dmgEnemy(e,amt,dx,dy,kb,src,aoe){if(e.dead||e.inv)return;if(e.prop){breakProp(e);return}
   const crit=Math.random()<.06+G.st.luck*.12;if(crit)amt*=2;if(e.mark>G.t)amt*=e.vuln||1.25;
   if(e.shield&&!aoe&&(dx*e.face<0)){amt*=.3;if(Math.random()<.4)part('k',e.x+e.face*5,e.y-8,8,(Math.random()-.5)*40,(Math.random()-.5)*20,30,'#dfe6ef',1)}
-  if(src&&G.balf&&G.balf[src])amt*=G.balf[src];if(G.char==='krampus'&&G.p.hp<G.p.maxHp*.4)amt*=1.25;
+  if(src&&G.balf&&G.balf[src])amt*=G.balf[src];if(G.char==='krampus'&&G.p.hp<G.p.maxHp*.4)amt*=1.25;if(G.pages&&G.pages.length)amt*=pageDmg();
   amt=Math.round(amt);e.hp-=amt;e.flash=.07;e.sq=.12;if(src)G.dmgBy[src]=(G.dmgBy[src]||0)+amt;
   const n=Math.hypot(dx,dy)||1,f=(e.boss?.03:e.big?.08:e.mini?.3:(e.kbr||1))*kb;e.kx+=dx/n*f;e.ky+=dy/n*f;
   addNum(e,amt,crit);
@@ -109,7 +109,7 @@ function bossDeath(b){addShake(16);G.hs=.3;G.flash=1;G.timeScale=.25;G.slowT=2.2
   if(G.bossHits===0)G.nohit=true;
   $('bossbar').style.display='none';toast(b.gore==='santa'?'SANTA HAS FALLEN':'KRAMPUS IS BOUND IN CHAINS');G.boss=null;G.bossDead=true}
 function addShake(v){G.shake=Math.max(G.shake,v)}
-function hurtPlayer(d){const p=G.p;if(p.hurt>0||p.dash>0||G.winT>=0||G.mode!=='play')return;d*=(1+Math.min(1,G.t/600)*.5)*(G.endless&&G.t>600?1+(G.t-600)/300:1);if(G.hard)d*=1.5;p.hp-=Math.max(1,d-G.st.armor);p.hurt=.5;p.flash=.18;addShake(3);sfx('hurt');G.hitT=.25;if(G.boss)G.bossHits++;
+function hurtPlayer(d){const p=G.p;if(p.hurt>0||p.dash>0||G.winT>=0||G.mode!=='play')return;d*=(pg('fury')?1.25:1)*(1+Math.min(1,G.t/600)*.5)*(G.endless&&G.t>600?1+(G.t-600)/300:1);if(G.hard)d*=1.5;p.hp-=Math.max(1,d-G.st.armor);p.hurt=.5;pageHurt();p.flash=.18;addShake(3);sfx('hurt');G.hitT=.25;if(G.boss)G.bossHits++;
   for(let i=0;i<5;i++)part('b',p.x,p.y,10,(Math.random()-.5)*60,(Math.random()-.5)*40,60+Math.random()*50,'#c8102e',1);
   if(p.hp<=0){if(SAVE.shop&&SAVE.shop.revive&&!G.revived){G.revived=true;p.hp=p.maxHp*.5;p.hurt=2;G.flash=.8;toast('REVIVED!');sfx('evolve');for(const e of enemiesNear(p.x,p.y,90*U))dmgEnemy(e,9999,e.x-p.x,e.y-p.y,300,null,true);return}p.hp=0;startDeath()}}
 
@@ -117,7 +117,8 @@ function hurtPlayer(d){const p=G.p;if(p.hurt>0||p.dash>0||G.winT>=0||G.mode!=='p
 function spawnPos(){const m=26,s=Math.random()*4|0,L=G.camX,T=G.camY;
   if(s===0)return[L-m,T+Math.random()*H];if(s===1)return[L+W+m,T+Math.random()*H];if(s===2)return[L+Math.random()*W,T-m];return[L+Math.random()*W,T+H+m+12]}
 function spawnEnemy(type,x,y,elite){if(STG.map&&STG.map[type])type=STG.map[type];const d=ET[type],fr=SPR[sprKey(type)],hm=(1+(G.pow||1)*.07+G.t/40*.1)*(G.hard?1.8:1)*(G.endless?1+Math.max(0,G.t-600)/300:1)*(elite?7:1);
-  const e={type,x,y,hp:d.hp*hm,maxHp:d.hp*hm,spd:d.spd*U*(.88+Math.random()*.24),dmg:d.dmg*(elite?1.5:1),r:d.r*U*(elite?1.15:1),xp:d.xp,fr,h:fr[0].s.height,sp:.35,kx:0,ky:0,flash:0,ph:Math.random()*10,face:1,mini:!!d.mini,big:!!d.big,gore:d.gore,
+  const pm=(pg('greed')?1.3:1)*(G.dealHp||1);if(elite&&(pg('elite')||G.dealElite)&&!G._pair){G._pair=1;spawnEnemy(type,x+20,y,true);G._pair=0}
+  const e={type,x,y,hp:d.hp*hm*pm,maxHp:d.hp*hm*pm,spd:d.spd*U*(.88+Math.random()*.24)*(pg('haste')?1.25:1),dmg:d.dmg*(elite?1.5:1),r:d.r*U*(elite?1.15:1),xp:d.xp,fr,h:fr[0].s.height,sp:.35,kx:0,ky:0,flash:0,ph:Math.random()*10,face:1,mini:!!d.mini,big:!!d.big,gore:d.gore,
     ranged:d.ranged,explode:d.explode,charge:d.charge,shield:d.shield,split:d.split,kbr:d.kb,elite:!!elite,st:1+Math.random()*2,mode:0};
   G.enemies.push(e);if(SAVE&&SAVE.seen&&!SAVE.seen[type]){SAVE.seen[type]=1}return e}
 function spawnProp(){const p=G.p,a=Math.random()*6.28,d=Math.max(W,H)*.45+Math.random()*80,pk=Math.random()<.5?'lamp':'pile',img=STG.id==='forest'?(pk==='lamp'?SHRINE:STUMP):pk==='lamp'?LAMP:PILE;

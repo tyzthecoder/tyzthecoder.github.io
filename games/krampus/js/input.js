@@ -13,7 +13,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)a
       if(e.code==='KeyH'){G.stare=2.8;sfx('drone');G.watcher={x:G.camX+W-26,y:G.camY+H*.5,t:0};G.words.push({x:G.p.x+30,y:G.p.y+40,txt:'HE SEES YOU',t:1})}
       if(e.code==='KeyG')G.t=Math.max(G.t,400);if(e.code==='KeyC')openChest();
       if(e.code==='KeyE'){G.t=Math.max(G.t,400);G.weapons[0].lvl=WMAX;G.passives[EVO[G.weapons[0].id].p]=1;recalc();openChest()}
-      if(e.code==='KeyL'){G.xp+=G.need}if(e.code==='KeyU')G.rage=100;if(e.code==='KeyM')G.gold+=500;
+      if(e.code==='KeyL'){G.xp+=G.need}if(e.code==='KeyU')G.rage=100;if(e.code==='KeyO')grantPage();if(e.code==='KeyI')spawnShrine();if(e.code==='KeyY')runEvent(EVENTS[Math.random()*EVENTS.length|0]);if(e.code==='KeyM')G.gold+=500;
       if(e.code==='KeyN'){for(let i=0;i<300;i++){const[x,y]=spawnPos();spawnEnemy('elf',x,y)}}}}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&G&&!G.demo)e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);

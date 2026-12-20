@@ -18,9 +18,9 @@ function bigText(t){const el=$('bigText');el.textContent=t;el.classList.remove('
 const fmtT=t=>String(Math.min(99,Math.floor(t/60))).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 
 // ================= saves =================
-const WORDER=['lash','orbit','rods','bombs','sack','bell','shards','yulelog','candy','naughty',...OWN_S,...OWN_J];
+const WORDER=['lash','orbit','rods','bombs','sack','bell','shards','yulelog','candy','naughty',...OWN_S,...OWN_J,'coalheart','watcheye','finalpage'];
 function wOk(id,o){o=o||SAVE;return SIG[id]?(SIG[id]==='santa'?!!o.santa:!!o.jingle)&&(!UNL[id]||!!o.unl[id]):!!o.unl[id]}
-function lockTxt(id){return SIG[id]&&!charOk(SIG[id])?'Unlock '+CHARS[SIG[id]].n+' to get this':UNL[id]?UNL[id].t:''}
+function lockTxt(id){if(SECRETW[id])return SECRETW[id];return SIG[id]&&!charOk(SIG[id])?'Unlock '+CHARS[SIG[id]].n+' to get this':UNL[id]?UNL[id].t:''}
 function progTxt(id){const u=UNL[id];if(!u)return'';const v=Math.min(statVal(u.k),u.n),f=u.k==='maxT'?fmtT:(x=>Math.floor(x).toLocaleString());return f(v)+' / '+f(u.n)}
 function startOk(c,id){return CHAR_W[c].includes(id)&&(wOk(id)||id===CHARS[c].start)}
 const UNL={orbit:{k:'kills',n:500,t:'Kill 500 elves in total'},rods:{k:'maxT',n:240,t:'Survive 4:00 in one run'},bombs:{k:'maxLvl',n:20,t:'Reach level 20'},sack:{k:'heads',n:3,t:'Kill 3 elites or mini-bosses'},
@@ -29,7 +29,7 @@ const UNL={orbit:{k:'kills',n:500,t:'Kill 500 elves in total'},rods:{k:'maxT',n:
  robots:{k:'kills',n:2500,t:'Kill 2,500 elves in total'},nutcracker:{k:'heads',n:5,t:'Kill 5 elites or mini-bosses'},yoyo:{k:'maxLvl',n:25,t:'Reach level 25'},ribbon:{k:'chests',n:10,t:'Open 10 chests in total'},jackbox:{k:'maxT',n:420,t:'Survive 7:00 in one run'},beam:{k:'kills',n:4000,t:'Kill 4,000 elves in total'}};
 let slot=1,SAVE=null,santaUnlocked=false,startW='lash';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(_){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
-function blankSave(){return{v:2,stg:1,santa:false,jingle:false,unl:{lash:1},kills:0,heads:0,runs:0,wins:0,maxT:0,maxLvl:0,best:null,gold:0,spent:0,shop:{},ach:{},seen:{},evo:{},chests:0,nohit:0,combo:0,jackpot:0,hard:false}}
+function blankSave(){return{v:2,stg:1,perchta:false,watcher:false,pg:{},santa:false,jingle:false,unl:{lash:1},kills:0,heads:0,runs:0,wins:0,maxT:0,maxLvl:0,best:null,gold:0,spent:0,shop:{},ach:{},seen:{},evo:{},chests:0,nohit:0,combo:0,jackpot:0,hard:false}}
 function cleanSave(o){const b=blankSave();if(!o||typeof o!=='object')return b;for(const k in b){if(o[k]===undefined||typeof o[k]!==typeof b[k]&&b[k]!==null)continue;b[k]=o[k]}
   for(const k of['unl','shop','ach','seen','evo'])if(!b[k]||typeof b[k]!=='object'||Array.isArray(b[k]))b[k]={};b.unl.lash=1;for(const k of['kills','heads','runs','wins','maxT','maxLvl','gold','spent','chests','nohit','combo','jackpot'])if(!isFinite(b[k])||b[k]<0)b[k]=0;
   if(b.best&&(typeof b.best!=='object'||!isFinite(b.best.t)))b.best=null;return b}
@@ -37,7 +37,7 @@ function readSlot(n){let o=null;try{o=JSON.parse(lsGet('kr_save_'+n)||'null')}ca
   if(!o&&n===1&&(lsGet('kr_santa')||lsGet('kr_best'))){o=blankSave();o.santa=lsGet('kr_santa')==='1';try{o.best=JSON.parse(lsGet('kr_best')||'null')}catch(_){}if(o.best)o.maxT=o.best.t}
   return o}
 function loadSlot(n){slot=n;lsSet('kr_slot',String(n));SAVE=cleanSave(readSlot(n));santaUnlocked=!!SAVE.santa;if(!charOk(selChar))selChar='krampus';viewChar=selChar;if(!startOk(selChar,startW))startW=CHARS[selChar].start}
-function charOk(c){return c==='krampus'||(c==='santa'&&SAVE.santa)||(c==='jingle'&&SAVE.jingle)}
+function charOk(c){return c==='krampus'||(c==='santa'&&SAVE.santa)||(c==='jingle'&&SAVE.jingle)||(c==='perchta'&&SAVE.perchta)||(c==='watcher'&&SAVE.watcher)}
 function saveNow(){lsSet('kr_save_'+slot,JSON.stringify(SAVE))}
 function statVal(k){const live=G&&!G.demo&&!G.committed,bk=G&&G.baseK||0;if(k==='kills')return SAVE.kills+(live?G.kills-bk:0);if(k==='heads')return SAVE.heads+(live?G.heads||0:0);if(k==='maxT')return Math.max(SAVE.maxT,live?G.t:0);if(k==='chests')return SAVE.chests+(live?G.chests:0);if(k==='wins')return SAVE.wins;return Math.max(SAVE.maxLvl,live?G.lvl:0)}
 function checkUnlocks(){const got=[];for(const id of WORDER){const u=UNL[id];if(!u||SAVE.unl[id]||(SIG[id]&&!charOk(SIG[id])))continue;if(statVal(u.k)>=u.n){SAVE.unl[id]=1;got.push(id)}}
@@ -129,7 +129,7 @@ let starting=false;
 function startGame(char,wid){if(starting)return;if(!charOk(char))char='krampus';wid=wid&&startOk(char,wid)?wid:CHARS[char].start;starting=true;audioInit();if(AC&&AC.state==='suspended')AC.resume();
   const fromTitle=$('title').style.display!=='none';if(fromTitle)$('title').classList.add('leave');$('card').classList.remove('show');$('msg').classList.remove('show');$('lvov').classList.remove('show');
   setTimeout(()=>{starting=false;$('title').style.display='none';$('title').classList.remove('leave');resetPools();
-    G=makeState(char);setStage(selStage);G.hard=!!SAVE.hard&&SAVE.wins>0;G.startW=wid;G.heads=0;const S=SAVE.shop;G.rerolls=2+(S.reroll||0);G.skips=2+(S.skip||0);G.banishes=1+(S.banish||0);recalc();G.p.hp=G.p.maxHp;addWeapon(wid);invDirty=true;for(const k in hc)delete hc[k];G.mode='intro';G.introT=0;
+    G=makeState(char);G.pages=[];setStage(selStage);G.hard=!!SAVE.hard&&SAVE.wins>0;G.startW=wid;G.heads=0;const S=SAVE.shop;G.rerolls=2+(S.reroll||0);G.skips=2+(S.skip||0);G.banishes=1+(S.banish||0);recalc();G.p.hp=G.p.maxHp;addWeapon(wid);invDirty=true;for(const k in hc)delete hc[k];G.mode='intro';G.introT=0;
     $('hud').style.display='none';$('dashBtn').style.display='none';$('rageBtn').style.display='none';$('combo').style.display='none';$('bossbar').style.display='none';$('warn2').classList.remove('show');
     const io=$('intro'),sa=char==='santa';$('introSub').textContent=sa?'24 December · Christmas Eve':char==='jingle'?'5 December · the night you turned on your own':'5 December · the night before Saint Nicholas Day';
     io.querySelector('.i1').textContent=sa?'Christmas Eve':'Krampusnacht';$('introLore').textContent=loreLine();
@@ -218,3 +218,5 @@ if(SET.q==='auto'){QL=(navigator.hardwareConcurrency||4)<=4||isTouch?1:2;if((nav
 $('fpsC').style.display=SET.fps?'block':'none';
 
 $('stageRow').addEventListener('click',e=>{const b=e.target.closest('.stg');if(!b)return;const i=+b.dataset.s,st=STAGES[i];if(st.soon||i>=(SAVE.stg||1)){toast(st.soon?'COMING IN THE NEXT UPDATE':'BEAT '+STAGES[i-1].n+' TO UNLOCK');sfx('hit');return}selStage=i;sfx('pick');stageRow()});
+
+$('shrineOv').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)closeDeal(b.dataset.d==='take')});

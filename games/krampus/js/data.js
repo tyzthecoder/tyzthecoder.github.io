@@ -101,5 +101,6 @@ function addWeapon(id){G.weapons.push({id,lvl:1,t:.2,ang:0,balls:[]})}
 function recalc(){const c=CHARS[G.char]||CHARS.krampus,S=(SAVE&&SAVE.shop)||{},s={might:1+.05*(S.might||0),area:1+.05*(S.area||0),cd:(c.cd||1)*Math.pow(.96,S.cd||0),spd:c.spd*(1+.05*(S.speed||0)),magnet:1+.2*(S.magnet||0),armor:S.armor||0,regen:.2*(S.regen||0),amount:0,luck:(c.luck||0)+.1*(S.luck||0),growth:1+.08*(S.growth||0),greed:1+.15*(S.greed||0)},P=G.passives;let hpB=10*(S.hp||0);
   for(const k in P){const l=P[k];if(k==='hooves')s.spd*=1+.08*l;if(k==='horns')s.might+=.1*l;if(k==='tongue')s.magnet+=.35*l;if(k==='yule')s.cd*=Math.pow(.93,l);if(k==='fur'){hpB+=20*l;s.armor+=l}if(k==='bigsack')s.area+=.1*l;if(k==='wine')s.regen+=.4*l;if(k==='extra')s.amount+=l;if(k==='luck')s.luck+=.12*l;if(k==='ledger')s.growth+=.1*l}
   if(G.hard)s.greed*=1.5;
-  if(c.mod)for(const k in c.mod){if(k==='armor')s.armor+=c.mod[k];else s[k]*=c.mod[k]}
+  if(c.mod)for(const k in c.mod){if(k==='armor'||k==='amount')s[k]+=c.mod[k];else s[k]*=c.mod[k]}
+  if(typeof pageStats==='function')pageStats(s);s.might*=G.dealMight||1;
   G.st=s;const old=G.p.maxHp;G.p.maxHp=c.hp+hpB;if(G.p.maxHp>old)G.p.hp+=G.p.maxHp-old;if(G.p.hp>G.p.maxHp)G.p.hp=G.p.maxHp}

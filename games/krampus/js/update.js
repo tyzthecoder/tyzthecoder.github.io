@@ -73,7 +73,7 @@ function update(dt){
   if(G.gems.length)G.gems=G.gems.filter(g=>!g.got);
   for(const it of G.items){const dx=p.x-it.x,dy=p.y-it.y,d2=dx*dx+dy*dy;if(it.k==='gold'&&d2<mr*mr*1.2){const d=Math.sqrt(d2)||1;it.x+=dx/d*160*U*dt;it.y+=dy/d*160*U*dt}
     if(d2<240){it.got=true;
-      if(it.k==='pie'){p.hp=Math.min(p.maxHp,p.hp+40);toast(G.char==='santa'?'MINCE PIE +40':'SCHNAPPS +40');sfx('pick')}
+      if(it.k==='page'){grantPage()}else if(it.k==='pie'){p.hp=Math.min(p.maxHp,p.hp+40);toast(G.char==='santa'?'MINCE PIE +40':'SCHNAPPS +40');sfx('pick')}
       else if(it.k==='magnet'){for(const g of G.gems)g.mag=true;toast('ALL GEMS!');sfx('pick')}
       else if(it.k==='gold'){G.gold+=Math.round(it.v*G.st.greed);sfx('coin')}
       else if(it.k==='bomb'){G.flash=.6;addShake(10);sfx('big');toast('BOOM!');for(const e of G.enemies){if(e.dead||e.prop)continue;if(Math.abs(e.x-p.x)<W/2+20&&Math.abs(e.y-p.y)<H/2+30)dmgEnemy(e,e.boss||e.mini?300:9999,e.x-p.x,e.y-p.y,300,null,true)}}
