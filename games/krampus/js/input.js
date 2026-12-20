@@ -6,7 +6,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)a
   if(G&&!G.demo){if((e.code==='Escape'||e.code==='KeyP')&&(G.mode==='play'||G.mode==='pause'))togglePause();
     if(G.mode==='lvl'&&/^Digit[1-4]$/.test(e.code))pick(+e.code.slice(5)-1);
     if(G.mode==='lvl'&&e.code==='KeyR')$('lvBtns').querySelector('[data-l=reroll]').click();
-    if(location.hash==='#dev'&&G.mode==='play'){
+    if(isDev()&&G.mode==='play'){
       if(e.code==='KeyB'&&G.t<578){G.t=578;toast('SKIPPED TO 9:38')}
       if(e.code==='KeyK'){G.p.hurt=0;G.revived=true;hurtPlayer(9999)}
       if(e.code==='KeyJ'&&G.boss)dmgEnemy(G.boss,G.boss.maxHp*.34,1,0,0,null);

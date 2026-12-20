@@ -201,5 +201,5 @@ function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;fCo
       const ey=Math.sin(pvT*2)>-.95;if(ey){sil.fillStyle='#ff2a3a';sil.fillRect(37,19,3,2);sil.fillRect(35,19,1,1)}}
   }catch(err){console.error(err)}
   requestAnimationFrame(loop)}
-if(location.hash==='#dev'){window.__G=()=>G;window.__fps=()=>fps}
+if(isDev()){window.__G=()=>G;window.__fps=()=>fps}
 resize();loadSlot(+(lsGet('kr_slot')||1)||1);toMenu();requestAnimationFrame(loop);

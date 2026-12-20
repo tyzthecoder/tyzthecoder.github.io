@@ -25,3 +25,5 @@ let flakes=[];
 addEventListener('resize',resize);
 
 
+
+function isDev(){let h=location.hash;try{if(window.parent!==window)h+=window.parent.location.hash}catch(_){}return h.indexOf('#dev')>=0}
