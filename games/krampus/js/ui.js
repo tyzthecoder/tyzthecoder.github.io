@@ -21,6 +21,7 @@ const fmtT=t=>String(Math.min(99,Math.floor(t/60))).padStart(2,'0')+':'+String(M
 const WORDER=['lash','orbit','rods','bombs','sack','bell','shards','yulelog','candy','naughty','santasack','wrench'];
 function wOk(id,o){o=o||SAVE;return SIG[id]?(SIG[id]==='santa'?!!o.santa:!!o.jingle):!!o.unl[id]}
 function lockTxt(id){return UNL[id]?UNL[id].t:'Unlock '+CHARS[SIG[id]].n+' to get this'}
+function progTxt(id){const u=UNL[id];if(!u)return'';const v=Math.min(statVal(u.k),u.n),f=u.k==='maxT'?fmtT:(x=>Math.floor(x).toLocaleString());return f(v)+' / '+f(u.n)}
 function startOk(c,id){return CHAR_W[c].includes(id)&&(wOk(id)||id===CHARS[c].start)}
 const UNL={orbit:{k:'kills',n:500,t:'Kill 500 elves in total'},rods:{k:'maxT',n:240,t:'Survive 4:00 in one run'},bombs:{k:'maxLvl',n:20,t:'Reach level 20'},sack:{k:'heads',n:3,t:'Kill 3 elites or mini-bosses'},
   bell:{k:'maxT',n:480,t:'Survive 8:00 in one run'},shards:{k:'maxLvl',n:15,t:'Reach level 15'},yulelog:{k:'chests',n:5,t:'Open 5 chests in total'},candy:{k:'wins',n:1,t:'Beat the 10:00 boss'},naughty:{k:'kills',n:5000,t:'Kill 5,000 elves in total'}};
@@ -98,9 +99,9 @@ $('metap').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
   else if(t.dataset.tog){const k=t.dataset.tog;if(k==='gore')SET.gore=SET.gore==='on'?'reduced':'on';else if(k==='nums')SET.nums=!SET.nums;else SET.scare=SET.scare==='full'?'mild':'full';saveSet();const b=metaBack;setScreen(b)}});
 function goFull(){try{document.documentElement.requestFullscreen().then(()=>{if(isTouch&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>toast('FULLSCREEN NOT ALLOWED HERE'))}catch(_){toast('FULLSCREEN NOT ALLOWED HERE')}}
 $('shopBtn').onclick=()=>shopScreen();$('collBtn').onclick=()=>collScreen('w');$('setBtn').onclick=()=>setScreen();
-function openLoadout(){const ci=selChar==='santa'?1:selChar==='jingle'?2:0;$('loadSub').textContent=CHARS[selChar].n+' · pick a starting weapon. Unlock more by playing.';
+function openLoadout(){if(SAVE){checkUnlocks();checkAch()}const ci=selChar==='santa'?1:selChar==='jingle'?2:0;$('loadSub').textContent=CHARS[selChar].n+' · pick a starting weapon. Unlock more by playing.';
   $('wgrid').innerHTML=CHAR_W[selChar].map((id,i)=>{const u=UNL[id],ok=startOk(selChar,id);const pr=u?Math.min(1,statVal(u.k)/u.n):1;
-    return`<button class="wc${ok?'':' lk'}${ok&&id===startW?' sel':''}" data-w="${id}" style="animation-delay:${i*.04}s"><img alt="" src="${ICON_URL[id]}"><b>${ok?WDEF[id].n[ci]:'LOCKED'}</b><small>${ok?WDEF[id].d[0]:lockTxt(id)}</small>${ok?'':`<span class="bar"><i style="width:${(pr*100).toFixed(0)}%"></i></span>`}</button>`}).join('');
+    return`<button class="wc${ok?'':' lk'}${ok&&id===startW?' sel':''}" data-w="${id}" style="animation-delay:${i*.04}s"><img alt="" src="${ICON_URL[id]}"><b>${ok?WDEF[id].n[ci]:'LOCKED'}</b><small>${ok?WDEF[id].d[0]:lockTxt(id)}</small>${ok?'':`<span class="bar"><i style="width:${(pr*100).toFixed(0)}%"></i></span><em class="prog">${progTxt(id)}</em>`}</button>`}).join('');
   $('hardRow').style.display=SAVE.wins>0?'flex':'none';$('hardBtn').textContent='HARD MODE: '+(SAVE.hard?'ON':'OFF');
   if(!startOk(selChar,startW))startW=CHARS[selChar].start;
   $('loadout').classList.add('show')}
