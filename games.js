@@ -13,8 +13,8 @@ window.SITE = {
    "a": "#d6243a",
    "b": "#0b0d1a",
    "badge": "Updated",
-   "desc": "Christmas survivor game based on the real Krampusnacht folklore. Rip naughty elves in half with your chains, unlock new starting weapons and defeat Saint Nicholas at 15:00 to play as him.",
-   "file": "games/krampus.html",
+   "desc": "Christmas horror survivor game. Shred evil elves as Krampus with 10 weapons and evolutions, survive the night and beat a 3-phase Santa at 15:00. Shop, 3 characters, achievements and endless mode.",
+   "file": "games/krampus/index.html",
    "drive": ""
   },
   {
@@ -299,6 +299,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "KRAMPUS 2.0: the big one",
+   "game": "krampus",
+   "text": "The biggest KRAMPUS update yet.\n\nGAME FEEL\n- Chains swing in real arcs with trails and clack when they hit\n- Freeze-frames on crits and big kills, enemies squash when hit, damage numbers merge so the screen stays clean\n- The XP ding rises in pitch the more gems you grab in a row\n\nCONTENT\n- 10 weapons with 8 levels each (new: Ice Shards, Burning Yule Log, Stolen Candy Cane, Naughty List)\n- 10 items (new: Black Cat for luck, Naughty Ledger for XP) and 10 evolutions (after 10:00)\n- Reroll, skip and banish on level-ups, and sometimes a 4th card with luck\n- New enemies: fat elves, shield elves, gingerbread bombs, charging reindeer, snowmen that split\n- Elites with gold auras, a Giant Snowman at 5:00 and an Elf Foreman at 10:00\n- Events: swarms, rings, reindeer stampedes and a blizzard\n- Santa is back as the boss: a warning siren, then he lands in his sleigh. 3 phases, with red warning zones for present bombs, candy cane spears, chimney smoke and a desperate final phase\n- Pickups: bomb present, time freeze, gold, plus lamps and present piles you can smash\n\nPROGRESSION\n- Gold and a permanent upgrade shop\n- 3 characters: Krampus, Santa (beat Santa) and Jingle the turncoat elf (kill 1,500 elves)\n- 15 achievements, a collection screen, hard mode and endless mode after you win\n- End-of-run stats with damage per weapon\n\nMENUS AND CONTROLS\n- New title screen, settings for music, sound, screen shake, gore, damage numbers and scares\n- Pause screen shows your build and stats\n- Gamepad support, and on phones in landscape the left side moves and the right side dashes\n- Auto-pauses when you switch tabs or lock your phone\n- Fonts are built in, so nothing loads from outside sites"
+  },
   {
    "title": "KRAMPUS: power scaling + chests",
    "game": "krampus",

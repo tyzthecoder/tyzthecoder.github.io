@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Krampus</title>
+<meta name="claude:search" content="A pixel-art Christmas horror survivor roguelike like Vampire Survivors. Play as Krampus in a snowy night village, shredding hordes of evil elves with chains and ten upgradeable weapons, evolving them, and fighting a three-phase Santa boss at 15:00. Has a shop, characters, achievements, a collection, save codes, touch and gamepad controls.">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/silkscreen-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="xpbar"><div id="xpfill"></div><span id="lvl">LV 1</span></div>
+  <div id="hpbar"><div id="hpfill"></div></div>
+  <div id="hrow">
+    <div id="inv"></div>
+    <div><div id="time">00:00</div></div>
+    <div id="right"><button id="pauseBtn" aria-label="Pause">II</button><div id="kills">0 KILLS</div><div id="goldHud">0 GOLD</div><div id="pow">POWER 1</div></div>
+  </div>
+  <div id="bossbar"><b id="bossname">SANTA CLAUS</b><div><div id="bossfill"></div></div><small id="bossph">PHASE 1</small></div>
+</div>
+<div id="toast"></div>
+<div id="bigText"></div>
+<div id="warn2"><b>WARNING</b><span>SOMETHING IS COMING</span></div>
+<div id="achPop"></div>
+<div id="combo"></div>
+<button id="dashBtn" aria-label="Dash">DASH</button>
+
+<div class="ov" id="lvov"><div class="panel"><h2 id="lvTitle">LEVEL UP!</h2><div class="cards" id="cards"></div><div class="row lvb" id="lvBtns"></div></div></div>
+<div class="ov" id="meta"><div class="panel wide" id="metap"></div></div>
+<div class="ov" id="msg"><div class="panel" id="msgp"></div></div>
+<div id="card"></div>
+<div id="chestOv"><div class="rays"></div><div class="cbox" id="cbox"><canvas id="chCv" width="11" height="8"></canvas></div><div class="chTitle" id="chTitle"></div><div class="rolls" id="rolls"></div><button class="btn" id="chGo">OPEN</button></div>
+<div class="ov" id="loadout"><div class="panel"><h2>CHOOSE YOUR WEAPON</h2><p id="loadSub">Unlock more by playing.</p><div class="wgrid" id="wgrid"></div><div class="row" id="hardRow" style="display:none"><button class="btn alt" id="hardBtn">HARD MODE: OFF</button></div><div class="row"><button class="btn alt" id="loadBack">BACK</button><button class="btn" id="loadGo">START</button></div></div></div>
+<div class="ov" id="saves"><div class="panel"><h2>SAVE FILES</h2><p>Saves live on this device. Use a save code to move your progress to another Chromebook or phone.</p><div id="slots"></div>
+<div class="row"><button class="btn alt" id="copyCode">COPY SAVE CODE</button><button class="btn alt" id="pasteCode">LOAD SAVE CODE</button></div>
+<div id="codeWrap" style="display:none"><textarea id="codeBox" rows="3" aria-label="Save code"></textarea><div class="row" style="margin-top:6px"><button class="btn" id="codeLoad" style="display:none">LOAD INTO THIS SLOT</button></div></div>
+<p id="codeMsg" style="color:#ffd23f;min-height:1.2em"></p><div class="row"><button class="btn" id="savesClose">DONE</button></div></div></div>
+<div id="intro"><div class="i1">Krampusnacht</div><div class="i2" id="introSub">5 December · the night before Saint Nicholas Day</div><div class="i3" id="introLore"></div><div class="i4">tap to skip</div></div>
+
+<div id="title">
+  <canvas id="sil" width="64" height="72" aria-hidden="true"></canvas>
+  <div class="gruss">Gruß vom</div>
+  <h1>KRAMPUS</h1>
+  <div class="tag">Krampusnacht · 5 December · the naughty list has no survivors</div>
+  <div id="hero"><canvas id="pvK" width="30" height="44"></canvas><b id="heroName">KRAMPUS</b></div>
+  <button class="btn big" id="playBtn">PLAY</button>
+  <div class="row menu"><button class="btn alt" id="charsBtn">CHARACTERS</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="collBtn">COLLECTION</button><button class="btn alt" id="setBtn">SETTINGS</button><button class="btn alt" id="savesBtn">SAVE 1</button><button class="btn alt" id="rot">FULLSCREEN</button></div>
+  <div id="goldT"></div>
+  <div id="best"></div>
+  <div id="hint"></div>
+  <div id="lore"></div>
+  <div id="warn">Warning: gore, disturbing imagery and sudden scares. Set scares to MILD in Settings.</div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/levelup.js"></script>
+<script src="js/data.js"></script>
+<script src="js/input.js"></script>
+<script src="js/update.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
