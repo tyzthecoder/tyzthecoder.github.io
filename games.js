@@ -292,13 +292,28 @@ window.SITE = {
    "short": "WG",
    "a": "#10b8a8",
    "b": "#2a62e0",
-   "badge": "",
+   "badge": "Updated",
    "desc": "Switch gravity and dodge the obstacles.",
    "file": "games/gravity-goblin.html",
    "drive": ""
   }
  ],
  "updates": [
+  {
+   "title": "Weird Game: you can actually die now",
+   "game": "weird-game",
+   "text": "Weird Game got a proper fix-up:\n\n- You now have 3 hearts. Every hit takes one, and you die when they're gone\n- You still drop your coins when you get hit, but they disappear faster, so grab them quick\n- Every 60 coins gives you an extra heart (max 5)\n- Sideways sections are way smoother: no more wobbling when you go in, and a short safe moment when you go in and come out"
+  },
+  {
+   "title": "Deep Dig: gas pockets look gross now",
+   "game": "deep-dig",
+   "text": "Gas pockets don't look like emeralds anymore. They're an ugly brown sludge with a skull face, so you'll know to stay away. Thanks Aidan (and sorry Edie)"
+  },
+  {
+   "title": "Boomerangutan: boss fix",
+   "game": "boomerangutan",
+   "text": "When you beat the Grubmother or the Thunder Beetle, all the leftover babies pop straight away, so they can't kill you while you're celebrating. Thanks Izzy, Aidan and Arianna"
+  },
   {
    "title": "KRAMPUS is out",
    "game": "krampus",

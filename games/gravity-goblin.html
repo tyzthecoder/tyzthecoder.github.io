@@ -39,7 +39,8 @@ const TOOTH = 26, SPIKE_H = 24;
 const PIT_DEPTH = 42;
 const V0 = 330, VMAX = 720, VK = 0.0032;
 const SEED = 0x60B11;
-const LEVEL_VERSION = 4;
+const LEVEL_VERSION = 5;
+const START_HP = 3, MAX_HP = 5, HEART_EVERY = 60;   // lives: start with 3, +1 heart every 60 coins (max 5)
 const FLIP_CD = 4;                  // solver: min decisions (x 0.05 s) between flips
 const COMBO_GRACE = 1.1;            // seconds on a surface before the combo drops
 const GHOST_HZ = 30;
@@ -151,12 +152,12 @@ function stepPlayer(p, lv, camX, spd, dt, invuln) {
     p.grounded = false;
     if (p.ox < SIDE_MIN) { p.ox = SIDE_MIN; if (p.vx < 0) { if (!wasGrounded) ev.land = -p.vx; p.vx = 0; } if (p.sdir < 0) p.grounded = true; }
     if (p.ox > SIDE_MAX) { p.ox = SIDE_MAX; if (p.vx > 0) { if (!wasGrounded) ev.land = p.vx; p.vx = 0; } if (p.sdir > 0) p.grounded = true; }
-    p.vy += ((MID - p.y) * 35 - p.vy * 7) * dt;
+    p.vy += ((MID - p.y) * 30 - p.vy * 11) * dt;   // critically damped: glides to the middle, no wobble
     p.y += p.vy * dt;
   } else {
     if (p.inZone) { p.inZone = false; ev.exit = true; p.vy = p.gdir * 120; p.grounded = false; }
     const d = PX - p.ox;
-    if (d > 0.5 || d < -0.5) { p.vx = clamp(d * 3, -350, 350); p.ox += p.vx * dt; } else { p.ox = PX; p.vx = 0; }
+    if (d > 0.5 || d < -0.5) { p.vx = clamp(d * 5, -700, 700); p.ox += p.vx * dt; } else { p.ox = PX; p.vx = 0; }
     p.vy += p.gdir * G * dt;
     if (p.vy > MAXV) p.vy = MAXV; else if (p.vy < -MAXV) p.vy = -MAXV;
     p.y += p.vy * dt;
@@ -595,6 +596,7 @@ const g = {
   best: Math.floor(store.get('gg_best', 0)) || 0,
   unlocked: store.get('gg_hats', ['none']),
   hat: store.get('gg_hat', 'none'),
+  hp: START_HP, heartProg: 0, hpFlash: 0,
   ghost: null, ghostDone: false, bot: false, botCd: 4, hits: 0, lastHit: '', hatsBtn: null, cards: [],
 };
 if (!Array.isArray(g.unlocked)) g.unlocked = ['none'];
@@ -635,6 +637,7 @@ function startRun() {
   g.invuln = 0; g.timeScale = 1; g.slowT = 0; g.trauma = 0; g.camY = 0; g.flipQ = 0; g.acc = 0;
   g.parts.length = 0; g.texts.length = 0; g.burst.length = 0; g.pigeons.length = 0;
   g.runT = 0; g.rec = []; g.steps = 0; g.newBest = false; g.unlockedNow = []; g.hits = 0;
+  g.hp = START_HP; g.heartProg = 0; g.hpFlash = 0;
   g.coinChain = 0; g.coinChainT = 0; g.dead = null; g.ghostDone = false; g.sizeVis = 1;
   g.state = 'play'; g.paused = false;
   g.hint = g.best < 200 ? 1 : 0;
@@ -684,9 +687,16 @@ function doFlip(forced) {
   g.groundT = 0;
 }
 
-function collect(val, x, y) {
+function collect(val, x, y, fresh) {
   g.carried += val;
   g.coins++;
+  if (fresh) {
+    g.heartProg++;
+    if (g.heartProg >= HEART_EVERY) {
+      g.heartProg = 0;
+      if (g.hp < MAX_HP) { g.hp++; g.hpFlash = 1; sfx.unlock(); addText('+1 HEART!', g.p.ox, g.p.y - 60, '#ff5f7e', 28, 1.2); burstParts(x, y, 16, ['#ff5f7e', '#ffd0da', '#fff'], 240, 0.6, 5, 0, 1); }
+    }
+  }
   const m = totalMult();
   g.score += 5 * m;
   g.coinChain++; g.coinChainT = 0.45;
@@ -699,9 +709,12 @@ function collect(val, x, y) {
 
 function onHit(ev) {
   const p = g.p;
+  if (g.invuln > 0) return;   // no double hits (e.g. still inside a pit)
   g.lastHit = ev.hit;
   if (g.bot) g.hits++;
-  if (g.carried > 0.001) {
+  g.hp--; g.hpFlash = 1;
+  if (g.hp <= 0) { g.hp = 0; die(); return; }
+  {
     // survive: shrink and spray coins
     const n = Math.min(Math.max(1, Math.round(g.carried)), 32);
     const val = g.carried / n;
@@ -709,7 +722,7 @@ function onHit(ev) {
     for (let i = 0; i < n; i++) {
       const a = (fromBottom ? -Math.PI / 2 : Math.PI / 2) + (Math.random() - 0.5) * 2.6;
       const v = 350 + Math.random() * 450;
-      g.burst.push({ x: p.x, y: p.y, vx: g.speed + Math.cos(a) * v * 0.6 + 60, vy: Math.sin(a) * v, life: 2.2, age: 0, val });
+      g.burst.push({ x: p.x, y: p.y, vx: g.speed + Math.cos(a) * v * 0.6 + 60, vy: Math.sin(a) * v, life: 1.4, age: 0, val });
     }
     const lost = Math.round(g.carried);
     g.carried = 0; p.s = 1;
@@ -718,14 +731,12 @@ function onHit(ev) {
     g.combo = 0;
     sfx.hit(); sfx.burst();
     burstParts(p.x, p.y, 24, ['#ffffff', '#ff6b6b', '#ffd23f'], 420, 0.6, 5, 300);
-    addText(`OUCH! -${lost} coins`, p.ox, p.y - 40, '#ff6b6b', 24, 1.2);
+    addText(g.hp === 1 ? 'LAST HEART!' : `OUCH! -1 HEART${lost ? ', -' + lost + ' coins' : ''}`, p.ox, p.y - 40, '#ff6b6b', 24, 1.2);
     if (!p.inZone) {
       p.gdir = fromBottom ? -1 : 1;
       p.vy = p.gdir * 700; p.grounded = false;
     }
     p.sq = 0.4;
-  } else {
-    die();
   }
 }
 
@@ -783,6 +794,7 @@ function simStep() {
   const inv = g.invuln > 0;
   const ev = stepPlayer(p, g.lv, g.camX, g.speed, STEP, inv);
   if (g.invuln > 0) g.invuln -= STEP;
+  if (ev.enter || ev.exit) g.invuln = Math.max(g.invuln, 0.35);
   if (ev.enter) { sfx.zone(); addText('SIDEWAYS!', p.ox + 40, MID - 90, '#e0b3ff', 30, 1.2); burstParts(p.x, p.y, 18, ['#c58bff', '#fff'], 300, 0.6, 4, 0, 1); }
   if (ev.land > 160) {
     p.sq = clamp(ev.land / 3200, 0.1, 0.42);
@@ -814,7 +826,7 @@ function simStep() {
     if (ch.x1 < p.x - 100 || ch.x0 > p.x + 100) continue;
     for (const c of ch.coins) {
       if (c.t) continue;
-      if (Math.abs(c.x - p.x) < hw + 9 && Math.abs(c.y - p.y) < hh + 9) { c.t = true; collect(1, c.x, c.y); }
+      if (Math.abs(c.x - p.x) < hw + 9 && Math.abs(c.y - p.y) < hh + 9) { c.t = true; collect(1, c.x, c.y, true); }
     }
   }
   // burst coins (physics)
@@ -1533,6 +1545,18 @@ function drawHUD() {
   // coins
   drawCoin(px + pw + 18, row, 0);
   txt(`${g.coins}`, px + pw + 32, row + 1, 18, '#ffe36b', 'left', OUT, 4);
+  // hearts (lives)
+  if (g.hpFlash > 0) g.hpFlash = Math.max(0, g.hpFlash - 0.03);
+  for (let i = 0; i < MAX_HP; i++) {
+    const full = i < g.hp; if (!full && i >= START_HP && i >= g.hp) continue;
+    const hx = 30 + i * 30, hy = row + 36, k = (full && i === g.hp - 1) ? 1 + g.hpFlash * 0.5 : 1;
+    const low = g.hp === 1 && full ? 1 + Math.sin(g.t * 10) * 0.12 : 1;
+    drawHeart(hx, hy, 11 * k * low, full ? '#ff4f6e' : 'rgba(43,33,64,0.65)');
+  }
+  {
+    const bx = 18 + Math.max(START_HP, g.hp) * 30 + 6, frac = g.heartProg / HEART_EVERY;
+    if (g.hp < MAX_HP) { rrect(bx, row + 31, 60, 10, 5); c.fillStyle = 'rgba(43,33,64,0.7)'; c.fill(); rrect(bx + 2, row + 33, Math.max(6, 56 * frac), 6, 3); c.fillStyle = '#ff8fa6'; c.fill(); }
+  }
   // best
   txt(`BEST ${g.best.toLocaleString()}`, view.w - 120, row, 15, '#fff', 'right', OUT, 4);
   // combo meter lives in the floor band at the bottom
@@ -1553,6 +1577,16 @@ function drawHUD() {
   }
 }
 
+function drawHeart(x, y, r, col) {
+  const c = ctx;
+  c.save(); c.translate(x, y); c.beginPath();
+  c.moveTo(0, r * 0.95);
+  c.bezierCurveTo(-r * 1.5, -r * 0.1, -r * 0.75, -r * 1.15, 0, -r * 0.45);
+  c.bezierCurveTo(r * 0.75, -r * 1.15, r * 1.5, -r * 0.1, 0, r * 0.95);
+  c.closePath(); c.fillStyle = col; c.fill(); c.lineWidth = 3; c.strokeStyle = OUT; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.ellipse(-r * 0.4, -r * 0.35, r * 0.22, r * 0.15, -0.6, 0, 6.283); c.fill();
+  c.restore();
+}
 const MUTE = { x: 0, y: 0, w: 44, h: 44 };
 function drawMute() {
   const c = ctx;
@@ -1768,6 +1802,7 @@ window.GG = {
   g, gen, Level, verifyChunk, searchPath, newPlayer, stepPlayer, speedAt, diffAt, genNext, startRun,
   set bot(v) { g.bot = v; }, get bot() { return g.bot; },
   // fast headless simulation for playtesting: runs `sec` seconds of game time without rendering
+  get hp() { return g.hp; },
   simulate(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n && g.state === 'play'; i++) { simStep(); } return { state: g.state, x: g.p && g.p.x, score: g.score, hits: g.hits }; },
 };
 })();
