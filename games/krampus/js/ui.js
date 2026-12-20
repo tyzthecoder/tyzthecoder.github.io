@@ -110,7 +110,13 @@ $('loadBack').onclick=()=>$('loadout').classList.remove('show');
 $('loadGo').onclick=()=>{$('loadout').classList.remove('show');startGame(selChar,startW)};
 
 // ================= screens =================
-function refreshTitle(){$('heroName').textContent=CHARS[selChar].n;showBest()}
+function refreshTitle(){const c=CHARS[selChar];$('heroName').textContent=c.n;$('heroDesc').textContent=c.d;showBest()}
+{const d=$('drips');for(let i=0;i<9;i++){const e=document.createElement('i');e.style.left=(4+i*11+Math.random()*5)+'%';e.style.setProperty('--h',(10+Math.random()*26)+'px');e.style.animationDelay=(Math.random()*3.5).toFixed(2)+'s';e.style.animationDuration=(2.8+Math.random()*2).toFixed(2)+'s';d.appendChild(e)}
+ const m=$('embers');for(let i=0;i<22;i++){const e=document.createElement('i');e.style.left=(Math.random()*100)+'%';e.style.setProperty('--dx',((Math.random()-.5)*120)+'px');e.style.animationDuration=(5+Math.random()*7).toFixed(1)+'s';e.style.animationDelay=(-Math.random()*10).toFixed(1)+'s';if(Math.random()<.4)e.style.background='#ffd23f';m.appendChild(e)}
+ $('icChars').src=ICON_URL.horns;$('icShop').src=ICON_URL.gold;$('icColl').src=ICON_URL.naughty}
+function cycleChar(dir){const ks=Object.keys(CHARS);let i=ks.indexOf(selChar);for(let n=0;n<ks.length;n++){i=(i+dir+ks.length)%ks.length;if(charOk(ks[i]))break}
+  if(ks[i]===selChar){toast(CHARS[ks[(ks.indexOf(selChar)+dir+ks.length)%ks.length]].unl.toUpperCase()+' TO UNLOCK');sfx('hit');return}selChar=ks[i];startW=CHARS[selChar].start;sfx('pick');refreshTitle();const st=$('stage');st.classList.remove('swap');void st.offsetWidth;st.classList.add('swap')}
+$('chPrev').onclick=()=>cycleChar(-1);$('chNext').onclick=()=>cycleChar(1);
 const HINT=isTouch?'Left side: drag to move. Right side or DASH: dodge. Weapons fire on their own. Survive to 10:00 for the boss.':'WASD or arrows to move, Space to dash, Esc to pause. Gamepad works too. Weapons fire on their own. Survive to 10:00 for the boss.';
 let starting=false;
 function startGame(char,wid){if(starting)return;if(!charOk(char))char='krampus';wid=wid&&startOk(char,wid)?wid:CHARS[char].start;starting=true;audioInit();if(AC&&AC.state==='suspended')AC.resume();
@@ -151,7 +157,7 @@ function togglePause(){if(!G||G.demo)return;if(G.mode==='play'){G.mode='pause';j
 $('msgp').addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
   if(k==='resume')togglePause();else if(k==='settings'){$('msg').classList.remove('show');setScreen(()=>pausePanel())}
   else if(k==='menu')toMenu();else if(k==='retry'){$('msg').classList.remove('show');startGame(G.char,G.startW)}});
-function showBest(){if(!SAVE)return;const b=SAVE.best;$('best').textContent='SAVE '+slot+(b?'  ·  BEST '+fmtT(b.t)+'  ·  '+b.k+' KILLS':'')+'  ·  '+WORDER.filter(id=>wOk(id)).length+'/'+WORDER.length+' WEAPONS';$('goldT').textContent=SAVE.gold+' GOLD';$('setBtn').textContent='SETTINGS';$('shopBtn').classList.toggle('pulse',Object.keys(SHOP).some(k=>(SAVE.shop[k]||0)<SHOP[k].max&&SAVE.gold>=shopCost(k,SAVE.shop[k]||0)))}
+function showBest(){if(!SAVE)return;const b=SAVE.best;$('best').innerHTML=`<span>SAVE <b>${slot}</b></span><span>BEST <b>${b?fmtT(b.t):'--:--'}</b></span><span>KILLS <b>${SAVE.kills}</b></span><span>WEAPONS <b>${WORDER.filter(id=>wOk(id)).length}/${WORDER.length}</b></span>`;$('goldT').textContent=SAVE.gold+' GOLD';$('shopBtn').classList.toggle('pulse',Object.keys(SHOP).some(k=>(SAVE.shop[k]||0)<SHOP[k].max&&SAVE.gold>=shopCost(k,SAVE.shop[k]||0)))}
 function endGame(win){if(G.mode==='over')return;G.mode='over';G.won=win;$('lvov').classList.remove('show');$('dashBtn').style.display='none';$('rageBtn').style.display='none';$('combo').style.display='none';$('hud').style.display='none';$('warn2').classList.remove('show');
   const runGold=G.gold-(G.baseGold||0);checkUnlocks();const nb=commitRun(win);
   const sa=G.char==='santa',bossIsK=CHARS[G.char].boss==='krampus';

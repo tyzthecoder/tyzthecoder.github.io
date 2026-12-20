@@ -43,16 +43,30 @@
 <div id="intro"><div class="i1">Krampusnacht</div><div class="i2" id="introSub">5 December · the night before Saint Nicholas Day</div><div class="i3" id="introLore"></div><div class="i4">tap to skip</div></div>
 
 <div id="title">
-  <canvas id="sil" width="64" height="72" aria-hidden="true"></canvas>
+  <div id="tbg" aria-hidden="true"><canvas id="sil" width="64" height="72"></canvas><div id="chainL" class="hchain"></div><div id="chainR" class="hchain"></div><div id="embers"></div></div>
   <div id="topbar"><span id="goldT">0 GOLD</span><button class="btn alt" id="setBtn" aria-label="Settings">SETTINGS</button></div>
-  <div class="gruss">Gruß vom</div>
-  <h1>KRAMPUS</h1>
-  <div class="tag">Krampusnacht · 5 December</div>
-  <div id="hero"><canvas id="pvK" width="30" height="44"></canvas><b id="heroName">KRAMPUS</b></div>
-  <button class="btn big" id="playBtn">PLAY</button>
-  <div class="menu"><button class="btn alt" id="charsBtn">CHARACTERS</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="collBtn">COLLECTION</button></div>
-  <div id="best"></div>
-  <div id="lore"></div>
+  <div id="tmain">
+    <div id="tleft">
+      <div id="logo"><div class="gruss">Gruß vom</div><h1>KRAMPUS</h1><div id="drips" aria-hidden="true"></div><div class="tag">Krampusnacht · 5 December</div></div>
+      <div id="hero">
+        <button class="arw" id="chPrev" aria-label="Previous character"><i></i></button>
+        <div id="stage"><div id="moon"></div><canvas id="pvK" width="30" height="44"></canvas><i id="spot"></i></div>
+        <button class="arw" id="chNext" aria-label="Next character"><i></i></button>
+        <div id="heroInfo"><b id="heroName">KRAMPUS</b><small id="heroDesc"></small></div>
+      </div>
+    </div>
+    <div id="tright">
+      <button class="btn big" id="playBtn">PLAY</button>
+      <div class="menu">
+        <button class="tile" id="charsBtn"><img alt="" id="icChars"><span>HEROES</span></button>
+        <button class="tile" id="shopBtn"><img alt="" id="icShop"><span>SHOP</span></button>
+        <button class="tile" id="collBtn"><img alt="" id="icColl"><span>COLLECTION</span></button>
+      </div>
+      <div id="best"></div>
+      <div id="lore"></div>
+    </div>
+  </div>
+</div>
 </div>
 
 <script src="js/core.js"></script>
