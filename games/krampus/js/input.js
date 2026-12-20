@@ -2,7 +2,7 @@
 // ================= input =================
 const keys={};const joy={on:false,id:null,sx:0,sy:0,x:0,y:0};const pad={x:0,y:0,prev:{}};let padSel=0;
 function inGame(){return G&&!G.demo&&(G.mode==='play'||G.mode==='intro')}
-addEventListener('keydown',e=>{keys[e.code]=true;if((e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat)tryDash();
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)activateRage();if((e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat)tryDash();
   if(G&&!G.demo){if((e.code==='Escape'||e.code==='KeyP')&&(G.mode==='play'||G.mode==='pause'))togglePause();
     if(G.mode==='lvl'&&/^Digit[1-4]$/.test(e.code))pick(+e.code.slice(5)-1);
     if(G.mode==='lvl'&&e.code==='KeyR')$('lvBtns').querySelector('[data-l=reroll]').click();
@@ -13,7 +13,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if((e.code==='Space'||e.code===
       if(e.code==='KeyH'){G.stare=2.8;sfx('drone');G.watcher={x:G.camX+W-26,y:G.camY+H*.5,t:0};G.words.push({x:G.p.x+30,y:G.p.y+40,txt:'HE SEES YOU',t:1})}
       if(e.code==='KeyG')G.t=Math.max(G.t,400);if(e.code==='KeyC')openChest();
       if(e.code==='KeyE'){G.t=Math.max(G.t,400);G.weapons[0].lvl=WMAX;G.passives[EVO[G.weapons[0].id].p]=1;recalc();openChest()}
-      if(e.code==='KeyL'){G.xp+=G.need}if(e.code==='KeyM')G.gold+=500;
+      if(e.code==='KeyL'){G.xp+=G.need}if(e.code==='KeyU')G.rage=100;if(e.code==='KeyM')G.gold+=500;
       if(e.code==='KeyN'){for(let i=0;i<300;i++){const[x,y]=spawnPos();spawnEnemy('elf',x,y)}}}}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&G&&!G.demo)e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -41,7 +41,7 @@ function pollPad(){pad.x=0;pad.y=0;const gp=navigator.getGamepads?[...navigator.
   if(!G)return;
   if(G.demo){if(A&&!$('loadout').classList.contains('show'))$('playBtn').click();else if(A)$('loadGo').click();return}
   if(St&&(G.mode==='play'||G.mode==='pause'))togglePause();
-  if(G.mode==='play'&&(A||edge(2)))tryDash();
+  if(G.mode==='play'&&(A||edge(2)))tryDash();if(G.mode==='play'&&(edge(3)||edge(5)))activateRage();
   if(G.mode==='intro'&&A){G.introT=Math.max(G.introT,1.8);beginPlay()}
   if(G.mode==='lvl'){const cs=$('cards').children;if(L)padSel=(padSel+cs.length-1)%cs.length;if(Rr)padSel=(padSel+1)%cs.length;if(cs[padSel])cs[padSel].focus();if(A)pick(padSel);if(edge(3))$('lvBtns').querySelector('[data-l=reroll]').click()}
   if(G.mode==='chest'&&A)closeChest();

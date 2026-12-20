@@ -64,6 +64,7 @@ function render(){
   for(const h of G.halves)if(!h.fly)drawHalf(h);
   for(const gh of G.ghosts){ctx.globalAlpha=gh.a;drawSpr({s:gh.fr.w,w:gh.fr.w},gh.x,gh.y,gh.face,false);ctx.globalAlpha=1}
   // y-sorted world: decor + entities
+  drawPowerUnder(T);drawOutline(T);
   const list=drawList;list.length=0;for(const o of dec)list.push(o);
   for(const e of G.enemies)if(!e.dead&&e.x>cx-60&&e.x<cx+W+60&&e.y>cy-10&&e.y<cy+H+80)list.push(e);
   if(!G.demo){PLR.y=p.y;list.push(PLR)}for(const al of G.allies)list.push(al);if(G.sleigh&&G.sleigh.t>=2.2&&!G.sleigh.isK){SLG.y=G.sleigh.y1+8;list.push(SLG)}
@@ -72,7 +73,7 @@ function render(){
     if(it.t){drawDecor(it,T);continue}
     if(it.pl){drawPlayer(T);continue}
     if(it.sl){const sl=G.sleigh;ctx.drawImage(SLEIGH,Math.round(sl.x1-cx-23),Math.round(sl.y1+8-cy-24));continue}
-    if(it.isAl){shadow(it.x,it.y,14);drawSpr(SPR.krampus.walk[Math.floor(it.ph*16)%8],it.x,it.y,1,false);continue}
+    if(it.isAl){shadow(it.x,it.y,14);const fr=SPR.krampus.walk[Math.floor(it.ph*16)%8];if(it.ghost){ctx.globalAlpha=.75;drawSpr({s:tintOf(fr,'#ff3a2a'),w:fr.w},it.x,it.y,it.vx>0?1:-1,false);ctx.globalAlpha=1;glowPush(it.x-cx,it.y-14-cy,GLOW_RED,.5)}else drawSpr(fr,it.x,it.y,it.vx>0?1:-1,false);continue}
     const e=it;if(e.boss&&e.st==='enter')continue;if(!e.prop)shadow(e.x,e.y,e.r*2+3);
     let fr;if(e.boss&&!e.moving)fr=e.fri[Math.floor(e.ph*5)%e.fri.length];else{const L=e.fr.length;fr=e.fr[((Math.floor(e.ph*(e.boss?9:e.mode===2?14:7)+Math.abs(e.x)*.01)%L)+L)%L]}
     if(e.elite||(e.boss&&e.phase>1)){const col=e.boss?'#ff2a3a':'#ffd23f';glowPush(e.x-cx,e.y-e.h/2-cy,e.boss?GLOW_RED:GLOW_GOLD,.5+Math.sin(T*8)*.15);const o=tintOf(fr,col),X=Math.round(e.x-cx-o.width/2),Y=Math.round(e.y-cy-o.height);ctx.save();if(e.face<0){ctx.translate(X+o.width,Y);ctx.scale(-1,1)}else ctx.translate(X,Y);for(const[ox,oy]of[[-1,0],[1,0],[0,-1],[0,1]])ctx.drawImage(o,ox,oy);ctx.restore()}
@@ -85,13 +86,14 @@ function render(){
     if(e.charge&&e.mode===1){ctx.fillStyle='rgba(255,40,60,'+(.5+Math.sin(T*30)*.3)+')';for(let i=10;i<150*U;i+=6)ctx.fillRect(Math.round(e.x-cx+e.cdx*i),Math.round(e.y-8-cy+e.cdy*i),2,2)}
     if(e.sp>0&&Math.random()<.5)part('k',e.x+(Math.random()-.5)*10,e.y,1,(Math.random()-.5)*40,(Math.random()-.5)*10,40+Math.random()*40,'#ffffff',Math.random()<.3?2:1)}
   for(const h of G.halves)if(h.fly)drawHalf(h);
+  drawRage(T);drawPowerOver(T);
   for(let i=0;i<PN;i++){const q=PP[i];ctx.fillStyle=q.c;if(q.k==='v'){ctx.fillRect(Math.round(q.x-cx),Math.round(q.y-cy),1,1);continue}ctx.fillRect(Math.round(q.x-cx),Math.round(q.y-q.z-cy),q.s,q.s)}
   // smoke
   for(const s of G.smoke){s.life-=rdt;s.z+=rdt*14;s.x+=rdt*(5+Math.sin(s.z*.2)*4);s.s=1+(3-s.life)*.8;ctx.globalAlpha=Math.max(0,s.life/3)*(s.dark?.7:.5);ctx.fillStyle=s.dark?'#2a2030':'#c8cfe0';const S=Math.round(s.s);ctx.fillRect(Math.round(s.x-cx-S/2),Math.round(s.y-s.z-cy-S/2),S,S)}
   ctx.globalAlpha=1;G.smoke=G.smoke.filter(s=>s.life>0);
   const santa=G.char==='santa';
-  for(const w of G.weapons)if(w.id==='orbit')for(const[bx,by,i]of w.balls){const X=bx-cx,Y=by-cy;ctx.fillStyle=santa?'#f2b632':'#7d8794';const px=p.x-cx,py=p.y-13-cy;for(let t=.2;t<.9;t+=.12)ctx.fillRect(Math.round(px+(X-px)*t),Math.round(py+(Y-py)*t),1,1);const img=santa?COIN:BALL;ctx.drawImage(img,Math.round(X-img.width/2),Math.round(Y-img.height/2))}
-  for(const f of G.fx){
+  for(const w of G.weapons)if(w.id==='orbit')for(const[bx,by,i]of w.balls){const X=bx-cx,Y=by-cy;ctx.fillStyle=santa?'#f2b632':'#7d8794';const px=p.x-cx,py=p.y-13-cy;for(let t=.2;t<.9;t+=.12)ctx.fillRect(Math.round(px+(X-px)*t),Math.round(py+(Y-py)*t),1,1);const img=santa?COIN:BALL,big=w.evo?2:1;ctx.drawImage(img,Math.round(X-img.width*big/2),Math.round(Y-img.height*big/2),img.width*big,img.height*big);if(w.evo)glowPush(X,Y,santa?GLOW_GOLD:GLOW_RED,.35)}
+  for(const f of G.fx){if(f.op){drawOpFx(f,T);continue}
     if(f.k==='lash')drawLash(f);
     else if(f.k==='vortex'){const a=Math.min(1,f.life/.3,(f.max-f.life)/.2+.2),X=p.x-cx,Y=p.y-10-cy;ctx.globalAlpha=a;
       for(let ring=0;ring<3;ring++){const r=f.r*(1-ring*.3),n=Math.min(70,Math.max(12,r*.9|0));for(let i=0;i<n;i++){if((i+ring)%3===0)continue;const an=i/n*6.283+f.ang*(ring%2?-1:1)*(1+ring*.3);ctx.fillStyle=santa?(ring?'#ffd23f':'#fff3a0'):(ring?'#7b3fbf':'#c39aff');ctx.fillRect(Math.round(X+Math.cos(an)*r),Math.round(Y+Math.sin(an)*r*.8),2,ring?1:2)}}
@@ -105,8 +107,8 @@ function render(){
       if(!santa){ctx.fillStyle='#4a2e1c';for(const q of[-3,0,3]){ctx.fillRect(Math.round(X+c*q-s*2),Math.round(Y+s*q+c*2),1,1);ctx.fillRect(Math.round(X+c*(q-1)+s*2),Math.round(Y+s*(q-1)-c*2),1,1)}}
       else{ctx.fillStyle='#fff';ctx.fillRect(Math.round(X+c*6),Math.round(Y+s*6),1,1)}}
     else if(pr.k==='shard'){ctx.save();ctx.translate(Math.round(pr.x-cx),Math.round(pr.y-cy));ctx.rotate(pr.a);ctx.drawImage(SHARD,-4,-2);ctx.restore()}
-    else if(pr.k==='log'){shadow(pr.x,pr.y,14*pr.sz);ctx.save();ctx.translate(Math.round(pr.x-cx),Math.round(pr.y-cy-5));ctx.rotate(Math.round(pr.life*10)*Math.PI/4);const s2=pr.sz>1.2?1.5:1;ctx.drawImage(YULELOG,-8*s2,-4.5*s2,16*s2,9*s2);ctx.restore();glowPush(pr.x-cx,pr.y-cy-4,GLOW_FIRE,.4)}
-    else if(pr.k==='candy'){ctx.save();ctx.translate(Math.round(pr.x-cx),Math.round(pr.y-cy));ctx.rotate(Math.round(pr.t*24)*Math.PI/4);const s2=pr.sz>1.2?1.4:1;ctx.drawImage(CANEB,-5.5*s2,-5.5*s2,11*s2,11*s2);ctx.restore()}
+    else if(pr.k==='log'){shadow(pr.x,pr.y,14*pr.sz);ctx.save();ctx.translate(Math.round(pr.x-cx),Math.round(pr.y-cy-5));ctx.rotate(Math.round(pr.life*10)*Math.PI/4);const s2=pr.bounce?2:pr.sz>1.2?1.5:1;ctx.drawImage(YULELOG,-8*s2,-4.5*s2,16*s2,9*s2);ctx.restore();glowPush(pr.x-cx,pr.y-cy-4,GLOW_FIRE,pr.bounce?.9:.4)}
+    else if(pr.k==='candy'){ctx.save();ctx.translate(Math.round(pr.x-cx),Math.round(pr.y-cy));ctx.rotate(Math.round(pr.t*24)*Math.PI/4);const s2=pr.sz>=2?2:pr.sz>1.2?1.4:1;ctx.drawImage(CANEB,-5.5*s2,-5.5*s2,11*s2,11*s2);ctx.restore()}
     else if(pr.k==='bomb'){shadow(pr.x,pr.y,6);const img=santa?GOLDBAG:COAL;ctx.save();ctx.translate(Math.round(pr.x-cx),Math.round(pr.y-pr.z-cy));ctx.rotate(Math.round(pr.t*12)*Math.PI/2);ctx.drawImage(img,-(img.width>>1),-(img.height>>1));ctx.restore();if(!santa&&Math.random()<.6)part('f',pr.x,pr.y,pr.z,(Math.random()-.5)*10,(Math.random()-.5)*10,0,'#ff7a1a',1)}}
   for(const q of G.eproj){const X=Math.round(q.x-cx),Y=Math.round(q.y-cy);ctx.fillStyle='rgba(255,30,50,'+(.45+Math.sin(T*20)*.2)+')';ctx.fillRect(X-5,Y-5,10,1);ctx.fillRect(X-5,Y+5,10,1);ctx.fillRect(X-5,Y-5,1,10);ctx.fillRect(X+5,Y-5,1,11);
     if(q.k==='spear'){const c=Math.cos(q.a),sn=Math.sin(q.a);for(let i=-9;i<=9;i++){ctx.fillStyle=(i+20)%4<2?'#e0304a':'#fff';ctx.fillRect(Math.round(q.x-cx+c*i),Math.round(q.y-cy+sn*i),2,2)}continue}
@@ -136,6 +138,8 @@ function render(){
   if(!G.demo&&G.mode==='intro'){const t=G.introT,r=t<.3?0:Math.pow(Math.min(1,(t-.3)/1.6),2)*Math.hypot(W,H),X=Math.round(p.x-cx),Y=Math.round(p.y-16-cy);
     ctx.fillStyle='#05040a';ctx.beginPath();ctx.rect(0,0,W,H);if(r>0)ctx.arc(X,Y,r,0,Math.PI*2,true);ctx.fill('evenodd');
     if(t>1.1&&t<2.2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin((t-1.1)/1.1*Math.PI);ctx.drawImage(GLOW_RED,X-45,Y-55);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
+  if(G.rageT>0){ctx.globalAlpha=.45+Math.sin(T*12)*.15;ctx.drawImage(VIGR,0,0);ctx.globalAlpha=1}if(G.frenzy&&!(G.rageT>0)){ctx.globalAlpha=.18+Math.sin(T*8)*.08;ctx.drawImage(VIGR,0,0);ctx.globalAlpha=1}
+  if(G.redF>0){ctx.globalAlpha=G.redF;ctx.fillStyle='#ff1a2a';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;G.redF-=rdt}
   if(G.flash>0){ctx.globalAlpha=Math.min(1,G.flash);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;G.flash-=rdt*2.2}
   if(G.demo)return;
   if(G.sleigh&&G.sleigh.t<2.2){const sl=G.sleigh,k=Math.min(1,sl.t/2.2),e2=1-Math.pow(1-k,2),X=sl.x0+(sl.x1-sl.x0)*e2,Yg=sl.y0+(sl.y1-sl.y0)*e2,alt=(1-e2)*140;
@@ -160,7 +164,7 @@ function drawPlayer(T,over){const p=G.p,S=SPR[G.char];
   shadow(p.x,p.y,14);let fr;if(p.atk>0)fr=S.atk[0];else if(p.moving)fr=S.walk[Math.floor(p.anim)%8];else fr=S.idle[Math.floor(T*5)%4];
   const hit=p.flash>0;let vis;if(G.mode==='intro')vis=Math.max(.02,Math.min(1,(G.introT-1.1)/.7));
   if(p.hurt>0&&!hit&&Math.floor(T*20)%2)ctx.globalAlpha=.55;
-  drawSpr(hit?{s:fr.r,w:fr.r}:fr,p.x,p.y,p.atk>0?(p.atkDir||p.face):p.face,false,hit?1.15:1,hit?.88:1,vis);ctx.globalAlpha=1}
+  const rs=G.rageT>0?2:1;drawSpr(hit?{s:fr.r,w:fr.r}:fr,p.x,p.y,p.atk>0?(p.atkDir||p.face):p.face,false,(hit?1.15:1)*rs,(hit?.88:1)*rs,vis);ctx.globalAlpha=1}
 function krampuslauf(){const p=G.p;sfx('chains');sfx('bell');for(let i=0;i<8;i++)G.allies.push({isAl:true,x:G.camX-40-i*22-Math.random()*20,y:p.y-80+i*22+(Math.random()-.5)*10,vx:(200+Math.random()*40)*U,ph:Math.random()})}
 function drawHalf(h){const sx=h.sx||0,sw=h.sw||h.img.width,X=Math.round(h.x-cx),Y=Math.round(h.y-h.z-cy),w=sw*h.sc,hh=h.sh*h.sc;
   ctx.save();ctx.globalAlpha=Math.min(1,h.life);ctx.translate(X,Y-(h.fly?0:hh/2));ctx.rotate(h.rot);ctx.drawImage(h.img,sx,h.sy,sw,h.sh,-w/2|0,-hh/2|0,w,hh);ctx.restore()}

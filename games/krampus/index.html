@@ -14,19 +14,21 @@
 <div id="hud">
   <div id="xpbar"><div id="xpfill"></div><span id="lvl">LV 1</span></div>
   <div id="hpbar"><div id="hpfill"></div></div>
+  <div id="ragebar"><div id="ragefill"></div><span id="rageLbl">RAGE</span></div>
   <div id="hrow">
     <div id="inv"></div>
-    <div><div id="time">00:00</div></div>
+    <div id="mid"><div id="time">00:00</div><div id="combo"></div></div>
     <div id="right"><button id="pauseBtn" aria-label="Pause">II</button><div id="kills">0 KILLS</div><div id="goldHud">0 GOLD</div><div id="pow">POWER 1</div></div>
   </div>
   <div id="bossbar"><b id="bossname">SANTA CLAUS</b><div><div id="bossfill"></div></div><small id="bossph">PHASE 1</small></div>
 </div>
 <div id="toast"></div>
 <div id="bigText"></div>
+<div id="streak"></div>
 <div id="warn2"><b>WARNING</b><span>SOMETHING IS COMING</span></div>
 <div id="achPop"></div>
-<div id="combo"></div>
 <button id="dashBtn" aria-label="Dash">DASH</button>
+<button id="rageBtn" aria-label="Rage">RAGE</button>
 
 <div class="ov" id="lvov"><div class="panel"><h2 id="lvTitle">LEVEL UP!</h2><div class="cards" id="cards"></div><div class="row lvb" id="lvBtns"></div></div></div>
 <div class="ov" id="meta"><div class="panel wide" id="metap"></div></div>
@@ -42,28 +44,28 @@
 
 <div id="title">
   <canvas id="sil" width="64" height="72" aria-hidden="true"></canvas>
+  <div id="topbar"><span id="goldT">0 GOLD</span><button class="btn alt" id="setBtn" aria-label="Settings">SETTINGS</button></div>
   <div class="gruss">Gruß vom</div>
   <h1>KRAMPUS</h1>
-  <div class="tag">Krampusnacht · 5 December · the naughty list has no survivors</div>
+  <div class="tag">Krampusnacht · 5 December</div>
   <div id="hero"><canvas id="pvK" width="30" height="44"></canvas><b id="heroName">KRAMPUS</b></div>
   <button class="btn big" id="playBtn">PLAY</button>
-  <div class="row menu"><button class="btn alt" id="charsBtn">CHARACTERS</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="collBtn">COLLECTION</button><button class="btn alt" id="setBtn">SETTINGS</button><button class="btn alt" id="savesBtn">SAVE 1</button><button class="btn alt" id="rot">FULLSCREEN</button></div>
-  <div id="goldT"></div>
+  <div class="menu"><button class="btn alt" id="charsBtn">CHARACTERS</button><button class="btn alt" id="shopBtn">SHOP</button><button class="btn alt" id="collBtn">COLLECTION</button></div>
   <div id="best"></div>
-  <div id="hint"></div>
   <div id="lore"></div>
-  <div id="warn">Warning: gore, disturbing imagery and sudden scares. Set scares to MILD in Settings.</div>
 </div>
 
 <script src="js/core.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/combat.js"></script>
+<script src="js/sig.js"></script>
 <script src="js/levelup.js"></script>
 <script src="js/data.js"></script>
 <script src="js/input.js"></script>
 <script src="js/update.js"></script>
 <script src="js/render.js"></script>
+<script src="js/op.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

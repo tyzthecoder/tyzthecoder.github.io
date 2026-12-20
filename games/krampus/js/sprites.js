@@ -215,6 +215,8 @@ luck:["..gg.gg.",".gyyggyg",".gyyyyyg","..gyyyg.","...gyg..","...n....","..n....
 ledger:["kkkkkkk.","kwwwwwk.","kwkkwwk.","kwwwwwk.","kwkkkwk.","kwwwwwk.","kwrrwwk.","kkkkkkk."],
 bomb:["...yo...","....r...",".kkrkkk.",".kkrkkk.",".rrrrrr.",".kkrkkk.",".kkrkkk.","........"],
 freeze:["..cccc..",".cwwwwc.","cwwcwwwc","cwwwwwwc",".cwwwwc.","..nnnn..",".nnnnnn.","........"],
+santasack:["...rr...","..r..r..","..nnnn..",".nNnnnn.","nNnrrnnn","nnnryrnn","nNnnnnnn",".nnnnnn."],
+wrench:[".....cc.","....c..c","....c.cc","...cCc..","..cCc...",".cCc....","cCc.....","cc......"],
 gold:["..yyyy..",".yggggy.","yggyyggy","ygyggygy","ygyggygy","yggyyggy",".yggggy.","..yyyy.."]};
 const ICON_URL={};for(const k in ICONS)ICON_URL[k]=mkSprite(ICONS[k],IC_PAL).toDataURL();
 
