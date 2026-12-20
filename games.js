@@ -300,9 +300,9 @@ window.SITE = {
  ],
  "updates": [
   {
-   "title": "Weird Game: you can actually die now",
+   "title": "Weird Game: the big glow-up",
    "game": "weird-game",
-   "text": "Weird Game got a proper fix-up:\n\n- You now have 3 hearts. Every hit takes one, and you die when they're gone\n- You still drop your coins when you get hit, but they disappear faster, so grab them quick\n- Every 60 coins gives you an extra heart (max 5)\n- Sideways sections are way smoother: no more wobbling when you go in, and a short safe moment when you go in and come out"
+   "text": "Weird Game got a massive update:\n\n- 5 WORLDS: Goblin Meadow, Sunset Canyon, Crystal Caves, Candy Chaos and The Weird Void, each with its own look. Bonus points every time you reach a new one\n- 3 hearts: every hit takes one, and you die when they're gone. Every 60 coins gives you an extra heart (max 5)\n- Power-ups: Shield (blocks one hit), Magnet (pulls coins in), x2 Coins and Hearts\n- New hazard: LASER GATES. They swap between top and bottom, so be on the side that's off\n- Music that speeds up the faster you go\n- Sideways sections are way smoother\n- Distance counter, best distance, and a better death screen showing how far you got\n- Red screen flash when you get hit, and the screen pulses red on your last heart"
   },
   {
    "title": "Deep Dig: gas pockets look gross now",
