@@ -300,6 +300,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "KRAMPUS: power scaling + chests",
+   "game": "krampus",
+   "text": "KRAMPUS isn't too easy anymore.\n\n- New POWER level (under your kills). The game looks at your weapons, items and level, and sends more elves, tougher elves and nastier enemy types the stronger you get\n- If you're cruising on full HP it slowly turns the pressure up (shown with an up arrow). If you're nearly dead it eases off (down arrow)\n- The Saint Nicholas boss scales with your power too\n\nChests got a proper opening: the chest drops in, shakes, bursts open with light rays and coins, then your rewards spin like a slot machine. Sometimes you get 3 or even 5 rewards (JACKPOT!)\n\nEvolutions have their own animation: your weapon and its partner item smash together and the evolved weapon appears in a red flash."
+  },
+  {
    "title": "KRAMPUS: something is wrong",
    "game": "krampus",
    "text": "KRAMPUS got a lot creepier. The longer the night goes on, the worse it gets.\n\n- The lights go out house by house and the dark closes in around you\n- You'll hear whispering and giggling, and the music slowly goes out of tune\n- Sometimes everything just stops and stares at you\n- Something tall with antlers watches you from the edge of the screen\n- There are footprints that aren't yours, and messages written in the snow\n- Faces in the windows\n- A heartbeat when you're low on HP\n\nWarning: disturbing imagery and sudden scares. Set SCARES to MILD in the pause menu to turn off the jump scares."
