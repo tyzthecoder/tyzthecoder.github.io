@@ -12,7 +12,7 @@ window.SITE = {
    "a": "#e8bd66",
    "b": "#d66a60",
    "badge": "New",
-   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, teams of two, and online lobbies to race your friends.",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, and online lobbies with post-race spectating.",
    "file": "/drift-critters/",
    "drive": ""
   },
@@ -314,6 +314,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Drift Critters — Sunday Drive",
+   "text": "A calmer original console-lounge soundtrack with soft electric piano, glassy bells, warm chords and stereo ambience. A cleaner main menu, relaxed critter expressions, steering-linked arm motion and smoother body lean. Multiplayer racers can now spectate unfinished drivers, switch camera targets and view live results after finishing. Teams are gone: every racer competes independently. Career, saves, controller support and Time Trial records are unchanged.",
+   "game": "drift-critters"
+  },
   {
    "title": "Drift Critters — Roadside Club Polish",
    "text": "A cosier, more polished racing experience: cinematic main menu, locally hosted fonts, cleaner HUD, results and settings, planted driver animations with smoother suspension and steering, refined vehicle and scenery textures, better track lighting and road detail, wind ambience and lighter particle updates. Time Trial Records now has direct track selection, personal bests and easier nickname setup. Export or import a portable save in Settings to transfer career progress, unlocks, records and preferences while keeping your best progress and excluding worldwide credentials. Fine pixelisation is now the default for new players. Existing race modes, multiplayer and handling-2 worldwide rankings remain intact. 128 driving checks and 14 input, animation, effects and save tests passed.",
