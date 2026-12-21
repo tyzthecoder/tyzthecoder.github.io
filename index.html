@@ -563,6 +563,7 @@
   .xmas-foot{display:none;color:var(--gold);font-weight:650;margin-bottom:6px}
   @media (prefers-reduced-motion:reduce){ .xmas #snow{display:none} }
 </style>
+<link rel="stylesheet" href="library.css">
 </head>
 <body>
 <div class="glow" aria-hidden="true"><i></i><i></i></div>
@@ -586,28 +587,25 @@
 <div class="wrap">
   <header>
     <a class="logo" href="./" aria-label="Tyz's Games home">
-      <span class="logo-word" id="logo" aria-hidden="true"></span>
-      <small>Free games you can play right in your browser</small>
+      <span class="brand-mark" aria-hidden="true">T<span>.</span></span><span class="brand-copy"><span class="logo-word" id="logo" aria-hidden="true"></span><small>Free browser games</small></span>
       <span class="xmas-chip" id="xmas-chip"></span>
     </a>
+    <nav class="main-nav" aria-label="Main navigation"><a href="#library">Games</a><a href="#updates-h">Updates</a></nav>
     <div class="tools">
-      <input class="search" id="search" type="search" placeholder="Search games" aria-label="Search games">
-      <button class="btn-ghost" id="random" type="button"><span class="dice" aria-hidden="true">🎲</span>Pick one for me</button>
+      <button class="btn-ghost" id="random" type="button"><span aria-hidden="true" class="shuffle-icon">↝</span> Pick a game</button>
       <button class="btn-ghost btn-suggest" type="button" data-suggest>Suggest something</button>
     </div>
   </header>
 
   <main>
-    <div class="tags" id="tags" role="group" aria-label="Filter by type"></div>
-    <section class="select" aria-label="Game library">
-      <ul class="list" id="list" role="listbox" aria-label="Games"></ul>
+    <section class="select" aria-label="Featured game" id="featured">
       <div class="stage" id="stage" aria-live="polite">
         <div class="art" id="art">
           <div class="rings"></div>
           <div class="cover" id="cover"></div>
           <div class="sparks" id="sparks"></div>
           <div class="shine"></div>
-          <span class="badge" id="badge" hidden></span>
+          <div class="art-caption" id="art-caption" aria-hidden="true"></div>
           <div class="big" id="big" aria-hidden="true"></div>
           <div class="shots" id="shots"></div>
           <button class="arrow prev" id="prev" type="button" aria-label="Previous screenshot" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -615,18 +613,26 @@
           <div class="dots" id="dots" hidden></div>
         </div>
         <div class="info">
+          <div class="feature-meta"><span id="hero-label">Featured game</span><span class="badge" id="badge" hidden></span></div>
           <h1 id="title"></h1>
-          <p id="desc"></p>
           <div class="game-tags" id="game-tags"></div>
+          <p id="desc"></p>
           <div class="actions">
             <span class="play-wrap"><a class="play" id="play" href="#">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg>
               Play now
             </a></span>
             <a class="dl" id="dl" href="#" target="_blank" rel="noopener">Download</a>
+            <button class="favorite-hero" id="hero-favorite" type="button" aria-pressed="false" aria-label="Add to favorites">☆</button>
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="library" class="library-section" aria-labelledby="library-h">
+      <div class="library-heading"><div><h2 id="library-h">Game library</h2><p id="game-count" aria-live="polite"></p></div><div class="library-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input class="search" id="search" type="search" placeholder="Search games..." aria-label="Search games"></label><label class="sort-label"><span class="sr-only">Sort games</span><select id="sort-games"><option value="featured">Featured</option><option value="az">A–Z</option><option value="recent">Recently played</option></select></label></div></div>
+      <div class="library-filters"><div class="tags" id="tags" role="group" aria-label="Filter by type"></div><button id="favorites-filter" class="tag" type="button" aria-pressed="false"><span aria-hidden="true">☆</span> Favorites</button></div>
+      <ul class="list" id="list" aria-label="Games"></ul>
     </section>
 
     <div class="lower">
@@ -713,8 +719,8 @@ const FORM = {
   name:  "entry.383883415",
 };
 
-const GAMES = (window.SITE||{}).games || [];
-const UPDATES = (window.SITE||{}).updates || [];
+const GAMES = ((window.SITE||{}).games || []).filter(g=>g.id!=="jackpot");
+const UPDATES = ((window.SITE||{}).updates || []).filter(u=>u.game!=="jackpot");
 /* ===== END OF EDITABLE PART ===== */
 
 const $ = id => document.getElementById(id);
@@ -779,36 +785,72 @@ for(let i=0;i<(isLite()?0:18);i++){
   $("sparks").appendChild(s);
 }
 
-/* list */
-const hl = document.createElement("div"); hl.className="hl";
-let activeTag = "All";
-function renderList(filter=$("search").value){
-  const q = filter.trim().toLowerCase();
-  const shown = GAMES.filter(g => (g.title+" "+g.desc+" "+(g.tags||[]).join(" ")).toLowerCase().includes(q)
-                               && (activeTag==="All" || (g.tags||[]).includes(activeTag)));
-  list.innerHTML = "";
-  list.appendChild(hl);
-  if(!shown.length){ list.insertAdjacentHTML("beforeend",'<li class="empty">No games match that. Try another word or filter.</li>'); hl.style.height="0"; return; }
-  shown.forEach((g,i)=>{
-    const li = document.createElement("li");
-    li.style.setProperty("--i", (filter||activeTag!=="All") ? i*.5 : i);
-    li.innerHTML = `<button class="item" role="option" data-id="${g.id}" aria-selected="${g.id===current}">
-      <span class="chip" style="background:linear-gradient(135deg,${g.a},${g.b})">${g.short}</span>
-      <span class="item-text"><span class="item-name">${g.title}</span><span class="item-tag">${g.desc.split(/[.,]/)[0]}</span></span>
-      ${g.badge?`<span class="item-badge">${g.badge}</span>`:""}
-    </button>`;
-    list.appendChild(li);
+/* Library: use the studio's screenshots rather than generic initials. Titles without art
+   have distinct illustrated CSS posters; actual cover assets remain the user's own. */
+const ART = {
+  "drift-critters":4, "krampus":2, "cyber-survivors":2, "wheelie-legend":1, "graveward":1,
+  "puff-riff":2, "splice":3, "colossus":3, "cyber-highway":1, "aether-alchemy":1,
+  "echo-arena":1, "deep-dig":1, "boomerangutan":1, "beaver-dam":1, "weird-game":1, "soul-overload":1
+};
+const DESIGNS = {
+  "drift-critters":"rally","krampus":"winter","lumen":"lumen","cyber-survivors":"neon","soul-overload":"arcane",
+  "last":"noir","wheelie-legend":"sunset","graveward":"forest","puff-riff":"bubble","splice":"lab","colossus":"ember",
+  "cursor-exe":"terminal","cyber-highway":"speed","rewind":"film","aether-alchemy":"arcane","echo-arena":"neon",
+  "deep-dig":"mine","boomerangutan":"jungle","beaver-dam":"water","weird-game":"gravity"
+};
+const artPath=(id,n=1)=>`screenshots/${id}${n===1?"":"-"+n}.webp`;
+function getLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
+function setLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+const favorites=new Set(getLocal("tyz-favorites",[]).filter?.(id=>GAMES.some(g=>g.id===id))??[]);
+let recent=getLocal("tyz-recent",[]); if(!Array.isArray(recent))recent=[];
+let activeTag="All", favoritesOnly=false, currentShown=[];
+const matchesSearch=g=> (g.title+" "+g.desc+" "+(g.tags||[]).join(" ")).toLowerCase().includes($("search").value.trim().toLowerCase());
+function visibleGames(){
+  let shown=GAMES.filter(g=>matchesSearch(g)&&(activeTag==="All"||(g.tags||[]).includes(activeTag))&&(!favoritesOnly||favorites.has(g.id)));
+  const sort=$("sort-games").value;
+  if(sort==="az")shown.sort((a,b)=>a.title.localeCompare(b.title));
+  if(sort==="recent")shown.sort((a,b)=>(recent.indexOf(a.id)<0?999:recent.indexOf(a.id))-(recent.indexOf(b.id)<0?999:recent.indexOf(b.id)));
+  return shown;
+}
+function updateFavorite(id){
+  for(const b of document.querySelectorAll("[data-favorite]"))if(b.dataset.favorite===id){
+    const on=favorites.has(id);b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",(on?"Remove from":"Add to")+" favorites");b.textContent=on?"★":"☆";
+  }
+}
+function toggleFavorite(id){
+  favorites.has(id)?favorites.delete(id):favorites.add(id);setLocal("tyz-favorites",[...favorites]);updateFavorite(id);
+  if(favoritesOnly)renderList();
+}
+function renderList(){
+  currentShown=visibleGames();list.replaceChildren();
+  $("game-count").textContent=`${currentShown.length} ${currentShown.length===1?"game":"games"}${favoritesOnly?" saved":""}`;
+  list.classList.toggle("default-layout",!favoritesOnly&&activeTag==="All"&&!$("search").value.trim()&&$("sort-games").value==="featured");
+  if(!currentShown.length){const li=document.createElement("li");li.className="empty";li.textContent=favoritesOnly?"No favorites match. Save a game using the star.":"No games match. Try a different search or filter.";list.append(li);return;}
+  currentShown.forEach((g,i)=>{
+    const li=document.createElement("li");li.className="game-card";li.dataset.gameId=g.id;
+    li.dataset.design=DESIGNS[g.id]||"arcane";li.style.setProperty("--ca",g.a);li.style.setProperty("--cb",g.b);li.style.setProperty("--i",Math.min(i,12));
+    const b=document.createElement("button");b.className="item";b.type="button";b.dataset.id=g.id;b.setAttribute("aria-pressed",String(g.id===current));
+    const poster=document.createElement("span");poster.className="card-poster";
+    if(ART[g.id]){
+      const img=document.createElement("img");img.alt="";img.src=artPath(g.id);img.loading=i<4?"eager":"lazy";img.decoding="async";img.onerror=()=>{img.remove();poster.classList.add("poster-fallback");};poster.append(img);
+    }else poster.classList.add("poster-fallback");
+    const graphic=document.createElement("span");graphic.className="poster-graphic";graphic.setAttribute("aria-hidden","true");poster.append(graphic);
+    const mark=document.createElement("span");mark.className="poster-title";mark.textContent=g.title;poster.append(mark);
+    if(g.badge){const badge=document.createElement("span");badge.className="item-badge";badge.textContent=g.badge;poster.append(badge);}
+    const body=document.createElement("span");body.className="item-text";
+    const name=document.createElement("span");name.className="item-name";name.textContent=g.title;
+    const tags=document.createElement("span");tags.className="card-genres";tags.textContent=(g.tags||[]).slice(0,2).join(" · ");
+    body.append(name,tags);b.append(poster,body);
+    const fav=document.createElement("button");fav.type="button";fav.className="card-favorite";fav.dataset.favorite=g.id;
+    const play=document.createElement("button");play.type="button";play.className="card-play";play.dataset.launch=g.id;play.setAttribute("aria-label","Play "+g.title);play.textContent="▶";
+    li.append(b,fav,play);list.append(li);updateFavorite(g.id);
   });
-  requestAnimationFrame(moveHighlight);
+  moveHighlight();
 }
-function moveHighlight(){
-  const b = list.querySelector(`[data-id="${current}"]`);
-  if(!b){ hl.style.height="0"; return; }
-  const li = b.parentElement;
-  hl.style.transform = `translateY(${li.offsetTop}px)`;
-  hl.style.height = li.offsetHeight+"px";
-}
-
+function moveHighlight(){list.querySelectorAll(".item").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.id===current));b.closest(".game-card").classList.toggle("selected",b.dataset.id===current);});}
+$("sort-games").addEventListener("change",()=>renderList());
+$("favorites-filter").addEventListener("click",e=>{favoritesOnly=!favoritesOnly;e.currentTarget.setAttribute("aria-pressed",String(favoritesOnly));renderList();});
+$("hero-favorite").addEventListener("click",()=>toggleFavorite(current));
 /* tag filter buttons */
 (function(){
   const counts={};
@@ -831,7 +873,10 @@ function select(id, scroll, quiet){
   const changed = id!==current; current = id;
   const root = document.documentElement.style;
   root.setProperty("--a", g.a); root.setProperty("--b", g.b);
-  $("big").innerHTML = [...g.short].map(c=>`<span>${c}</span>`).join("");
+  $("big").textContent = g.title;
+  stage.dataset.design=DESIGNS[g.id]||"arcane";
+  $("hero-label").textContent = g.id==="drift-critters"?"Featured game":g.id==="krampus"?"Seasonal spotlight":(g.tags||[])[0]||"Game";
+  $("hero-favorite").dataset.favorite=g.id; updateFavorite(g.id);
   $("title").textContent = g.title;
   $("desc").textContent = g.desc;
   $("game-tags").innerHTML = (g.tags||[]).map(t=>`<span>${t}</span>`).join("");
@@ -839,28 +884,28 @@ function select(id, scroll, quiet){
   $("play").setAttribute("aria-label","Play "+g.title);
   const badge=$("badge"); badge.hidden=!g.badge; badge.textContent=g.badge;
   const dl=$("dl"); dl.hidden=!g.drive; dl.href=g.drive||"#";
-  list.querySelectorAll(".item").forEach(b=>b.setAttribute("aria-selected", b.dataset.id===id));
+  list.querySelectorAll(".item").forEach(b=>b.setAttribute("aria-pressed", b.dataset.id===id));
   moveHighlight();
   if(changed || !quiet){ stage.classList.remove("swap"); void stage.offsetWidth; stage.classList.add("swap"); }
   if(!quiet) history.replaceState(null,"","#"+id);
-  if(!quiet || changed) clearTimeout(select.t), select.t=setTimeout(()=>loadShots(g), rolling?400:0);
-  if(scroll) document.querySelector(".select").scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+  if(!quiet || changed) {clearTimeout(select.t);select.t=setTimeout(()=>loadShots(g),0);}
+  if(scroll) document.querySelector(".select").scrollIntoView({behavior:reduced||isLite()?"auto":"smooth",block:"start"});
 }
 
-list.addEventListener("click", e=>{
-  const b=e.target.closest(".item"); if(b) select(b.dataset.id, mobile());
+list.addEventListener("click",e=>{
+  const fav=e.target.closest("[data-favorite]");if(fav){toggleFavorite(fav.dataset.favorite);return;}
+  const play=e.target.closest("[data-launch]");if(play){select(play.dataset.launch,false);launch(play.dataset.launch,e.clientX||innerWidth/2,e.clientY||innerHeight/2);return;}
+  const b=e.target.closest(".item");if(b){select(b.dataset.id,true);if(e.detail===0)$("play").focus({preventScroll:true});}
 });
-list.addEventListener("dblclick", e=>{
-  const b=e.target.closest(".item"); if(b) launch(b.dataset.id, e.clientX, e.clientY);
-});
-list.addEventListener("keydown", e=>{
-  const items=[...list.querySelectorAll(".item")], i=items.indexOf(document.activeElement);
-  if(i<0) return;
-  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
-    e.preventDefault();
-    const next=items[(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length];
-    next.focus(); select(next.dataset.id);
-  }
+list.addEventListener("dblclick",e=>{const b=e.target.closest(".item");if(b)launch(b.dataset.id,e.clientX,e.clientY);});
+list.addEventListener("keydown",e=>{
+  const items=[...list.querySelectorAll(".item")],i=items.indexOf(document.activeElement);
+  if(i<0||!["ArrowDown","ArrowUp","ArrowLeft","ArrowRight"].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const r=items[i].getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,dx=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0,dy=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
+  let target=null,score=Infinity;
+  for(const b of items){if(b===items[i])continue;const v=b.getBoundingClientRect(),vx=v.x+v.width/2-x,vy=v.y+v.height/2-y,forward=vx*dx+vy*dy,lateral=Math.abs(vx*dy-vy*dx);if(forward<=3)continue;const cost=forward+lateral*2.5;if(cost<score){score=cost;target=b;}}
+  target?.focus();
 });
 
 /* search */
@@ -873,24 +918,12 @@ $("search").addEventListener("input", e=>{
   if(first && !list.querySelector(`[data-id="${current}"]`)) select(first.dataset.id);
 });
 
-/* random: spins through games like a slot machine */
+/* Pick a different visible game (no roulette animation). */
 let rolling=false;
-$("random").addEventListener("click", ()=>{
-  if(rolling) return;
-  const pool=GAMES.filter(g=>g.id!==current);
-  const target=pool[Math.floor(Math.random()*pool.length)];
-  if(reduced){ select(target.id,true); return; }
-  rolling=true; $("random").classList.add("rolling");
-  document.querySelector(".select").scrollIntoView({behavior:"smooth",block:"start"});
-  let step=0; const steps=14;
-  (function tick(){
-    if(step<steps){
-      select(GAMES[Math.floor(Math.random()*GAMES.length)].id,false,true);
-      step++; setTimeout(tick, 40+step*step*2.2);
-    }else{
-      select(target.id); rolling=false; $("random").classList.remove("rolling"); track("dice",{g:target.id});
-    }
-  })();
+$("random").addEventListener("click",()=>{
+  const pool=(currentShown.length?currentShown:GAMES).filter(g=>g.id!==current);
+  if(!pool.length)return;const target=pool[Math.floor(Math.random()*pool.length)];
+  select(target.id,true);track("dice",{g:target.id});
 });
 
 /* 3D tilt + light following the mouse */
@@ -906,86 +939,62 @@ art.addEventListener("pointermove", e=>{
   });
 });
 art.addEventListener("pointerleave", ()=>{ cancelAnimationFrame(tiltRaf); tiltRaf=0; art.style.setProperty("--mx",0); art.style.setProperty("--my",0); });
-art.addEventListener("click", e=>launch(current, e.clientX, e.clientY));
-art.style.cursor="pointer";
 
 
-/* screenshot viewer: slide 0 is the title art, the rest are screenshots */
-const SHOT_EXT=["webp","jpg","png"], MAX_SHOTS=5, shotCache={};
+
+/* Screenshot gallery. Known assets are loaded directly; new games can still use the
+   standard covers/<id> convention and screenshots added via admin. */
+const SHOT_EXT=["webp","jpg","png"], MAX_SHOTS=5, shotCache={}, coverCache={};
 let slides=[], slide=0, shotToken=0;
-function tryImg(src){ return new Promise(r=>{const i=new Image(); i.onload=()=>r(src); i.onerror=()=>r(null); i.src=src;}); }
+function tryImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(src);i.onerror=()=>r(null);i.src=src;});}
 async function findShots(id){
-  if(shotCache[id]) return shotCache[id];
+  if(id==="last")return []; // text-only poster, no graphic imagery
+  if(ART[id])return Array.from({length:ART[id]},(_,i)=>artPath(id,i+1));
+  if(shotCache[id])return shotCache[id];
   const found=[];
   for(let n=1;n<=MAX_SHOTS;n++){
-    const base=`screenshots/${id}${n===1?"":"-"+n}`;
-    let hit=null;
-    for(const ext of SHOT_EXT){ hit=await tryImg(`${base}.${ext}`); if(hit) break; }
-    if(!hit) break;
-    found.push(hit);
+    const base=`screenshots/${id}${n===1?"":"-"+n}`;let hit=null;
+    for(const ext of SHOT_EXT){hit=await tryImg(`${base}.${ext}`);if(hit)break;}
+    if(!hit)break;found.push(hit);
   }
   return shotCache[id]=found;
 }
-/* fill the panel if the screenshot is roughly the same shape (crops a little off the edges);
-   only very tall or very wide screenshots get the blurred background instead */
-function fitShot(el){
-  const pic=el.querySelector(".pic"); if(!pic.naturalWidth) return;
-  const r=(pic.naturalWidth/pic.naturalHeight)/(art.clientWidth/art.clientHeight);
-  el.classList.toggle("fit", r>0.6 && r<1.7);
-}
+function fitShot(el){const pic=el.querySelector(".pic");if(!pic.naturalWidth)return;const r=(pic.naturalWidth/pic.naturalHeight)/(art.clientWidth/art.clientHeight);el.classList.toggle("fit",r>.65&&r<1.55);}
 addEventListener("resize",()=>document.querySelectorAll(".shot").forEach(fitShot));
 const shotSeen=new Set();
-function showSlide(n, dir){
-  if(n>0 && !shotSeen.has(current)){ shotSeen.add(current); track("shot",{g:current}); }
-  const imgs=[...$("shots").children];
+function showSlide(n,dir){
+  if(!slides.length)return;
   slide=(n+slides.length)%slides.length;
-  imgs.forEach((im,i)=>{
-    im.classList.toggle("left", dir<0 && i!==slide-1);
-    im.classList.toggle("on", i===slide-1);
-  });
-  art.classList.toggle("viewing", slide>0);
-  [...$("dots").children].forEach((d,i)=>d.setAttribute("aria-current", i===slide));
-}
-const coverCache={};
-async function loadCover(g){
-  art.classList.remove("has-cover","shot-cover");
-  if(!(g.id in coverCache)){
-    let hit=null; for(const ext of ["webp","jpg","png"]){ hit=await tryImg(`covers/${g.id}.${ext}`); if(hit) break; }
-    coverCache[g.id]=hit;
-  }
-  if(current!==g.id || !coverCache[g.id]) return;
-  $("cover").style.backgroundImage=`url("${coverCache[g.id]}")`;
-  art.classList.add("has-cover");
+  if(slide>0&&!shotSeen.has(current)){shotSeen.add(current);track("shot",{g:current});}
+  [...$("shots").children].forEach((im,i)=>{im.classList.toggle("left",dir<0&&i!==slide);im.classList.toggle("on",i===slide);});
+  art.classList.toggle("viewing",true);
+  $("art-caption").textContent=`Gameplay screenshot ${slide+1} / ${slides.length}`;
+  [...$("dots").children].forEach((d,i)=>d.setAttribute("aria-current",i===slide));
 }
 async function loadShots(g){
-  const coverP=loadCover(g);
-  const token=++shotToken;
-  $("shots").innerHTML=""; $("dots").innerHTML=""; art.classList.remove("viewing");
-  $("prev").hidden=$("next").hidden=$("dots").hidden=true; slide=0;
+  const token=++shotToken;slides=[];slide=0;
+  art.classList.remove("viewing","has-cover","shot-cover");
+  $("cover").style.backgroundImage="";$("shots").replaceChildren();$("dots").replaceChildren();
+  $("prev").hidden=$("next").hidden=$("dots").hidden=true;$("art-caption").textContent="";
   const shots=await findShots(g.id);
-  if(token!==shotToken || !shots.length) return;
-  await coverP;
-  if(token===shotToken && !coverCache[g.id]){ $("cover").style.backgroundImage=`url("${shots[0]}")`; art.classList.add("shot-cover"); }
-  slides=[null,...shots];
-  for(const src of shots){
-    const im=document.createElement("div"); im.className="shot";
-    im.innerHTML=`<img class="fill" src="${src}" alt="" aria-hidden="true" decoding="async"><img class="pic" src="${src}" alt="${g.title} screenshot" decoding="async">`;
-    $("shots").appendChild(im);
-    const pic=im.querySelector(".pic"); pic.onload=()=>fitShot(im);
+  if(token!==shotToken||g.id!==current)return;
+  if(!shots.length){
+    if(g.id!=="last"&&!(g.id in coverCache)){let hit=null;for(const ext of ["webp","jpg","png"]){hit=await tryImg(`covers/${g.id}.${ext}`);if(hit)break;}coverCache[g.id]=hit;}
+    if(token!==shotToken||g.id!==current)return;
+    if(coverCache[g.id]){$("cover").style.backgroundImage=`url("${coverCache[g.id]}")`;art.classList.add("has-cover");}
+    return;
   }
-  slides.forEach((_,i)=>{
-    const d=document.createElement("button"); d.type="button";
-    d.setAttribute("aria-label", i?`Screenshot ${i}`:"Title art");
-    d.onclick=e=>{e.stopPropagation(); showSlide(i, i-slide);};
-    $("dots").appendChild(d);
-  });
-  $("prev").hidden=$("next").hidden=$("dots").hidden=false;
-  showSlide(0,1);
-  $("next").classList.remove("hint"); void $("next").offsetWidth; $("next").classList.add("hint");
+  slides=shots;
+  for(const src of shots){
+    const im=document.createElement("div");im.className="shot";
+    const fill=document.createElement("img");fill.className="fill";fill.src=src;fill.alt="";fill.setAttribute("aria-hidden","true");
+    const pic=document.createElement("img");pic.className="pic";pic.src=src;pic.alt=g.title+" gameplay screenshot";pic.decoding="async";pic.onload=()=>fitShot(im);im.append(fill,pic);$("shots").append(im);
+  }
+  slides.forEach((_,i)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label",`Screenshot ${i+1}`);d.onclick=e=>{e.stopPropagation();showSlide(i,i-slide);};$("dots").append(d);});
+  $("prev").hidden=$("next").hidden=$("dots").hidden=shots.length<2;showSlide(0,1);
 }
-$("prev").addEventListener("click",e=>{e.stopPropagation(); showSlide(slide-1,-1);});
-$("next").addEventListener("click",e=>{e.stopPropagation(); showSlide(slide+1,1);});
-$("dots").addEventListener("click",e=>e.stopPropagation());
+$("prev").addEventListener("click",e=>showSlide(slide-1,-1));
+$("next").addEventListener("click",e=>showSlide(slide+1,1));
 /* swipe on phones */
 let sx=null;
 art.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});
@@ -1015,6 +1024,7 @@ let playing=null, lastFocus=null, savedScroll=0;
 function openPlayer(g, push){
   if(!playing) savedScroll=scrollY;
   playing=g; lastFocus=document.activeElement;
+  recent=[g.id,...recent.filter(id=>id!==g.id)].slice(0,30);setLocal("tyz-recent",recent);
   $("p-title").textContent=g.title; frame.title=g.title;
   frame.src=g.file; trackPlayStart(g.id);
   player.hidden=false; player.classList.remove("opening"); void player.offsetWidth; player.classList.add("opening");
@@ -1031,7 +1041,7 @@ function closePlayer(){
   frame.src="about:blank"; player.hidden=true; document.body.classList.remove("playing");
   document.title="Tyz's Games";
   const id=playing.id; playing=null; trackPlayEnd();
-  select(id,false,true); history.replaceState(null,"","#"+id);
+  select(id,false,true); if($("sort-games").value==="recent")renderList(); history.replaceState(null,"","#"+id);
   scrollTo(0,savedScroll);
   lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true});
 }
@@ -1063,25 +1073,23 @@ $("play").addEventListener("click", e=>{
 });
 window.addEventListener("pageshow", ()=>document.body.classList.remove("launching"));
 
-/* updates */
+/* Readable release notes: previews instead of walls of text. */
 const log=$("log");
 for(const u of UPDATES){
   const li=document.createElement("li");
-  li.innerHTML=`<strong>${u.title}</strong><span>${u.text}</span>`;
-  if(u.game){
-    const b=document.createElement("button");
-    b.textContent="Show me"; b.onclick=()=>select(u.game,true);
-    li.querySelector("span").append(" ",b);
+  const title=document.createElement("strong");title.textContent=u.title;
+  const detail=document.createElement("div");detail.className="update-content";
+  const text=document.createElement("span");text.textContent=u.text;
+  detail.append(text);
+  if(u.game&&GAMES.some(g=>g.id===u.game)){const b=document.createElement("button");b.type="button";b.textContent="View game";b.onclick=()=>select(u.game,true);detail.append(b);}
+  li.append(title,detail);
+  if(u.text.length>280){
+    const toggle=document.createElement("button");toggle.type="button";toggle.className="update-toggle";toggle.textContent="Read more";toggle.setAttribute("aria-expanded","false");li.classList.add("collapsed");
+    toggle.onclick=()=>{const open=li.classList.toggle("collapsed")===false;toggle.textContent=open?"Show less":"Read more";toggle.setAttribute("aria-expanded",String(open));};li.append(toggle);
   }
-  if(log.children.length>=6) li.className="old";
-  log.appendChild(li);
+  if(log.children.length>=6)li.classList.add("old");log.append(li);
 }
-if(UPDATES.length>6){
-  const more=document.createElement("button"); more.type="button"; more.className="more-log";
-  more.textContent=`Show older updates (${UPDATES.length-6})`;
-  more.onclick=()=>{ log.classList.add("all"); log.querySelectorAll("li.old").forEach(li=>li.classList.add("in")); more.remove(); };
-  log.after(more);
-}
+if(UPDATES.length>6){const more=document.createElement("button");more.type="button";more.className="more-log";more.textContent=`Show older updates (${UPDATES.length-6})`;more.onclick=()=>{log.classList.add("all");log.querySelectorAll("li.old").forEach(li=>li.classList.add("in"));more.remove();};log.after(more);}
 /* suggestion pop-up */
 const sg=$("sg"), sgForm=$("sg-form");
 for(const g of GAMES) $("sg-game").insertAdjacentHTML("beforeend",`<option>${g.title}</option>`);
@@ -1147,7 +1155,7 @@ if(startPlay && GAMES.some(g=>g.id===startPlay[1])){ history.replaceState(null,"
 (function(){
   const intro=$("intro");
   let seen=false; try{ seen=sessionStorage.getItem("tyz-intro"); sessionStorage.setItem("tyz-intro","1"); }catch{}
-  if(seen||reduced||startPlay){ intro.remove(); return; }
+  if(seen||reduced||startPlay||isLite()){ intro.remove(); return; }
   $("intro-word").innerHTML=[..."Tyz's Games"].map((c,i)=>`<span style="--i:${i}">${c===" "?"&nbsp;":c}</span>`).join("");
   const done=()=>intro.remove();
   intro.addEventListener("animationend",e=>{ if(e.animationName==="introOut") done(); });
@@ -1190,3 +1198,4 @@ fxBtn.addEventListener("click",()=>{
 </script>
 </body>
 </html>
+

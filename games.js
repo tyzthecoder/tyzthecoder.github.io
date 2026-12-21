@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Tyz’s Games — New Game Library",
+   "text": "A full visual refresh for the website: a featured-game showcase, individual screenshot cards and custom title art, smoother transitions, faster browsing, favorites saved on your device, and sorting by name or recently played. Search, game categories, the in-site player and suggestions remain available. The Christmas theme is still here, with lighter effects and reduced-motion support.",
+   "game": ""
+  },
+  {
    "title": "Drift Critters — Driving Feel & Worldwide Time Trials",
    "text": "Driving now has more weight, grip and mechanical feedback without changing the original low-poly models.\n\n- Reworked steering inertia, surface-specific grip and drift recovery\n- Automatic four-speed transmission with audible shifts, RPM and gear display\n- Suspension and wheel travel respond to bumps, braking and turning; stronger impact and boost feedback\n- Layered engine, tyre and gravel sounds, longer connected skid marks\n- Press V (right stick click) to cycle chase, close chase and bumper cameras\n- Worldwide Time Trial leaderboard on all 15 tracks with a persistent database. Choose an optional racing nickname in Time Trial Records before racing. Each racing profile keeps its best run per track, and you can stop publishing or remove your entries.\n- Personal top 10 times per track and archived old-handling personal bests and ghosts\n\n128 automated checks passed, and all 360 bots completed 45 three-lap simulated races across every difficulty. Worldwide API and database are live; timing validation rejects impossible submissions, but full replay-based anti-cheat is not implemented yet.",
    "game": "drift-critters"
