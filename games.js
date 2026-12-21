@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Garage Refresh",
+   "text": "Meet Chad, Skate and Rivet: three new low-poly drivers with custom expressions, hair, clothing and entirely rebuilt Blender models. The character picker now has rendered roster portraits, bigger 3D previews, rotating showroom controls, responsive layouts and smoother transitions. The main menu has a quieter animated wordmark and refreshed controls. Existing driver IDs and performance remain compatible with save files and worldwide records.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Sunday Drive",
    "text": "A calmer original console-lounge soundtrack with soft electric piano, glassy bells, warm chords and stereo ambience. A cleaner main menu, relaxed critter expressions, steering-linked arm motion and smoother body lean. Multiplayer racers can now spectate unfinished drivers, switch camera targets and view live results after finishing. Teams are gone: every racer competes independently. Career, saves, controller support and Time Trial records are unchanged.",
    "game": "drift-critters"
