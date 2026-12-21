@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Driver Motion & Skate Rework",
+   "text": "Skate now has individually tapered, layered blond hair strands, a fitted backwards cap, a more angular face and refined layered clothes. All drivers lean much further into corners and drifts, twist with steering, react more visibly to impacts and keep their feet planted and hands on the wheel. The animation changes are visual only, preserving race handling and worldwide times.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Garage Refresh",
    "text": "Meet Chad, Skate and Rivet: three new low-poly drivers with custom expressions, hair, clothing and entirely rebuilt Blender models. The character picker now has rendered roster portraits, bigger 3D previews, rotating showroom controls, responsive layouts and smoother transitions. The main menu has a quieter animated wordmark and refreshed controls. Existing driver IDs and performance remain compatible with save files and worldwide records.",
    "game": "drift-critters"
