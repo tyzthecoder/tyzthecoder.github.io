@@ -12,7 +12,7 @@ window.SITE = {
    "a": "#e8bd66",
    "b": "#d66a60",
    "badge": "New",
-   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial against your own ghost, and teams of two.",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial against your own ghost, teams of two, and online lobbies to race your friends.",
    "file": "/drift-critters/",
    "drive": ""
   },
@@ -317,7 +317,7 @@ window.SITE = {
   {
    "title": "Drift Critters is out",
    "game": "drift-critters",
-   "text": "Brand new 3D kart racing game! Pick one of 8 critter drivers and a ride, then drift round corners to charge mini-turbos.\n\n- 15 tracks: city streets at night, a flyover with gaps to jump, a moonlit pyramid full of mummies, bouncy mushrooms, a sky track and more\n- Grand Prix: City, Sand Desert and Grasslands cups, 4 races each, with points and a trophy podium\n- Time Trial: race your own see-through ghost\n- 4 teams of 2, so your teammate's points count too\n- Works with keyboard or a gamepad"
+   "text": "Brand new 3D kart racing game! Pick one of 8 critter drivers and a ride, then drift round corners to charge mini-turbos.\n\n- 15 tracks: city streets at night, a flyover with gaps to jump, a moonlit pyramid full of mummies, bouncy mushrooms, a sky track and more\n- Grand Prix: City, Sand Desert and Grasslands cups, 4 races each, with points and a trophy podium\n- Time Trial: race your own see-through ghost\n- Online: host a lobby and send your friends the 4-letter code, bots fill the empty spots\n- 4 teams of 2, so your teammate's points count too\n- Works with keyboard or a gamepad"
   },
   {
    "title": "Weird Game: shop, missions + glitch fix",
