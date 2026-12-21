@@ -563,7 +563,7 @@
   .xmas-foot{display:none;color:var(--gold);font-weight:650;margin-bottom:6px}
   @media (prefers-reduced-motion:reduce){ .xmas #snow{display:none} }
 </style>
-<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="library.css?v=20261221">
 </head>
 <body>
 <div class="glow" aria-hidden="true"><i></i><i></i></div>
@@ -695,7 +695,7 @@
   </div>
 </dialog>
 
-<script src="games.js"></script>
+<script src="games.js?v=20261221"></script>
 <script src="firebase-config.js"></script>
 <script src="tracker.js" defer></script>
 <script>
@@ -835,7 +835,7 @@ function renderList(){
       const img=document.createElement("img");img.alt="";img.src=artPath(g.id);img.loading=i<4?"eager":"lazy";img.decoding="async";img.onerror=()=>{img.remove();poster.classList.add("poster-fallback");};poster.append(img);
     }else poster.classList.add("poster-fallback");
     const graphic=document.createElement("span");graphic.className="poster-graphic";graphic.setAttribute("aria-hidden","true");poster.append(graphic);
-    const mark=document.createElement("span");mark.className="poster-title";mark.textContent=g.title;poster.append(mark);
+    const mark=document.createElement("span");mark.className="poster-title";mark.setAttribute("aria-hidden","true");mark.textContent=g.title;poster.append(mark);
     if(g.badge){const badge=document.createElement("span");badge.className="item-badge";badge.textContent=g.badge;poster.append(badge);}
     const body=document.createElement("span");body.className="item-text";
     const name=document.createElement("span");name.className="item-name";name.textContent=g.title;
