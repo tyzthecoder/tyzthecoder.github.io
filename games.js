@@ -12,7 +12,7 @@ window.SITE = {
    "a": "#e8bd66",
    "b": "#d66a60",
    "badge": "New",
-   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial against your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, teams of two, and online lobbies to race your friends.",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, teams of two, and online lobbies to race your friends.",
    "file": "/drift-critters/",
    "drive": ""
   },
@@ -314,6 +314,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Drift Critters — Driving Feel & Worldwide Time Trials",
+   "text": "Driving now has more weight, grip and mechanical feedback without changing the original low-poly models.\n\n- Reworked steering inertia, surface-specific grip and drift recovery\n- Automatic four-speed transmission with audible shifts, RPM and gear display\n- Suspension and wheel travel respond to bumps, braking and turning; stronger impact and boost feedback\n- Layered engine, tyre and gravel sounds, longer connected skid marks\n- Press V (right stick click) to cycle chase, close chase and bumper cameras\n- Worldwide Time Trial leaderboard on all 15 tracks with a persistent database. Choose an optional racing nickname in Time Trial Records before racing. Each racing profile keeps its best run per track, and you can stop publishing or remove your entries.\n- Personal top 10 times per track and archived old-handling personal bests and ghosts\n\n128 automated checks passed, and all 360 bots completed 45 three-lap simulated races across every difficulty. Worldwide API and database are live; timing validation rejects impossible submissions, but full replay-based anti-cheat is not implemented yet.",
+   "game": "drift-critters"
+  },
   {
    "title": "Drift Critters — Career, Sprint & Free Practice",
    "text": "A new way to race and make progress at your own pace!\n\n- Career tracks your finishes, podiums, wins, clean races, drift boosts, tricks and track mastery\n- Earn 13 cosmetic-only paint themes for all three rides through skill milestones\n- Try one-lap Sprints with separate personal records on all 15 tracks\n- Free Practice has no time limit, opponents or finish line, with a live driving coach\n- New rival-gap and race-progress displays, slipstream feedback, race statistics and paint unlock celebrations\n- Improved paint material caching and added a clear message when WebGL cannot start\n\n117 automated regression checks passed. All 360 bots finished in 45 simulated Sprint races across the 15 tracks and three difficulty levels. Original low-poly models are unchanged.",
