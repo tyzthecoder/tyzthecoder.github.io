@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Roadside Club Polish",
+   "text": "A cosier, more polished racing experience: cinematic main menu, locally hosted fonts, cleaner HUD, results and settings, planted driver animations with smoother suspension and steering, refined vehicle and scenery textures, better track lighting and road detail, wind ambience and lighter particle updates. Time Trial Records now has direct track selection, personal bests and easier nickname setup. Export or import a portable save in Settings to transfer career progress, unlocks, records and preferences while keeping your best progress and excluding worldwide credentials. Fine pixelisation is now the default for new players. Existing race modes, multiplayer and handling-2 worldwide rankings remain intact. 128 driving checks and 14 input, animation, effects and save tests passed.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Automatic Console & PC Controls",
    "text": "Controllers and keyboards now switch automatically based on actual input. Console players are prompted to use their controller before gameplay, rather than losing race time to the browser’s controller-mode switch. The readiness check completes automatically after a real controller button or driving key. PC players can use either input immediately; controller disconnects and blocked Gamepad APIs are handled gracefully. Seven new input tests and all 128 driving regression checks passed. The website header logo was also fixed.",
    "game": "drift-critters"
