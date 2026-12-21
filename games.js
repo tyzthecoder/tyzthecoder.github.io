@@ -316,7 +316,7 @@ window.SITE = {
  "updates": [
   {
    "title": "Drift Critters — Driver Motion & Skate Rework",
-   "text": "Skate now has individually tapered, layered blond hair strands, a fitted backwards cap, a more angular face and refined layered clothes, plus full side and nape hair under his cap. All drivers lean much further into corners and drifts, twist with steering, react more visibly to impacts and keep their feet planted and hands on the wheel. The animation changes are visual only, preserving race handling and worldwide times.",
+   "text": "Skate now has a cohesive angular blond hairstyle, a fitted backwards cap, a more angular face and refined layered clothes, including full side and nape coverage. All drivers lean much further into corners and drifts, twist with steering, react more visibly to impacts and keep their feet planted and hands on the wheel. The animation changes are visual only, preserving race handling and worldwide times.",
    "game": "drift-critters"
   },
   {
