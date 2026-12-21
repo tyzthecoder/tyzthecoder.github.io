@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Automatic Console & PC Controls",
+   "text": "Controllers and keyboards now switch automatically based on actual input. Console players are prompted to use their controller before gameplay, rather than losing race time to the browser’s controller-mode switch. The readiness check completes automatically after a real controller button or driving key. PC players can use either input immediately; controller disconnects and blocked Gamepad APIs are handled gracefully. Seven new input tests and all 128 driving regression checks passed. The website header logo was also fixed.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Tyz’s Games — New Game Library",
    "text": "A full visual refresh for the website: a featured-game showcase, individual screenshot cards and custom title art, smoother transitions, faster browsing, favorites saved on your device, and sorting by name or recently played. Search, game categories, the in-site player and suggestions remain available. The Christmas theme is still here, with lighter effects and reduced-motion support.",
    "game": ""
