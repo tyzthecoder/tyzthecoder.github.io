@@ -2,6 +2,21 @@
 window.SITE = {
  "games": [
   {
+   "id": "drift-critters",
+   "tags": [
+    "Racing",
+    "Arcade"
+   ],
+   "title": "Drift Critters",
+   "short": "DC",
+   "a": "#e8bd66",
+   "b": "#d66a60",
+   "badge": "New",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 6 tracks incl. a city car park, a desert pyramid and a sky track, and teams of two.",
+   "file": "/drift-critters/",
+   "drive": ""
+  },
+  {
    "id": "krampus",
    "tags": [
     "Survivor",
@@ -299,6 +314,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Drift Critters is out",
+   "game": "drift-critters",
+   "text": "Brand new 3D kart racing game! Pick one of 8 critter drivers and a ride, then drift round corners to charge mini-turbos.\n\n- 6 tracks: Lakeside Village, Maple Ridge, Gloomy Graveyard, City Scramble, Outback Oasis and Aviator Danger\n- 4 teams of 2, so your teammate's points count too\n- Works with keyboard or a gamepad\n\nGrand Prix cups, Time Trial ghosts and more tracks are on the way."
+  },
   {
    "title": "Weird Game: shop, missions + glitch fix",
    "game": "weird-game",
