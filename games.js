@@ -12,7 +12,7 @@ window.SITE = {
    "a": "#e8bd66",
    "b": "#d66a60",
    "badge": "New",
-   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial against your own ghost, teams of two, and online lobbies to race your friends.",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial against your own ghost, Drift Challenge with medals, teams of two, and online lobbies to race your friends.",
    "file": "/drift-critters/",
    "drive": ""
   },
@@ -314,6 +314,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Drift Critters — Drift Challenge & Playtest Update",
+   "text": "New Drift Challenge mode! Chain clean drifts, build a multiplier and bank your points across 3 solo laps. Every track has bronze, silver and gold targets plus a saved personal best.\n\n- Fixed the pyramid walls blocking the road in Outback Oasis and Tomb Rush\n- Cows and mummies now spin your kart out on impact\n- Improved City Scramble's car park rails and recovery if you fall below the track\n- Made Aviator Danger's jump and airborne boosts more controllable\n- Hold C (or click the left stick on a gamepad) to look behind you\n- Added boost-tier feedback, lap split comparisons and a reduced-motion setting\n- Fixed separate Time Trial records and the online countdown while waiting for players\n\nAll 15 tracks passed driving checks across Easy, Normal and Hard. Give the new challenge a try!",
+   "game": "drift-critters"
+  },
   {
    "title": "Drift Critters Multiplayer Update",
    "text": "-Multiplayer better now\n-Better map details and shortcuts\n-try it :)",
