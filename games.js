@@ -12,7 +12,7 @@ window.SITE = {
    "a": "#e8bd66",
    "b": "#d66a60",
    "badge": "New",
-   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, and online lobbies with post-race spectating.",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, and online lobbies with post-race spectating. Play on phone or tablet with built-in touch controls, or use a keyboard or controller.",
    "file": "/drift-critters/",
    "drive": ""
   },
@@ -314,6 +314,11 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Drift Critters — Mobile Controls",
+   "text": "Play on phones and tablets with automatic on-screen touch controls: two-thumb steering, gas, brakes, drift/boost, rear view, camera, reset and pause. Slide from Drift to Gas to release your boost without a third finger. The race HUD adapts to portrait and landscape, and keyboard/controller switching remains automatic. All game modes and worldwide times use the same driving physics.",
+   "game": "drift-critters"
+  },
   {
    "title": "Drift Critters — Worldwide Replays",
    "text": "Watch new worldwide Time Trial best runs in 3D from the leaderboard, with timeline scrubbing, adjustable playback speed, chase, cinematic and adjustable orbit cameras, and speed/drift/boost telemetry. Race another player’s ghost without changing your own records or handling. Existing times remain on the board; older entries without recordings show Unavailable. Recordings are validated for format, duration and plausible motion, but are not definitive anti-cheat proof.",
