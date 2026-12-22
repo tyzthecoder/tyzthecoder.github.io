@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Shortcut & Leaderboard Fixes",
+   "text": "Tight grass and other ground-level corner cuts now allow a limited, distance-tracked rejoin without incorrectly sending racers back to the road. Large track skips remain blocked. Worldwide rankings display the fastest time per nickname across browsers and devices, retaining all original records and replays.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Mobile Controls",
    "text": "Play on phones and tablets with automatic on-screen touch controls: two-thumb steering, gas, brakes, drift/boost, rear view, camera, reset and pause. Slide from Drift to Gas to release your boost without a third finger. The race HUD adapts to portrait and landscape, and keyboard/controller switching remains automatic. All game modes and worldwide times use the same driving physics.",
    "game": "drift-critters"
