@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Online Coins & Urban Barriers",
+   "text": "Finish multiplayer races to earn 60–116 garage coins based on your position. City Cup circuits have additional corner barriers while their shortcuts and jumps remain open.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Lighting & Shadows",
    "text": "Rebalanced daylight, night and storm lighting, wider stable shadows, soft kart contact shadows, shadowed scenery and improved garage and podium lighting. Choose High, Low or Off in Settings for your device.",
    "game": "drift-critters"
