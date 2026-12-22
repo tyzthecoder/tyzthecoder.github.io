@@ -316,7 +316,7 @@ window.SITE = {
  "updates": [
   {
    "title": "Drift Critters — Smoother Racing, Wider Tracks & School Buses",
-   "text": "Fixed the shaky camera that made races look choppy, and moving things are smoother on fast screens. Tracks are wider, karts are a bit smaller and bots leave you more room, so there is less bumping. New school buses drive in the left lane instead of blocking the road.",
+   "text": "Fixed the shaky camera that made races look choppy, and moving things are smoother on fast screens. Tracks are wider, karts are a bit smaller and bots leave you more room, so there is less bumping. New school buses drive in the left lane instead of blocking the road. Mushrooms now shoot you forward instead of up, and controller menus only pick a driver or car when you press A.",
    "game": "drift-critters"
   },
   {
