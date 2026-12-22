@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Shared Drift Effects",
+   "text": "Watch other online racers charge blue, orange and purple drift sparks and release matching boosts. Personal ghosts and worldwide replay playback now show drift and boost particles as well.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Online Coins & Urban Barriers",
    "text": "Finish multiplayer races to earn 60–116 garage coins based on your position. City Cup circuits have additional corner barriers while their shortcuts and jumps remain open.",
    "game": "drift-critters"
