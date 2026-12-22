@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Lighting & Shadows",
+   "text": "Rebalanced daylight, night and storm lighting, wider stable shadows, soft kart contact shadows, shadowed scenery and improved garage and podium lighting. Choose High, Low or Off in Settings for your device.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Vortex R-10",
    "text": "A 10,000-coin endgame open-wheel racer with a midnight-and-gold livery, exceptional speed and acceleration, and over-limit stat bars. Other stats remain balanced, the three-slot workshop limit still applies, and the Garage is now directly accessible from the main menu.",
    "game": "drift-critters"
