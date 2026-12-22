@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Worldwide Replays",
+   "text": "Watch new worldwide Time Trial best runs in 3D from the leaderboard, with timeline scrubbing, adjustable playback speed, chase, cinematic and adjustable orbit cameras, and speed/drift/boost telemetry. Race another player’s ghost without changing your own records or handling. Existing times remain on the board; older entries without recordings show Unavailable. Recordings are validated for format, duration and plausible motion, but are not definitive anti-cheat proof.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Softer Desert Heat Haze",
    "text": "Reduced daytime desert heat-wave distortion by 40% and slowed the shimmer slightly, improving visibility while keeping the warm atmosphere.",
    "game": "drift-critters"
