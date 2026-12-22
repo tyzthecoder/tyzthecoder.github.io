@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Coin Garage & Workshop",
+   "text": "Earn coins from single races and Grand Prix finishes, unlock the drift-focused Mint Roadster and fast Sunburst Rally, and install up to three upgrades per car. Reset a tune for a full refund. Online and ranked Time Trials use stock stats; portable saves include coin progress and the workshop. Corner-cut progress is more forgiving.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Shortcut & Leaderboard Fixes",
    "text": "Tight grass and other ground-level corner cuts now allow a limited, distance-tracked rejoin without incorrectly sending racers back to the road. Large track skips remain blocked. Worldwide rankings display the fastest time per nickname across browsers and devices, retaining all original records and replays.",
    "game": "drift-critters"
