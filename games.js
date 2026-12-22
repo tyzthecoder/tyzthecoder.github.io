@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Softer Desert Heat Haze",
+   "text": "Reduced daytime desert heat-wave distortion by 40% and slowed the shimmer slightly, improving visibility while keeping the warm atmosphere.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Driver Motion & Skate Rework",
    "text": "Skate now has a cohesive angular blond hairstyle, a rebuilt backwards baseball cap that wraps around his head with a curved bill and adjustment strap, a more angular face and refined layered clothes, including full side and nape coverage. All drivers lean much further into corners and drifts, twist with steering, react more visibly to impacts and keep their feet planted and hands on the wheel. The animation changes are visual only, preserving race handling and worldwide times.",
    "game": "drift-critters"
