@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Vortex R-10",
+   "text": "A 10,000-coin endgame open-wheel racer with a midnight-and-gold livery, exceptional speed and acceleration, and over-limit stat bars. Other stats remain balanced, the three-slot workshop limit still applies, and the Garage is now directly accessible from the main menu.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Coin Garage & Workshop",
    "text": "Earn coins from single races and Grand Prix finishes, unlock the drift-focused Mint Roadster and fast Sunburst Rally, and install up to three upgrades per car. Reset a tune for a full refund. Online and ranked Time Trials use stock stats; portable saves include coin progress and the workshop. Corner-cut progress is more forgiving.",
    "game": "drift-critters"
