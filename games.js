@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Multiplayer Cups & Drift Battles",
+   "text": "Host a Grand Prix across a full cup with shared championship standings and a final coin bonus, or compete in a human-only three-lap Drift Challenge where the highest score wins. Single online races remain available.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Shared Drift Effects",
    "text": "Watch other online racers charge blue, orange and purple drift sparks and release matching boosts. Personal ghosts and worldwide replay playback now show drift and boost particles as well.",
    "game": "drift-critters"
