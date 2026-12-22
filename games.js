@@ -12,7 +12,7 @@ window.SITE = {
    "a": "#e8bd66",
    "b": "#d66a60",
    "badge": "New",
-   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 15 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, and online lobbies with post-race spectating. Play on phone or tablet with built-in touch controls, or use a keyboard or controller.",
+   "desc": "Cosy 3D kart racer with critter drivers. Drift for boosts, hit ramps for tricks and smash cones. 16 tracks, 3 Grand Prix cups with a trophy podium, Time Trial with worldwide leaderboards and your own ghost, Drift Challenge with medals, one-lap Sprint, unlimited Free Practice, Career with 13 unlockable paints, and online lobbies with post-race spectating. Play on phone or tablet with built-in touch controls, or use a keyboard or controller.",
    "file": "/drift-critters/",
    "drive": ""
   },
@@ -314,6 +314,16 @@ window.SITE = {
   }
  ],
  "updates": [
+  {
+   "title": "Drift Critters — White Screen Fixes & Driving Assist",
+   "text": "Uses far less graphics memory, the likely cause of console white screens. If the graphics do crash, your race is kept and carries on. Runs lighter on consoles, phones, Chromebooks and older laptops, and can play without WebGL. New Driving Assist (off, light or full) helps with steering, drifts and braking, with the same coins.",
+   "game": "drift-critters"
+  },
+  {
+   "title": "Drift Critters — Sakura Slide, New Routes & Zwip",
+   "text": "New drift map Sakura Slide, a second route on 14 tracks and upgraded scenery everywhere. More detailed drivers and karts, plus two new drivers to buy with coins: Zwip and Starsky. Drift Challenge now pays coins for your score.",
+   "game": "drift-critters"
+  },
   {
    "title": "Drift Critters — Map Voting & Track Lighting",
    "text": "Vote for one of three randomly selected tracks before online races and Drift Challenges, or choose a cup together for Grand Prix. Improved sky gradients, sun lighting, clouds, water shading and terrain depth. Lobbies now show which players need to refresh.",
