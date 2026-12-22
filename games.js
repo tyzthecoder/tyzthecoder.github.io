@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Map Voting & Track Lighting",
+   "text": "Vote for one of three randomly selected tracks before online races and Drift Challenges, or choose a cup together for Grand Prix. Improved sky gradients, sun lighting, clouds, water shading and terrain depth. Lobbies now show which players need to refresh.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Multiplayer Cups & Drift Battles",
    "text": "Host a Grand Prix across a full cup with shared championship standings and a final coin bonus, or compete in a human-only three-lap Drift Challenge where the highest score wins. Single online races remain available.",
    "game": "drift-critters"
