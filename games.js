@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Faster Driving, Big Tricks & Vote for Any Map",
+   "text": "Steering reacts straight away, top speed is higher and corners no longer kill your speed, so racing without drifting is fun too. New curved ramps with real airtime: do flips, rolls, spins and every driver's own trick, and link them for bigger boosts. Online, everybody can now vote for any map, before every Grand Prix race too. Time trials start fresh, and your old times are kept.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Smoother Racing, Wider Tracks & School Buses",
    "text": "Fixed the shaky camera that made races look choppy, and moving things are smoother on fast screens. Tracks are wider, karts are a bit smaller and bots leave you more room, so there is less bumping. New school buses drive in the left lane instead of blocking the road. Mushrooms now shoot you forward instead of up, and controller menus only pick a driver or car when you press A.",
    "game": "drift-critters"
