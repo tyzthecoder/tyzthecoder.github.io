@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Smoother Racing, Wider Tracks & School Buses",
+   "text": "Fixed the shaky camera that made races look choppy, and moving things are smoother on fast screens. Tracks are wider, karts are a bit smaller and bots leave you more room, so there is less bumping. New school buses drive in the left lane instead of blocking the road.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — White Screen Fixes & Driving Assist",
    "text": "Uses far less graphics memory, the likely cause of console white screens. If the graphics do crash, your race is kept and carries on. Runs lighter on consoles, phones, Chromebooks and older laptops, and can play without WebGL. New Driving Assist (off, light or full) helps with steering, drifts and braking, with the same coins.",
    "game": "drift-critters"
