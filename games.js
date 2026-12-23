@@ -315,6 +315,11 @@ window.SITE = {
  ],
  "updates": [
   {
+   "title": "Drift Critters — Smarter Opponents, New Cows & Shortcut Switch",
+   "text": "Opponents drive much better: Normal keeps up with you and Hard is a real fight. Cutting across the grass no longer wins races, and shortcuts are rebalanced on every map. You can also switch shortcuts off for your own races and online lobbies. Cows, sheep, crabs and pigeons are brand new and really walk, and every map got nicer clouds, barriers and scenery, with bumps and holes in the road fixed. Time trials start fresh, and your old times are kept. Refresh the page before playing online.",
+   "game": "drift-critters"
+  },
+  {
    "title": "Drift Critters — Faster Driving, Big Tricks & Vote for Any Map",
    "text": "Steering reacts straight away, top speed is higher and corners no longer kill your speed, so racing without drifting is fun too. New curved ramps with real airtime: do flips, rolls, spins and every driver's own trick, and link them for bigger boosts. Online, everybody can now vote for any map, before every Grand Prix race too. Time trials start fresh, and your old times are kept.",
    "game": "drift-critters"
