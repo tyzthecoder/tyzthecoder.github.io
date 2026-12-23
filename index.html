@@ -798,7 +798,7 @@ const DESIGNS = {
   "cursor-exe":"terminal","cyber-highway":"speed","rewind":"film","aether-alchemy":"arcane","echo-arena":"neon",
   "deep-dig":"mine","boomerangutan":"jungle","beaver-dam":"water","weird-game":"gravity"
 };
-const artPath=(id,n=1)=>`screenshots/${id}${n===1?"":"-"+n}.webp${id==="drift-critters"?"?v=20261223":""}`;
+const artPath=(id,n=1)=>`screenshots/${id}${n===1?"":"-"+n}.webp${id==="drift-critters"?"?v=20261223-fine":""}`;
 function getLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 function setLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
 const favorites=new Set(getLocal("tyz-favorites",[]).filter?.(id=>GAMES.some(g=>g.id===id))??[]);
@@ -962,7 +962,7 @@ async function findShots(id){
 function fitShot(el){const pic=el.querySelector(".pic");if(!pic.naturalWidth)return;const r=(pic.naturalWidth/pic.naturalHeight)/(art.clientWidth/art.clientHeight);el.classList.toggle("fit",r>.65&&r<1.55);}
 addEventListener("resize",()=>document.querySelectorAll(".shot").forEach(fitShot));
 const shotSeen=new Set();
-const DRIFT_SHOT_LABELS=["Sakura Slide · Racing","Maple Ridge · Racing","Neon Nights · Boosting","Lakeside Village · Gameplay","Maple Ridge · Track view","Sakura Slide · Track view","Neon Nights · Track view","Outback Oasis · Track view"];
+const DRIFT_SHOT_LABELS=["Sakura Slide · Racing","Maple Ridge · Racing","Neon Nights · Racing","Lakeside Village · Front flip","Maple Ridge · Track view","Sakura Slide · Track view","Neon Nights · Track view","Outback Oasis · Track view"];
 function showSlide(n,dir){
   if(!slides.length)return;
   slide=(n+slides.length)%slides.length;
