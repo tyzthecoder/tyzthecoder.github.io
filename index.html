@@ -788,7 +788,7 @@ for(let i=0;i<(isLite()?0:18);i++){
 /* Library: use the studio's screenshots rather than generic initials. Titles without art
    have distinct illustrated CSS posters; actual cover assets remain the user's own. */
 const ART = {
-  "drift-critters":4, "krampus":2, "cyber-survivors":2, "wheelie-legend":1, "graveward":1,
+  "drift-critters":8, "krampus":2, "cyber-survivors":2, "wheelie-legend":1, "graveward":1,
   "puff-riff":2, "splice":3, "colossus":3, "cyber-highway":1, "aether-alchemy":1,
   "echo-arena":1, "deep-dig":1, "boomerangutan":1, "beaver-dam":1, "weird-game":1, "soul-overload":1
 };
@@ -798,7 +798,7 @@ const DESIGNS = {
   "cursor-exe":"terminal","cyber-highway":"speed","rewind":"film","aether-alchemy":"arcane","echo-arena":"neon",
   "deep-dig":"mine","boomerangutan":"jungle","beaver-dam":"water","weird-game":"gravity"
 };
-const artPath=(id,n=1)=>`screenshots/${id}${n===1?"":"-"+n}.webp`;
+const artPath=(id,n=1)=>`screenshots/${id}${n===1?"":"-"+n}.webp${id==="drift-critters"?"?v=20261223":""}`;
 function getLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
 function setLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
 const favorites=new Set(getLocal("tyz-favorites",[]).filter?.(id=>GAMES.some(g=>g.id===id))??[]);
@@ -962,13 +962,14 @@ async function findShots(id){
 function fitShot(el){const pic=el.querySelector(".pic");if(!pic.naturalWidth)return;const r=(pic.naturalWidth/pic.naturalHeight)/(art.clientWidth/art.clientHeight);el.classList.toggle("fit",r>.65&&r<1.55);}
 addEventListener("resize",()=>document.querySelectorAll(".shot").forEach(fitShot));
 const shotSeen=new Set();
+const DRIFT_SHOT_LABELS=["Sakura Slide · Racing","Maple Ridge · Racing","Neon Nights · Boosting","Lakeside Village · Gameplay","Maple Ridge · Track view","Sakura Slide · Track view","Neon Nights · Track view","Outback Oasis · Track view"];
 function showSlide(n,dir){
   if(!slides.length)return;
   slide=(n+slides.length)%slides.length;
   if(slide>0&&!shotSeen.has(current)){shotSeen.add(current);track("shot",{g:current});}
   [...$("shots").children].forEach((im,i)=>{im.classList.toggle("left",dir<0&&i!==slide);im.classList.toggle("on",i===slide);});
   art.classList.toggle("viewing",true);
-  $("art-caption").textContent=`Gameplay screenshot ${slide+1} / ${slides.length}`;
+  $("art-caption").textContent=`${current==="drift-critters"?DRIFT_SHOT_LABELS[slide]:"Gameplay screenshot"} · ${slide+1} / ${slides.length}`;
   [...$("dots").children].forEach((d,i)=>d.setAttribute("aria-current",i===slide));
 }
 async function loadShots(g){
@@ -988,7 +989,7 @@ async function loadShots(g){
   for(const src of shots){
     const im=document.createElement("div");im.className="shot";
     const fill=document.createElement("img");fill.className="fill";fill.src=src;fill.alt="";fill.setAttribute("aria-hidden","true");
-    const pic=document.createElement("img");pic.className="pic";pic.src=src;pic.alt=g.title+" gameplay screenshot";pic.decoding="async";pic.onload=()=>fitShot(im);im.append(fill,pic);$("shots").append(im);
+    const pic=document.createElement("img");pic.className="pic";pic.src=src;pic.alt=g.id==="drift-critters"?`Drift Critters: ${DRIFT_SHOT_LABELS[shots.indexOf(src)]}`:g.title+" gameplay screenshot";pic.decoding="async";pic.onload=()=>fitShot(im);im.append(fill,pic);$("shots").append(im);
   }
   slides.forEach((_,i)=>{const d=document.createElement("button");d.type="button";d.setAttribute("aria-label",`Screenshot ${i+1}`);d.onclick=e=>{e.stopPropagation();showSlide(i,i-slide);};$("dots").append(d);});
   $("prev").hidden=$("next").hidden=$("dots").hidden=shots.length<2;showSlide(0,1);
