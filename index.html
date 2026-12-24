@@ -533,6 +533,9 @@
   .xmas .logo-word span:first-child::after{content:"";position:absolute;left:-.16em;top:-.62em;width:.95em;height:.76em;transform:rotate(-14deg);pointer-events:none;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 60 C20 25 45 5 70 8 C85 10 92 25 90 40 L80 34 C72 22 58 22 50 30 C40 40 38 52 40 60Z' fill='%23e8222f'/%3E%3Cpath d='M12 60 C20 25 45 5 70 8 C62 14 50 30 46 60Z' fill='%23ff4a57' opacity='.55'/%3E%3Crect x='4' y='55' width='46' height='17' rx='8.5' fill='%23fff'/%3E%3Ccircle cx='88' cy='44' r='10' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat}
   .xmas .logo-word{text-shadow:0 2px 0 #7a0e15,0 0 24px #ff4a5740}
+  .support-btn{flex:none;background:#f4e8d8;color:#141319;font-size:.85rem;font-weight:700;padding:8px 14px;border-radius:10px;text-decoration:none;white-space:nowrap}
+  .support-btn:hover{background:#fff}
+  header .xmas-chip{flex:none;margin-left:-8px!important}
   .xmas-chip{display:none}
   .xmas .xmas-chip{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 12px;border-radius:999px;font-size:.85rem;font-weight:650;
     color:var(--gold);background:#ffcf5a14;border:1px solid #ffcf5a40;animation:fadeUp .6s .6s both}
@@ -588,8 +591,9 @@
   <header>
     <a class="logo" href="./" aria-label="Tyz's Games home">
       <span class="brand-mark" aria-hidden="true">T</span><span class="brand-copy"><span class="logo-word" id="logo" aria-hidden="true"></span><small>Free browser games</small></span>
-      <span class="xmas-chip" id="xmas-chip"></span>
     </a>
+    <a class="support-btn" href="https://ko-fi.com/tzzyzz" target="_blank" rel="noopener">☕ Support Tyz</a>
+    <span class="xmas-chip" id="xmas-chip"></span>
     <nav class="main-nav" aria-label="Main navigation"><a href="#library">Games</a><a href="#updates-h">Updates</a></nav>
     <div class="tools">
       <button class="btn-ghost" id="random" type="button"><span aria-hidden="true" class="shuffle-icon">↝</span> Pick a game</button>
@@ -651,7 +655,6 @@
   <footer>
     <p class="xmas-foot">🎄 Merry Christmas and a Happy New Year!</p>
     <p>Made by Tyz<a class="secret" href="games/just-a-chill-guy.html" aria-label="Secret game">.</a></p>
-    <p><a href="https://ko-fi.com/tzzyzz" target="_blank" rel="noopener" style="display:inline-block;background:#f4e8d8;color:#141319;font-weight:700;padding:10px 18px;border-radius:12px;text-decoration:none">☕ Support Tyz</a></p>
     <button class="fx" id="fx" type="button"></button>
     <p class="notice">These games are for fun in your own time. Please follow your school's rules on device and internet use. If you play during lessons or on school devices without permission, you do so at your own risk and are responsible for any consequences.</p>
   </footer>
